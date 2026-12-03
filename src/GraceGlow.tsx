@@ -1,8 +1,9 @@
 import React from 'react';
 import {AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import captions from './captions.json';
+import captions from './captions-graceglow.json';
 import {
   C,
+  Captions,
   Card,
   FONT_BODY,
   FONT_CAP,
@@ -15,12 +16,13 @@ import {
   Product,
   Stamp,
   Tag,
+  Watermark,
   useDraw,
   usePop,
 } from './ui';
 import {Arrow, Bag, Bath, Body, Checkbox, Clock, Clothes, Jar, Person, PriceTag, SkinSection, Sorbet} from './art';
 
-export const DURATION_S = 62.1;
+export const GRACEGLOW_S = 62.1;
 
 // All times below are absolute seconds on the voiceover timeline.
 const Scene: React.FC<{from: number; to: number; children: React.ReactNode}> = ({from, to, children}) => {
@@ -50,40 +52,6 @@ const Title: React.FC<{children: React.ReactNode; size?: number}> = ({children, 
 const Body24: React.FC<{children: React.ReactNode}> = ({children}) => (
   <div style={{fontFamily: FONT_BODY, fontSize: 48, lineHeight: 1.45, color: C.ink, fontWeight: 500}}>{children}</div>
 );
-
-/* ---------------- word-by-word captions ---------------- */
-const Captions: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const t = frame / fps;
-  const cur = (captions as {text: string; start: number; end: number}[]).find(
-    (w, i, arr) => t >= w.start && t < (arr[i + 1]?.start ?? w.end + 0.3)
-  );
-  if (!cur) return null;
-  const local = (t - cur.start) * fps;
-  const s = interpolate(local, [0, 3, 6], [0.82, 1.08, 1], {extrapolateRight: 'clamp'});
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 1400,
-        width: '100%',
-        textAlign: 'center',
-        fontFamily: FONT_CAP,
-        fontWeight: 800,
-        fontSize: 92,
-        color: '#fff',
-        WebkitTextStroke: '14px #111',
-        paintOrder: 'stroke fill',
-        transform: `scale(${s})`,
-        letterSpacing: -1,
-        textShadow: '0 6px 0 rgba(0,0,0,0.25)',
-      }}
-    >
-      {cur.text}
-    </div>
-  );
-};
 
 /* ---------------- scenes ---------------- */
 
@@ -353,7 +321,7 @@ const S10 = () => {
 const S11 = () => {
   const circle = useDraw(59.52, 0.4);
   return (
-    <Scene from={58.86} to={DURATION_S + 1}>
+    <Scene from={58.86} to={GRACEGLOW_S + 1}>
       <Card y={220} seed={23}>
         <Title size={88}>
           Grab dekat
@@ -387,7 +355,7 @@ const S11 = () => {
   );
 };
 
-export const Main: React.FC = () => (
+export const GraceGlow: React.FC<{watermark?: string}> = ({watermark}) => (
   <AbsoluteFill>
     <PaperBg />
     <S1 />
@@ -401,7 +369,8 @@ export const Main: React.FC = () => (
     <S9 />
     <S10 />
     <S11 />
-    <Captions />
+    <Captions words={captions} />
+    {watermark && <Watermark text={watermark} />}
     <Audio src={staticFile('voice.mp3')} />
   </AbsoluteFill>
 );

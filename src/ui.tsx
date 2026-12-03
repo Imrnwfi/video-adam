@@ -375,3 +375,58 @@ export const Product: React.FC<{at: number; x: number; y: number; w: number; rot
     </Pop>
   );
 };
+
+export type Word = {text: string; start: number; end: number};
+
+/** word-by-word captions (one word on screen at a time) */
+export const Captions: React.FC<{words: Word[]}> = ({words}) => {
+  const frame = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const t = frame / fps;
+  const cur = words.find((w, i, arr) => t >= w.start && t < (arr[i + 1]?.start ?? w.end + 0.3));
+  if (!cur) return null;
+  const local = (t - cur.start) * fps;
+  const s = interpolate(local, [0, 3, 6], [0.82, 1.08, 1], {extrapolateRight: 'clamp'});
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: 1400,
+        width: '100%',
+        textAlign: 'center',
+        fontFamily: FONT_CAP,
+        fontWeight: 800,
+        fontSize: 92,
+        color: '#fff',
+        WebkitTextStroke: '14px #111',
+        paintOrder: 'stroke fill',
+        transform: `scale(${s})`,
+        letterSpacing: -1,
+        textShadow: '0 6px 0 rgba(0,0,0,0.25)',
+      }}
+    >
+      {cur.text}
+    </div>
+  );
+};
+
+/** creator handle watermark, centred near the bottom, visible the whole video */
+export const Watermark: React.FC<{text: string}> = ({text}) => (
+  <div
+    style={{
+      position: 'absolute',
+      top: 1700,
+      width: '100%',
+      textAlign: 'center',
+      fontFamily: FONT_CAP,
+      fontWeight: 800,
+      fontSize: 44,
+      letterSpacing: 1,
+      color: 'rgba(255,255,255,0.9)',
+      WebkitTextStroke: '6px rgba(42,38,34,0.55)',
+      paintOrder: 'stroke fill',
+    }}
+  >
+    {text}
+  </div>
+);

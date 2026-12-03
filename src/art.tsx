@@ -4,7 +4,7 @@ import {C, FONT_HAND, useDraw} from './ui';
 
 const S = {stroke: C.ink, strokeWidth: 5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
 
-type Mood = 'shock' | 'tired' | 'happy' | 'neutral';
+type Mood = 'shock' | 'tired' | 'happy' | 'neutral' | 'blink';
 
 /** doodle character (head + shoulders), ~ 300x340 */
 export const Person: React.FC<{mood?: Mood; size?: number; sweat?: boolean}> = ({
@@ -55,6 +55,14 @@ export const Person: React.FC<{mood?: Mood; size?: number; sweat?: boolean}> = (
           <>
             <path d="M108 146 Q122 128 136 146 M164 146 Q178 128 192 146" fill="none" {...S} />
             <path d="M118 182 Q150 214 182 182 Z" fill="#7A2E2A" {...S} />
+            <ellipse cx="100" cy="176" rx="14" ry="8" fill="#E9877A" opacity={0.6} />
+            <ellipse cx="200" cy="176" rx="14" ry="8" fill="#E9877A" opacity={0.6} />
+          </>
+        )}
+        {mood === 'blink' && (
+          <>
+            <path d="M108 146 Q122 158 136 146 M164 146 Q178 158 192 146" fill="none" {...S} />
+            <path d="M128 190 Q150 204 172 190" fill="none" {...S} />
             <ellipse cx="100" cy="176" rx="14" ry="8" fill="#E9877A" opacity={0.6} />
             <ellipse cx="200" cy="176" rx="14" ry="8" fill="#E9877A" opacity={0.6} />
           </>

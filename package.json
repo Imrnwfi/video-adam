@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render Main out/video.mp4",
+    "render": "remotion render",
     "stills": "node scripts/stills.mjs"
   },
   "dependencies": {
