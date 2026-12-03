@@ -335,3 +335,43 @@ export const Photo: React.FC<{
     </Pop>
   );
 };
+
+/** cut-out product shot on a soft yellow blob (like the reference's product scenes) */
+export const Product: React.FC<{at: number; x: number; y: number; w: number; rot?: number}> = ({
+  at,
+  x,
+  y,
+  w,
+  rot = 0,
+}) => {
+  const frame = useCurrentFrame();
+  const float = Math.sin(frame * 0.07) * 5;
+  const h = w * (999 / 906);
+  return (
+    <Pop at={at} x={x} y={y} rot={rot}>
+      <div style={{position: 'relative', width: w, height: h}}>
+        <div
+          style={{
+            position: 'absolute',
+            left: -w * 0.14,
+            top: -h * 0.06,
+            width: w * 1.28,
+            height: h * 1.12,
+            borderRadius: '46% 54% 42% 58% / 52% 44% 56% 48%',
+            background: '#F7E7A0',
+            transform: `rotate(${frame * 0.15}deg)`,
+          }}
+        />
+        <Img
+          src={staticFile('produk.png')}
+          style={{
+            position: 'relative',
+            width: w,
+            transform: `translateY(${float}px)`,
+            filter: 'drop-shadow(0 14px 16px rgba(60,40,90,0.30))',
+          }}
+        />
+      </div>
+    </Pop>
+  );
+};

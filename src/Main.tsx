@@ -12,7 +12,7 @@ import {
   IlusTag,
   PaperBg,
   Pop,
-  Photo,
+  Product,
   Stamp,
   Tag,
   useDraw,
@@ -196,7 +196,8 @@ const S5 = () => {
           </span>
         </Title>
       </Card>
-      <Photo src="produk1.jpg" at={22.64} x={250} y={700} w={560} rot={-3} blob />
+      <Product at={22.64} x={300} y={690} w={480} />
+      <Tag at={23.46} x={720} y={1180} text="250g" rot={4} />
       <Tag at={22.32} x={110} y={760} text="cuba ni!" color={C.yellow} rot={-5} />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />
     </Scene>
@@ -311,7 +312,7 @@ const S9 = () => {
           </div>
         ))}
       </Card>
-      <Photo src="produk2.jpg" at={50.94} x={390} y={800} w={330} rot={3} />
+      <Product at={50.94} x={400} y={800} w={330} rot={2} />
       <Tag at={52.02} x={110} y={1290} text="masuk rutin penjagaan badan" color={C.green} rot={-2} />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />
     </Scene>
@@ -378,7 +379,7 @@ const S11 = () => {
           strokeLinecap="round"
         />
       </svg>
-      <Photo src="produk1.jpg" at={59.1} x={590} y={790} w={340} rot={4} />
+      <Product at={59.1} x={600} y={790} w={330} rot={3} />
       <Tag at={59.68} x={110} y={1180} text="tekan beg kuning" color={C.yellow} rot={-3} />
       <Stamp at={60.26} x={470} y={1200} text="SEBELUM HABIS!" />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />
