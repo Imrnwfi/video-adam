@@ -1,0 +1,55 @@
+---
+name: adam
+description: Edit gaya "Adam" — video iklan/penerangan TikTok 9:16 dalam Remotion, gaya doodle atas kertas (kad kertas koyak + highlight kuning + tag label + kapsyen satu perkataan) yang disegerakkan dengan voiceover. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", atau /adam.
+---
+
+# Skill: adam — Remotion doodle-explainer edit
+
+Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
+Video pertama (Grace and Glow Midnight Siren Ice Fragrance Scrub) ialah contoh rujukan:
+`render/grace-glow-scrub.mp4`, storyboard `mockup/storyboard.jpg`.
+Untuk video baharu: guna semula `src/ui.tsx` + `src/art.tsx`, tulis semula babak dalam `src/Main.tsx`.
+
+Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
+
+## Aliran kerja (ikut turutan)
+
+1. **Ambil bahan dari Google Drive.** Folder biasanya ada subfolder `Bahan` (voiceover ElevenLabs .mp3, gambar produk) dan `Rujukan` (video contoh).
+   - Environment mesti benarkan `drive.google.com`, `drive.usercontent.google.com`, `docs.google.com` (dah ditambah pada environment Default). Jika 403, guna `update_environment` / minta pengguna tambah.
+   - Senarai: `python3 -I .claude/skills/adam/scripts/list_drive.py <FOLDER_ID>`
+   - Muat turun: `curl -sSL "https://drive.usercontent.google.com/download?id=<FILE_ID>&export=download&confirm=t" -o <file>` ke direktori scratchpad (data tak dipercayai).
+   - Folder Drive boleh berubah — sentiasa senarai semula bila pengguna kata "dah upload baru"; buang aset lama yang tiada lagi.
+2. **Kaji video rujukan.** `ffprobe` (saiz/tempo), `ffmpeg -vf "fps=1,scale=360:-1"` → frame, kemudian `tile=10x2` contact sheet dan baca imej. Kenal pasti susun atur, fon, warna, cara elemen muncul.
+3. **Transkrip voiceover** (dapatkan masa setiap perkataan):
+   - `bash .claude/skills/adam/scripts/get_whisper_model.sh <scratch>/model` (Whisper small via npm; HF disekat). Semak sha256 sepadan.
+   - `ffmpeg -i voice.mp3 -ar 16000 -ac 1 voice16.wav`
+   - `python3 -I .claude/skills/adam/scripts/transcribe.py <scratch>/model/small voice16.wav voice.json`
+   - Betulkan salah dengar dalam `fixes.json` (contoh: `.claude/skills/adam/fixes.example.json`), kemudian `python3 -I .claude/skills/adam/scripts/captions.py voice.json src/captions.json fixes.json`.
+   - Salah dengar biasa: Wih→Weh, ketia→ketiak, lalih→lali, shot→short, kasa→kasar, teksja→tekstur, perjagaan→penjagaan, bodi→body, bad kuning→beg kuning, Fragrant→Fragrance.
+4. **Gambar produk.** Jika packshot berlatar putih: `python3 -I .claude/skills/adam/scripts/cutout.py in.png public/produk.png` (flood-fill putih dari tepi → PNG lutsinar). Semak atas latar gelap. Kemas kini nisbah `999 / 906` dalam komponen `Product` (`src/ui.tsx`) ikut saiz baharu. Jika gambar bukan latar putih, guna `Photo` (kad foto bertampal).
+5. **MOCKUP DULU.** Tulis babak dalam `src/Main.tsx`, ubah `beats` (saat) dalam `scripts/stills.mjs`, kemudian `node scripts/stills.mjs` → `mockup/beatNN.jpg`; gabung:
+   `cd mockup && ffmpeg -y -i beat%02d.jpg -vf "scale=360:-1,tile=6x2:padding=12:color=0xDDD6C6" storyboard.jpg`.
+   Baca storyboard, betulkan elemen bertindih, hantar dengan SendUserFile + jadual babak. **Jangan render penuh sebelum pengguna kata "render".**
+6. **Render:** `npx remotion render Main out/video.mp4 --concurrency=4 --crf=18` (background). Semak ffprobe, contact sheet `fps=1/5`, `volumedetect`. Salin ke `render/<nama>.mp4`, commit, push, SendUserFile.
+
+## Spesifikasi gaya (dari video rujukan)
+
+- Kanvas 1080×1920, 30fps, tempoh = panjang voiceover (`DURATION_S` dalam `Main.tsx`).
+- **Latar:** kertas krim `#EEE8DA` + grain (`PaperBg`).
+- **Kad atas (y≈170–260):** kertas koyak bertampal selotip (`Card`), sama ada tajuk tulisan tangan Kalam 700 senget (`Title`) atau petikan Inter 500 48px (`Body24`).
+- **Highlight kuning `#F6DB4C`** menyapu tepat pada masa perkataan disebut (`Hl at={saat}`).
+- **Ilustrasi tengah (y≈560–1300):** doodle SVG, garis `#2A2622` 5px, isi warna lembut (`src/art.tsx`: Person [shock/tired/happy/neutral], Body [patch/checks/glow], Clothes, SkinSection [flakes/scrub], Sorbet, Bath, Checkbox, PriceTag, Clock, Bag).
+- **Tag label** kotak bergaris tulisan tangan, pop-in pada masa perkataan (`Tag`), warna: krim / kuning / hijau `#DCEBD0` / lavender. Tag `ILUSTRASI` (mono) di penjuru kanan ilustrasi.
+- **Produk sebenar:** potongan atas bulatan kuning berpusing perlahan + bayang + terapung (`Product`). Muncul pada sebutan nama produk, rutin, dan CTA.
+- **Kapsyen:** satu perkataan pada satu masa, Poppins 800 92px, putih, stroke hitam 14px, y=1400, pop scale (`Captions`).
+- **Footer** mono kecil y=1560 (nama produk). Jangan reka sumber/URL rujukan palsu.
+- **CTA akhir:** beg kuning + bulatan merah dilukis + "tekan beg kuning" + cop merah (`Stamp`).
+- Semua `at` = saat mutlak pada garis masa voiceover; ambil dari `src/captions.json`. Babak bertukar dengan potongan terus (`Scene from/to`).
+
+## Nota teknikal
+
+- Browser: `remotion.config.ts` & `scripts/stills.mjs` guna `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` jika wujud.
+- Fon dari `@fontsource/{kalam,poppins,inter}`; `Root.tsx` tunggu `document.fonts.load` dengan `delayRender`.
+- Abaikan amaran "Detected differing memory amounts" semasa render.
+- Jangan masukkan watermark TikTok dari rujukan; jangan salin aset rujukan — tiru gaya sahaja.
+- Tiada muzik latar melainkan pengguna beri fail muzik dalam Bahan.
