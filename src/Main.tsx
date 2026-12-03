@@ -12,6 +12,7 @@ import {
   IlusTag,
   PaperBg,
   Pop,
+  Photo,
   Stamp,
   Tag,
   useDraw,
@@ -184,7 +185,6 @@ const S4 = () => (
 
 // 5. Product reveal
 const S5 = () => {
-  const zoom = usePop(22.64, 14);
   return (
     <Scene from={21.36} to={25.6}>
       <Card y={180} seed={11}>
@@ -196,10 +196,7 @@ const S5 = () => {
           </span>
         </Title>
       </Card>
-      <div style={{position: 'absolute', left: 300, top: 720, transform: `scale(${0.7 + zoom * 0.4})`, opacity: zoom}}>
-        <Jar />
-      </div>
-      <IlusTag x={830} y={700} at={22.64} />
+      <Photo src="produk1.jpg" at={22.64} x={250} y={700} w={560} rot={-3} blob />
       <Tag at={22.32} x={110} y={760} text="cuba ni!" color={C.yellow} rot={-5} />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />
     </Scene>
@@ -314,11 +311,8 @@ const S9 = () => {
           </div>
         ))}
       </Card>
-      <Pop at={50.94} x={360} y={860}>
-        <Jar size={360} />
-      </Pop>
-      <IlusTag x={830} y={860} at={50.94} />
-      <Tag at={52.02} x={120} y={1230} text="masuk rutin penjagaan badan" color={C.green} rot={-2} />
+      <Photo src="produk2.jpg" at={50.94} x={390} y={800} w={330} rot={3} />
+      <Tag at={52.02} x={110} y={1290} text="masuk rutin penjagaan badan" color={C.green} rot={-2} />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />
     </Scene>
   );
@@ -384,9 +378,7 @@ const S11 = () => {
           strokeLinecap="round"
         />
       </svg>
-      <Pop at={59.1} x={560} y={780}>
-        <Jar size={380} />
-      </Pop>
+      <Photo src="produk1.jpg" at={59.1} x={590} y={790} w={340} rot={4} />
       <Tag at={59.68} x={110} y={1180} text="tekan beg kuning" color={C.yellow} rot={-3} />
       <Stamp at={60.26} x={470} y={1200} text="SEBELUM HABIS!" />
       <Footer text="Grace & Glow · Midnight Siren Ice Fragrance Scrub" />

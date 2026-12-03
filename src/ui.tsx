@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   AbsoluteFill,
+  Img,
+  staticFile,
   interpolate,
   spring,
   useCurrentFrame,
@@ -277,4 +279,59 @@ export const useDraw = (at: number, dur = 0.5) => {
 export const useWobble = (amp = 1.2, speed = 0.08) => {
   const frame = useCurrentFrame();
   return Math.sin(frame * speed) * amp;
+};
+
+/** real product photo as a taped polaroid-style card (like the reference's product photos) */
+export const Photo: React.FC<{
+  src: string;
+  at: number;
+  x: number;
+  y: number;
+  w: number;
+  rot?: number;
+  blob?: boolean;
+}> = ({src, at, x, y, w, rot = -3, blob = false}) => {
+  const frame = useCurrentFrame();
+  const float = Math.sin(frame * 0.07) * 4;
+  return (
+    <Pop at={at} x={x} y={y} rot={rot}>
+      <div style={{position: 'relative', transform: `translateY(${float}px)`}}>
+        {blob && (
+          <div
+            style={{
+              position: 'absolute',
+              left: -w * 0.12,
+              top: -w * 0.1,
+              width: w * 1.24,
+              height: w * 1.24,
+              borderRadius: '46% 54% 42% 58% / 52% 44% 56% 48%',
+              background: '#F7E7A0',
+              zIndex: -1,
+            }}
+          />
+        )}
+        <div
+          style={{
+            background: '#fff',
+            padding: 14,
+            paddingBottom: 18,
+            boxShadow: '0 10px 22px rgba(60,45,20,0.28)',
+          }}
+        >
+          <Img src={staticFile(src)} style={{width: w, display: 'block'}} />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            top: -16,
+            left: w / 2 - 70,
+            width: 160,
+            height: 36,
+            background: 'rgba(222,210,180,0.8)',
+            transform: 'rotate(3deg)',
+          }}
+        />
+      </div>
+    </Pop>
+  );
 };
