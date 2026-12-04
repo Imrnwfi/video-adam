@@ -260,7 +260,7 @@ export const Sticker: React.FC<{
 };
 
 /** watermark handle, small, centre bottom over the narrator */
-export const Handle: React.FC<{text: string}> = ({text}) => (
+export const Handle: React.FC<{text: string; opacity?: number}> = ({text, opacity = 0.92}) => (
   <div
     style={{
       position: 'absolute',
@@ -270,7 +270,8 @@ export const Handle: React.FC<{text: string}> = ({text}) => (
       fontFamily: F_SANS,
       fontWeight: 800,
       fontSize: 40,
-      color: 'rgba(255,255,255,0.92)',
+      color: '#fff',
+      opacity,
       textShadow: '0 3px 6px rgba(0,0,0,0.6)',
     }}
   >

@@ -10,7 +10,7 @@ description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan 
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Untuk Style 2, kapsyen dijana dengan `phrases.py` (bukan terus `captions.py`) dan storyboard 16 frame.
-- Watermark `@adamfitri3_` di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak.
+- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk, terkini). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
 Video pertama (Grace and Glow Midnight Siren Ice Fragrance Scrub) ialah contoh rujukan:
@@ -81,3 +81,16 @@ Komponen dalam `src/s2/`: `ui2.tsx` (Bg, Scene, Pop2, Sticker, Caption2, Progres
 - **Bar progres** kecerunan nipis di atas (`Progress`). Watermark `@adamfitri3_` kecil di tengah bawah atas hoodie pencerita (`Handle`, y=1846).
 - Fon: `@fontsource/montserrat` (800, 900, 900-italic) + `@fontsource/dm-serif-display` (400-italic), dimuat dalam `Root.tsx`.
 - Storyboard gaya 2: 16 frame, `tile=8x2`, `scale=300:-1`.
+
+### Style 2 dengan watak pencerita pengguna (gambar)
+
+Bila pengguna upload watak sendiri (helaian watak/character sheet PNG dalam Bahan) — contoh komposisi `Nyamuk` (`src/Nyamuk.tsx`, `src/captions-nyamuk.json`, `public/nyamuk/`, `render/nyamuk-fakta.mp4`):
+- Potong setiap pose dari helaian (latar kertas rata) jadi PNG lutsinar:
+  `python3 -I .claude/skills/adam/scripts/cutout_sheet.py watak.png public/<nama>/watak talk:x0,y0,x1,y1 think:... laugh:... eat:... sleep:...`
+  (anggar kotak dari imej; semak potongan atas latar biru — mata/gigi mesti kekal, rambut tiada tompok krim besar).
+- `src/s2/ImgNarrator.tsx`: pose → `{file, w, aspect(h/w PNG), bottom(px terjuntai bawah skrin)}`. Badan penuh: `bottom` ≈ bahagian bawah pinggang supaya kain tak nampak; busts: bottom ≈ 14.
+- Gambar statik → "bercakap" = alun/goyang bila perkataan sedang disebut; tukar pose ikut makna skrip (`SCHEDULE`): gelak untuk hook/penutup, garu kepala (think) untuk soalan/"pelik", makan untuk sebut makan, tidur untuk sebut tidur, talk untuk lain-lain.
+- Zon ilustrasi bila pose `talk`: y≈450–1230 (kepala bermula ≈1270). Pose bust lebih rendah (≈1500+).
+- Watermark lutsinar: `Handle opacity` (prop `watermarkOpacity`). "Transparency X%" = opacity 1 − X/100.
+- Pembetulan transkrip yang tukar bilangan perkataan (cth. "Kau orang"→"Korang", "mengesankaban"→"mengesan karbon") mesti dibuat terus dalam `voice.json` (pecah/gabung entri `words`) SEBELUM `captions.py` + `phrases.py`.
+- Salah dengar biasa (nyamuk): penafasan→pernafasan, seikun/seikul→seekor, pembiarkan→pembiakan, dengan bunyi→dengar bunyi, Coba→Cuba.

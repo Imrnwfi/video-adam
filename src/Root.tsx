@@ -10,6 +10,7 @@ import '@fontsource/dm-serif-display/400-italic.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
+import {NYAMUK_S, NyamukVideo} from './Nyamuk';
 
 // make sure web fonts are loaded before any frame is captured
 if (typeof document !== 'undefined') {
@@ -43,6 +44,14 @@ export const RemotionRoot: React.FC = () => (
       durationInFrames={Math.round(LIPAS_S * 30)}
       {...common}
       defaultProps={{watermark: '@adamfitri3_'}}
+    />
+    <Composition
+      id="Nyamuk"
+      component={NyamukVideo}
+      durationInFrames={Math.round(NYAMUK_S * 30)}
+      {...common}
+      // "transparency 40%" -> 60% opacity
+      defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.6}}
     />
   </>
 );
