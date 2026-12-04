@@ -1,22 +1,56 @@
 // Style 2 video: mati pucuk (ED) + nutrisi lelaki. Times are absolute seconds on the voiceover (captions-pucuk.json).
 import React from 'react';
-import {AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import captions from './captions-pucuk.json';
 import {Bg, Caption2, Handle, Pop2, Progress, Scene, Sticker, W2, useSec, INK, F_SANS} from './s2/ui2';
 import {Expr, Gesture, Narrator} from './s2/Narrator';
 import {Spark} from './s2/art-lipas';
-import {Arrow2, BareIcon, Battery, Bell, Bottle, CheckRow, Counter, IconCard, Man, Shield, Sprout, Tap, TermCard, Warn, YellowBag} from './s2/art-pucuk';
+import {Arrow2, BareIcon, Battery, Bell, CheckRow, Counter, IconCard, Man, Shield, Sprout, Tap, TermCard, Warn, YellowBag} from './s2/art-pucuk';
 
 export const PUCUK_S = 94.6;
 const words = captions as W2[];
-const PRODUCT = 'PENTAVITE';
-const PRODUCT_SUB = "Men's Multi";
 
 const ramp = (t: number, a: number, d = 0.5) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
 const Big: React.FC<{text: string; size?: number; color?: string}> = ({text, size = 200, color = '#FFD84A'}) => (
   <div style={{fontFamily: F_SANS, fontWeight: 900, fontSize: size, color, textShadow: `8px 8px 0 ${INK}`, WebkitTextStroke: `6px ${INK}`, paintOrder: 'stroke fill'}}>{text}</div>
 );
+
+
+/** real product cutout: floating, soft glow disc behind, optional red stamp */
+const Produk: React.FC<{w?: number; stamp?: number}> = ({w = 320, stamp = 0}) => {
+  const frame = useCurrentFrame();
+  const h = w * (1117 / 592);
+  return (
+    <div style={{position: 'relative', width: w, height: h}}>
+      <div style={{position: 'absolute', left: -w * 0.35, top: h * 0.12, width: w * 1.7, height: w * 1.7, borderRadius: '50%', background: 'rgba(255,255,255,0.22)', border: `6px solid rgba(255,255,255,0.35)`}} />
+      <div style={{position: 'absolute', left: w * 0.08, bottom: -18, width: w * 0.84, height: 34, borderRadius: '50%', background: 'rgba(0,0,0,0.28)'}} />
+      <Img src={staticFile('pucuk/produk.png')} style={{position: 'absolute', width: w, height: h, transform: `translateY(${Math.sin(frame * 0.08) * 8}px) rotate(${Math.sin(frame * 0.05) * 1.5}deg)`, filter: 'drop-shadow(8px 10px 0 rgba(0,0,0,0.25))'}} />
+      {stamp > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            left: -70,
+            top: h * 0.42,
+            transform: `rotate(-16deg) scale(${interpolate(stamp, [0, 1], [2.2, 1])})`,
+            opacity: Math.min(1, stamp * 2),
+            border: '10px solid #F0435A',
+            borderRadius: 18,
+            color: '#F0435A',
+            background: 'rgba(255,255,255,0.92)',
+            fontFamily: F_SANS,
+            fontWeight: 900,
+            fontSize: 70,
+            padding: '2px 26px',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          BUKAN UBAT
+        </div>
+      )}
+    </div>
+  );
+};
 
 /* ---------- scenes ---------- */
 
@@ -172,9 +206,9 @@ const P9 = () => (
   <Scene from={50.88} to={55.86}>
     <Bg kind="stripes" color="#1E4FD8" color2="rgba(255,255,255,0.12)" />
     <Sticker at={50.9} x={110} y={480} text="Salah satu pilihan" color="cyan" rot={-4} />
-    <Sticker at={52.2} x={540} y={600} text="Nutrient harian" color="yellow" rot={5} size={46} />
-    <Pop2 at={54.22} x={340} y={620}>
-      <Bottle name={PRODUCT} sub={PRODUCT_SUB} size={400} />
+    <Sticker at={52.2} x={500} y={1130} text="Nutrient harian" color="yellow" rot={5} size={46} />
+    <Pop2 at={54.22} x={400} y={560}>
+      <Produk w={290} />
     </Pop2>
     {[
       [260, 700],
@@ -275,8 +309,8 @@ const P12 = () => {
     <Scene from={73.52} to={78.1}>
       <Bg kind="stripes" color="#B8323F" color2="rgba(255,255,255,0.1)" />
       <Sticker at={73.55} x={110} y={480} text="Tapi ingat!" color="yellow" rot={-6} size={64} />
-      <Pop2 at={74.0} x={360} y={610}>
-        <Bottle name={PRODUCT} sub={PRODUCT_SUB} size={360} stamp={ramp(t, 75.0, 0.3)} />
+      <Pop2 at={74.0} x={410} y={570}>
+        <Produk w={270} stamp={ramp(t, 75.0, 0.3)} />
       </Pop2>
       <Sticker at={76.56} x={90} y={1110} text="Bukan rawatan ED" color="white" rot={-3} size={46} />
     </Scene>
@@ -318,8 +352,8 @@ const P14 = () => (
 const P15 = () => (
   <Scene from={89.24} to={PUCUK_S + 1}>
     <Bg kind="stripes" color="#F2B53A" color2="rgba(255,255,255,0.2)" />
-    <Pop2 at={89.3} x={90} y={470}>
-      <Bottle name={PRODUCT} sub={PRODUCT_SUB} size={320} />
+    <Pop2 at={89.3} x={140} y={480}>
+      <Produk w={280} />
     </Pop2>
     <Pop2 at={93.24} x={600} y={640}>
       <YellowBag size={320} />
