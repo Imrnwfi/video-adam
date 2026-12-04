@@ -58,3 +58,18 @@ Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
 - Abaikan amaran "Detected differing memory amounts" semasa render.
 - Jangan masukkan watermark TikTok dari rujukan; jangan salin aset rujukan — tiru gaya sahaja.
 - Tiada muzik latar melainkan pengguna beri fail muzik dalam Bahan.
+
+## Gaya 2 — kartun rata + watak pencerita (rujukan `Style 2.mp4`)
+
+Guna bila pengguna minta "style 2". Contoh: komposisi `Lipas` (`src/Lipas.tsx`, `src/captions-lipas.json`, `public/lipas/voice.mp3`, `render/lipas-fakta.mp4`).
+Komponen dalam `src/s2/`: `ui2.tsx` (Bg, Scene, Pop2, Sticker, Caption2, Progress, Handle), `Narrator.tsx` (watak pencerita asal kita), `art-lipas.tsx` (doodle topik lipas — buat `art-<topik>.tsx` baharu untuk topik lain).
+
+- **Latar penuh warna rata** bertukar setiap babak (`Bg kind`: grid / stripes / tiles / night / room / plain, + `floor` pilihan). Pilih warna berbeza antara babak bersebelahan.
+- **Watak pencerita** di tengah bawah (`NarratorTrack`: left 220, top 1236, lebar 640), sentiasa ada. Mulut bergerak bila ada perkataan sedang disebut; ekspresi `normal|shock|smug|think|grin` dan gerak tangan `up|wave|point|down` ikut jadual `POSE` (tukar pose = lompat kecil). Watak ini rekaan sendiri — JANGAN salin watak dalam rujukan.
+- **Kapsyen atas** (y≈190): frasa ≤4 perkataan muncul satu-satu; perkataan biasa Montserrat 800 putih, satu kata kunci DM Serif Display italik kuning `#FFD84A`, semua bergaris gelap 8–10px. Jana dengan:
+  `python3 -I .claude/skills/adam/scripts/phrases.py voice.json cap.json src/captions-<nama>.json keywords.txt` (cap.json dari `captions.py`; keywords.txt = kata kunci pilihan, satu baris satu).
+- **Stiker** (`Sticker`): kotak senget, garis gelap 5px, bayang keras, Montserrat 900 italik HURUF BESAR; warna cyan/yellow/red/green/pink/white. Pastikan tak terkeluar tepi kanan (x + lebar < 1040).
+- **Zon ilustrasi** y≈450–1200 (di antara kapsyen dan kepala pencerita). Ilustrasi vektor rata, garis `#1F2033` 5px.
+- **Bar progres** kecerunan nipis di atas (`Progress`). Watermark `@adamfitri3_` kecil di tengah bawah atas hoodie pencerita (`Handle`, y=1846).
+- Fon: `@fontsource/montserrat` (800, 900, 900-italic) + `@fontsource/dm-serif-display` (400-italic), dimuat dalam `Root.tsx`.
+- Storyboard gaya 2: 16 frame, `tile=8x2`, `scale=300:-1`.

@@ -3,8 +3,13 @@ import {Composition, continueRender, delayRender} from 'remotion';
 import '@fontsource/kalam/700.css';
 import '@fontsource/poppins/800.css';
 import '@fontsource/inter/500.css';
+import '@fontsource/montserrat/800.css';
+import '@fontsource/montserrat/900.css';
+import '@fontsource/montserrat/900-italic.css';
+import '@fontsource/dm-serif-display/400-italic.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KUCING_S, Kucing} from './Kucing';
+import {LIPAS_S, LipasVideo} from './Lipas';
 
 // make sure web fonts are loaded before any frame is captured
 if (typeof document !== 'undefined') {
@@ -13,6 +18,10 @@ if (typeof document !== 'undefined') {
     document.fonts.load('700 40px Kalam'),
     document.fonts.load('800 40px Poppins'),
     document.fonts.load('500 40px Inter'),
+    document.fonts.load('800 40px Montserrat'),
+    document.fonts.load('900 40px Montserrat'),
+    document.fonts.load('italic 900 40px Montserrat'),
+    document.fonts.load('italic 400 40px "DM Serif Display"'),
   ]).then(() => continueRender(h));
 }
 
@@ -25,6 +34,13 @@ export const RemotionRoot: React.FC = () => (
       id="Kucing"
       component={Kucing}
       durationInFrames={Math.round(KUCING_S * 30)}
+      {...common}
+      defaultProps={{watermark: '@adamfitri3_'}}
+    />
+    <Composition
+      id="Lipas"
+      component={LipasVideo}
+      durationInFrames={Math.round(LIPAS_S * 30)}
       {...common}
       defaultProps={{watermark: '@adamfitri3_'}}
     />
