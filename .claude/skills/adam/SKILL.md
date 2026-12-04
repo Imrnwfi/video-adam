@@ -87,10 +87,14 @@ Komponen dalam `src/s2/`: `ui2.tsx` (Bg, Scene, Pop2, Sticker, Caption2, Progres
 Bila pengguna upload watak sendiri (helaian watak/character sheet PNG dalam Bahan) — contoh komposisi `Nyamuk` (`src/Nyamuk.tsx`, `src/captions-nyamuk.json`, `public/nyamuk/`, `render/nyamuk-fakta.mp4`):
 - Potong setiap pose dari helaian (latar kertas rata) jadi PNG lutsinar:
   `python3 -I .claude/skills/adam/scripts/cutout_sheet.py watak.png public/<nama>/watak talk:x0,y0,x1,y1 think:... laugh:... eat:... sleep:...`
-  (anggar kotak dari imej; semak potongan atas latar biru — mata/gigi mesti kekal, rambut tiada tompok krim besar).
+  `... protect:x0,y0,x1,y1` (koordinat helaian) untuk butiran berwarna kertas yang mesti kekal: gigi, putih mata, air liur, TULISAN BAJU, bantal.
+  Skrip buang: latar bersambung tepi + semua poket warna kertas yang tertutup (celah rambut, antara tangan & leher) + bintik kelabu cerah + pinggir cerah.
+  WAJIB semak setiap pose atas latar berwarna (bukan putih) — pengguna perasan tompok putih. Contoh Nyamuk:
+  `talk:30,10,595,770 think:600,40,1015,345 laugh:615,375,1080,680 eat:575,690,1055,1040 sleep:575,1055,1115,1355 protect:270,130,450,290 protect:320,390,480,560 protect:790,115,965,185 protect:800,470,960,560 protect:765,1235,855,1325 protect:578,1150,800,1355`
 - `src/s2/ImgNarrator.tsx`: pose → `{file, w, aspect(h/w PNG), bottom(px terjuntai bawah skrin)}`. Badan penuh: `bottom` ≈ bahagian bawah pinggang supaya kain tak nampak; busts: bottom ≈ 14.
 - Gambar statik → "bercakap" = alun/goyang bila perkataan sedang disebut; tukar pose ikut makna skrip (`SCHEDULE`): gelak untuk hook/penutup, garu kepala (think) untuk soalan/"pelik", makan untuk sebut makan, tidur untuk sebut tidur, talk untuk lain-lain.
 - Zon ilustrasi bila pose `talk`: y≈450–1230 (kepala bermula ≈1270). Pose bust lebih rendah (≈1500+).
 - Watermark lutsinar: `Handle opacity` (prop `watermarkOpacity`). "Transparency X%" = opacity 1 − X/100.
+- Watermark di ATAS (pilihan pengguna untuk Nyamuk, elak bertindih dengan watak): `Handle pos="top"` (y=40, bawah bar progres). Guna atas sebagai lalai untuk watak gambar.
 - Pembetulan transkrip yang tukar bilangan perkataan (cth. "Kau orang"→"Korang", "mengesankaban"→"mengesan karbon") mesti dibuat terus dalam `voice.json` (pecah/gabung entri `words`) SEBELUM `captions.py` + `phrases.py`.
 - Salah dengar biasa (nyamuk): penafasan→pernafasan, seikun/seikul→seekor, pembiarkan→pembiakan, dengan bunyi→dengar bunyi, Coba→Cuba.

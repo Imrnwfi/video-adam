@@ -348,7 +348,7 @@ export const NyamukVideo: React.FC<{watermark?: string; watermarkOpacity?: numbe
     <NarratorTrack />
     <Caption2 words={words} />
     <Progress />
-    {watermark && <Handle text={watermark} opacity={watermarkOpacity} />}
+    {watermark && <Handle text={watermark} opacity={watermarkOpacity} pos="top" />}
     <Audio src={staticFile('nyamuk/voice.mp3')} />
   </AbsoluteFill>
 );
