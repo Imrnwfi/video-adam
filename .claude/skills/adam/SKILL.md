@@ -1,12 +1,12 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, label atas putih-kuning, kapsyen condensed putih + cyan, handle cyan atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, kapsyen bawah sahaja guna fon Style 2 (putih + serif italik kuning), handle cyan atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
 ---
 
 # Skill: adam — Remotion explainer edit (Style 1 & Style 2)
 
 **Pilih gaya dulu:**
-- **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, label atas putih/kuning, kapsyen condensed putih + cyan, handle cyan atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
+- **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, kapsyen bawah sahaja (fon Style 2: putih + serif italik kuning), handle cyan atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Kedua-dua gaya jana kapsyen dengan `captions.py` → `phrases.py` (frasa + kata kunci).
@@ -47,13 +47,12 @@ Komponen: `src/s1/ui1.tsx` (World, Shot, PhotoFit, PhotoBg, Caption1, Handle1, T
   Rujukan asal guna render 3D realistik; Remotion tak boleh hasilkan itu tanpa aset 3D, jadi kita tiru BAHASA KAMERA + susun atur teks. Jika pengguna beri gambar/klip sebenar, guna itu (lebih dekat dengan rujukan).
 - **Gambar sebenar** dari Bahan: gambar landskap → `PhotoFit` (latar kabur + gambar penuh lebar, push perlahan; `ox` = titik fokus). Jangan crop `cover` sampai subjek hilang.
 - **Ilustrasi** berlorek separa-realistik (kecerunan + garis gelap nipis 2.5–3px), bukan kartun garis tebal. Zon visual y≈450–1240.
-- **Label atas** (`TopLabel`, y≈400): Montserrat 900 HURUF BESAR putih, perkataan penting/nombor dalam `[kurungan]` jadi kuning `#FFD21F`, stroke hitam. Cth. `"[< 2] GRAM!"`, `"[AUSTRALIA]"`, `"KAKI KE-[5]"`. Tukar label ikut sebutan (`at`/`until`).
-- **Kapsyen** (`Caption1`, y=1340): Anton (condensed) 92px HURUF BESAR putih + SATU kata kunci cyan `#3DE3F2`, stroke hitam 11px, frasa ≤4 perkataan (jana dengan `phrases.py`).
+- **TIADA label/teks di atas** (pilihan pengguna) — jangan guna `TopLabel`. Semua teks hanya kapsyen di bawah.
+- **Kapsyen** (`Caption1`, y=1340, BAWAH sahaja): fon sama macam Style 2 — Montserrat 800 80px putih + SATU kata kunci DM Serif Display italik 104px kuning `#FFD84A`, stroke gelap `#1F2033` 8–10px, huruf biasa (bukan huruf besar), frasa ≤4 perkataan (jana dengan `phrases.py`).
 - **Watermark** (`Handle1`, y=1262): handle pengguna cyan kecil Montserrat 900 betul-betul DI ATAS kapsyen (posisi handle dalam rujukan). Prop `watermark`/`watermarkOpacity` dalam `Root.tsx`.
 - Prop tambahan: `Bubble` (gelembung cakap putih), `GlowArrow` (anak panah bercahaya), `NoSign`, `MediaBadge` pause/play, `ScaleG` (penimbang digital), `CommentCard`, `VsBadge`.
-- Penutup soalan/CTA: kad komen + anak panah ke bawah + "[KOMEN] DEKAT BAWAH!".
+- Penutup soalan/CTA: kad komen + anak panah ke bawah.
 - Storyboard: 14 frame `tile=7x2`, `scale=300:-1`, padding gelap `0x111111`.
-- Fon: `@fontsource/anton` (dimuat dalam `Root.tsx`).
 - Video Style 1 lama (`GraceGlow`, `Kucing`, `src/ui.tsx`, `src/art*.tsx`) kekal dalam repo sebagai arkib sahaja — JANGAN guna gaya doodle kertas itu lagi untuk "style 1".
 
 ## Nota teknikal

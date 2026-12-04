@@ -7,6 +7,7 @@ import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remoti
 export const F_COND = 'Anton, Impact, sans-serif';
 export const F_LABEL = 'Montserrat, sans-serif';
 export const CYAN = '#3DE3F2';
+export const F_SERIF = '"DM Serif Display", serif';
 export const GOLD = '#FFD21F';
 
 export type W1 = {text: string; start: number; end: number; p: number; k?: number};
@@ -241,7 +242,7 @@ export const PhotoBg: React.FC<{src: string; from: number; to: number; z0?: numb
 
 /* ---------------- text ---------------- */
 
-/** low-centre phrase captions: condensed uppercase, white + one cyan keyword, black stroke */
+/** low-centre phrase captions, Style 2 look: Montserrat 800 white + one DM Serif italic yellow keyword */
 export const Caption1: React.FC<{words: W1[]; top?: number}> = ({words, top = 1340}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -266,12 +267,12 @@ export const Caption1: React.FC<{words: W1[]; top?: number}> = ({words, top = 13
               display: 'inline-block',
               margin: '0 10px',
               transform: `scale(${s})`,
-              fontFamily: F_COND,
-              fontSize: 92,
-              letterSpacing: 0.5,
-              textTransform: 'uppercase',
-              color: w.k ? CYAN : '#fff',
-              WebkitTextStroke: '11px #000',
+              fontFamily: w.k ? F_SERIF : F_LABEL,
+              fontStyle: w.k ? 'italic' : 'normal',
+              fontWeight: w.k ? 400 : 800,
+              fontSize: w.k ? 104 : 80,
+              color: w.k ? '#FFD84A' : '#fff',
+              WebkitTextStroke: w.k ? '10px #1F2033' : '8px #1F2033',
               paintOrder: 'stroke fill',
               textShadow: '0 5px 10px rgba(0,0,0,0.55)',
             }}
