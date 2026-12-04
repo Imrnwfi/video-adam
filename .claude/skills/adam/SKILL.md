@@ -1,24 +1,19 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = doodle atas kertas (kad kertas koyak + highlight kuning + tag label + kapsyen satu perkataan). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, label atas putih-kuning, kapsyen condensed putih + cyan, handle cyan atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
 ---
 
 # Skill: adam — Remotion explainer edit (Style 1 & Style 2)
 
 **Pilih gaya dulu:**
-- **Style 1** (asal, rujukan `VID-20261203-WA0075.mp4`): doodle atas kertas krim. Contoh: `GraceGlow` (iklan produk), `Kucing` (fakta). Spesifikasi: "Spesifikasi gaya" di bawah.
+- **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, label atas putih/kuning, kapsyen condensed putih + cyan, handle cyan atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
-- Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Untuk Style 2, kapsyen dijana dengan `phrases.py` (bukan terus `captions.py`) dan storyboard 16 frame.
-- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk, terkini; gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
+- Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Kedua-dua gaya jana kapsyen dengan `captions.py` → `phrases.py` (frasa + kata kunci).
+- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk), `@pelikwehhh` cyan atas kapsyen (Kangaroo, Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
-Video pertama (Grace and Glow Midnight Siren Ice Fragrance Scrub) ialah contoh rujukan:
-`render/grace-glow-scrub.mp4`, storyboard `mockup/storyboard.jpg`.
-Setiap video = satu komposisi sendiri (jangan tulis ganti video lama):
-- `GraceGlow` (`src/GraceGlow.tsx`, `src/captions-graceglow.json`) — iklan produk, ada `Product` + CTA beg kuning.
-- `Kucing` (`src/Kucing.tsx`, `src/captions-kucing.json`, `public/kucing/voice.mp3`, `src/art-kucing.tsx`) — fakta/penerangan tanpa produk, ada watermark.
-Untuk video baharu: buat `src/<Nama>.tsx` + `src/captions-<nama>.json` + `public/<nama>/voice.mp3`, daftar dalam `src/Root.tsx`. Komponen kongsi ada dalam `src/ui.tsx` (Card, Hl, Tag, IlusTag, Stamp, Product, Photo, Captions, Watermark) dan doodle dalam `src/art.tsx` / `src/art-*.tsx`. Jika topik baharu perlukan doodle baharu, buat `src/art-<topik>.tsx`.
+Setiap video = satu komposisi sendiri (jangan tulis ganti video lama). Untuk video baharu: buat `src/<Nama>.tsx` + `src/captions-<nama>.json` + `public/<nama>/voice.mp3`, daftar dalam `src/Root.tsx` (`<Composition id=... defaultProps={{watermark, watermarkOpacity}} />`).
 
 Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
 
@@ -36,32 +31,35 @@ Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
    - `python3 -I .claude/skills/adam/scripts/transcribe.py <scratch>/model/small voice16.wav voice.json`
    - Betulkan salah dengar dalam `fixes.json` (contoh: `.claude/skills/adam/fixes.example.json`), kemudian `python3 -I .claude/skills/adam/scripts/captions.py voice.json src/captions.json fixes.json`.
    - Salah dengar biasa: Wih→Weh, ketia→ketiak, lalih→lali, shot→short, kasa→kasar, teksja→tekstur, perjagaan→penjagaan, bodi→body, bad kuning→beg kuning, Fragrant→Fragrance.
-4. **Gambar produk.** Jika packshot berlatar putih: `python3 -I .claude/skills/adam/scripts/cutout.py in.png public/produk.png` (flood-fill putih dari tepi → PNG lutsinar). Semak atas latar gelap. Kemas kini nisbah `999 / 906` dalam komponen `Product` (`src/ui.tsx`) ikut saiz baharu. Jika gambar bukan latar putih, guna `Photo` (kad foto bertampal).
-5. **MOCKUP DULU.** Tulis babak, kemudian `node scripts/stills.mjs <CompId> <s1,s2,...>` (≈12 saat, satu per babak, pilih saat bila semua elemen babak dah muncul) → `mockup/<CompId>/beatNN.jpg`; gabung:
+4. **Gambar produk.** Packshot berlatar putih: `cutout.py` (flood-fill) untuk produk berwarna; produk PUTIH atas latar putih → `cutout_white_edge.py`. Semak atas latar berwarna. Gambar foto biasa (bukan produk): Style 1 → `PhotoFit`.
+5. **MOCKUP DULU.** Tulis babak, kemudian `node scripts/stills.mjs <CompId> <s1,s2,...>` (Style 1: 14 frame, Style 2: 16 frame; satu per babak, pilih saat bila semua elemen babak dah muncul) → `mockup/<CompId>/beatNN.jpg`; gabung:
    `cd mockup/<CompId> && ffmpeg -y -i beat%02d.jpg -vf "scale=360:-1,tile=6x2:padding=12:color=0xDDD6C6" storyboard.jpg`.
    Baca storyboard, betulkan elemen bertindih, hantar dengan SendUserFile + jadual babak. **Jangan render penuh sebelum pengguna kata "render".**
 6. **Render:** `npx remotion render <CompId> out/<nama>.mp4 --concurrency=4 --crf=18` (background). Semak ffprobe, contact sheet `fps=1/5`, `volumedetect`. Salin ke `render/<nama>.mp4`, commit, push, SendUserFile.
 
-## Spesifikasi gaya (dari video rujukan)
+## Style 1 — sinematik "3D explainer" (rujukan `Style 1` dalam folder Rujukan, ganti Style 1 doodle lama)
 
-- Kanvas 1080×1920, 30fps, tempoh = panjang voiceover (`DURATION_S` dalam `Main.tsx`).
-- **Latar:** kertas krim `#EEE8DA` + grain (`PaperBg`).
-- **Kad atas (y≈170–260):** kertas koyak bertampal selotip (`Card`), sama ada tajuk tulisan tangan Kalam 700 senget (`Title`) atau petikan Inter 500 48px (`Body24`).
-- **Highlight kuning `#F6DB4C`** menyapu tepat pada masa perkataan disebut (`Hl at={saat}`).
-- **Ilustrasi tengah (y≈560–1300):** doodle SVG, garis `#2A2622` 5px, isi warna lembut (`src/art.tsx`: Person [shock/tired/happy/neutral], Body [patch/checks/glow], Clothes, SkinSection [flakes/scrub], Sorbet, Bath, Checkbox, PriceTag, Clock, Bag).
-- **Tag label** kotak bergaris tulisan tangan, pop-in pada masa perkataan (`Tag`), warna: krim / kuning / hijau `#DCEBD0` / lavender. Tag `ILUSTRASI` (mono) di penjuru kanan ilustrasi.
-- **Produk sebenar:** potongan atas bulatan kuning berpusing perlahan + bayang + terapung (`Product`). Muncul pada sebutan nama produk, rutin, dan CTA.
-- **Kapsyen:** satu perkataan pada satu masa, Poppins 800 92px, putih, stroke hitam 14px, y=1400, pop scale (`Captions`).
-- **Footer** mono kecil y=1560 (nama produk, video produk sahaja). Jangan reka sumber/URL rujukan palsu.
-- **Watermark** (bila diminta): handle pengguna `@adamfitri3_` di tengah bawah, y=1700, Poppins 800 44px putih dengan garis gelap lutsinar, sepanjang video (`Watermark`). Pasang melalui prop `watermark` dalam `defaultProps` komposisi di `Root.tsx`.
-- **Bukan video produk** (tiada gambar produk dalam Bahan): langkau `Product`, footer dan CTA beg kuning; tutup dengan babak penutup yang ikut skrip (contoh: hati + tag kuning).
-- **CTA akhir:** beg kuning + bulatan merah dilukis + "tekan beg kuning" + cop merah (`Stamp`).
-- Semua `at` = saat mutlak pada garis masa voiceover; ambil dari `src/captions.json`. Babak bertukar dengan potongan terus (`Scene from/to`).
+Contoh: komposisi `Kangaroo` (`src/Kangaroo.tsx`, `src/captions-kangaroo.json`, `public/kangaroo/`, storyboard `mockup/Kangaroo/storyboard.jpg`).
+Komponen: `src/s1/ui1.tsx` (World, Shot, PhotoFit, PhotoBg, Caption1, Handle1, TopLabel, Bubble, Pop, Grade, ramp) + `src/s1/art-<topik>.tsx` (ilustrasi berlorek topik, cth. `art-kangaroo.tsx`).
+
+- **Tiada pencerita.** Setiap babak = satu "syot kamera" penuh skrin (`Shot from/to`): masuk dengan whip-zoom (skala + motion blur ~0.28s), kemudian kamera terus tolak masuk perlahan (`push`), boleh `pan`/`rise`/`tilt`. Potongan laju, satu idea satu syot.
+- **Dunia 2.5D** (`World`): langit kecerunan (`day|sunset|dawn|night`), matahari bercahaya, awan bergerak, dua lapis bukit, lantai perspektif (CSS `rotateX`) yang bergerak ke arah kamera (`speed` px/s — laju untuk aksi, perlahan untuk penerangan), `ground: outback|grass`. Vignette + grain (`Grade`).
+  Rujukan asal guna render 3D realistik; Remotion tak boleh hasilkan itu tanpa aset 3D, jadi kita tiru BAHASA KAMERA + susun atur teks. Jika pengguna beri gambar/klip sebenar, guna itu (lebih dekat dengan rujukan).
+- **Gambar sebenar** dari Bahan: gambar landskap → `PhotoFit` (latar kabur + gambar penuh lebar, push perlahan; `ox` = titik fokus). Jangan crop `cover` sampai subjek hilang.
+- **Ilustrasi** berlorek separa-realistik (kecerunan + garis gelap nipis 2.5–3px), bukan kartun garis tebal. Zon visual y≈450–1240.
+- **Label atas** (`TopLabel`, y≈400): Montserrat 900 HURUF BESAR putih, perkataan penting/nombor dalam `[kurungan]` jadi kuning `#FFD21F`, stroke hitam. Cth. `"[< 2] GRAM!"`, `"[AUSTRALIA]"`, `"KAKI KE-[5]"`. Tukar label ikut sebutan (`at`/`until`).
+- **Kapsyen** (`Caption1`, y=1340): Anton (condensed) 92px HURUF BESAR putih + SATU kata kunci cyan `#3DE3F2`, stroke hitam 11px, frasa ≤4 perkataan (jana dengan `phrases.py`).
+- **Watermark** (`Handle1`, y=1262): handle pengguna cyan kecil Montserrat 900 betul-betul DI ATAS kapsyen (posisi handle dalam rujukan). Prop `watermark`/`watermarkOpacity` dalam `Root.tsx`.
+- Prop tambahan: `Bubble` (gelembung cakap putih), `GlowArrow` (anak panah bercahaya), `NoSign`, `MediaBadge` pause/play, `ScaleG` (penimbang digital), `CommentCard`, `VsBadge`.
+- Penutup soalan/CTA: kad komen + anak panah ke bawah + "[KOMEN] DEKAT BAWAH!".
+- Storyboard: 14 frame `tile=7x2`, `scale=300:-1`, padding gelap `0x111111`.
+- Fon: `@fontsource/anton` (dimuat dalam `Root.tsx`).
+- Video Style 1 lama (`GraceGlow`, `Kucing`, `src/ui.tsx`, `src/art*.tsx`) kekal dalam repo sebagai arkib sahaja — JANGAN guna gaya doodle kertas itu lagi untuk "style 1".
 
 ## Nota teknikal
 
 - Browser: `remotion.config.ts` & `scripts/stills.mjs` guna `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` jika wujud.
-- Fon dari `@fontsource/{kalam,poppins,inter}`; `Root.tsx` tunggu `document.fonts.load` dengan `delayRender`.
+- Fon dari `@fontsource/{montserrat,dm-serif-display,anton}` (+ kalam/poppins/inter untuk arkib); `Root.tsx` tunggu `document.fonts.load` dengan `delayRender`.
 - Abaikan amaran "Detected differing memory amounts" semasa render.
 - Jangan masukkan watermark TikTok dari rujukan; jangan salin aset rujukan — tiru gaya sahaja.
 - Tiada muzik latar melainkan pengguna beri fail muzik dalam Bahan.

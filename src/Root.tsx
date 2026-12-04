@@ -1,3 +1,4 @@
+import {KANGAROO_S, KangarooVideo} from './Kangaroo';
 import {PUCUK_S, PucukVideo} from './Pucuk';
 import React from 'react';
 import {Composition, continueRender, delayRender} from 'remotion';
@@ -8,6 +9,7 @@ import '@fontsource/montserrat/800.css';
 import '@fontsource/montserrat/900.css';
 import '@fontsource/montserrat/900-italic.css';
 import '@fontsource/dm-serif-display/400-italic.css';
+import '@fontsource/anton/400.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
@@ -24,6 +26,7 @@ if (typeof document !== 'undefined') {
     document.fonts.load('900 40px Montserrat'),
     document.fonts.load('italic 900 40px Montserrat'),
     document.fonts.load('italic 400 40px "DM Serif Display"'),
+    document.fonts.load('400 40px Anton'),
   ]).then(() => continueRender(h));
 }
 
@@ -55,5 +58,6 @@ export const RemotionRoot: React.FC = () => (
       defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.6}}
     />
     <Composition id="Pucuk" component={PucukVideo} durationInFrames={Math.round(PUCUK_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Kangaroo" component={KangarooVideo} durationInFrames={Math.round(KANGAROO_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 1}} />
   </>
 );
