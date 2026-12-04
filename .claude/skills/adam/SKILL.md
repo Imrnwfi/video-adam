@@ -1,9 +1,16 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video iklan/penerangan TikTok 9:16 dalam Remotion, gaya doodle atas kertas (kad kertas koyak + highlight kuning + tag label + kapsyen satu perkataan) yang disegerakkan dengan voiceover. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", atau /adam.
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = doodle atas kertas (kad kertas koyak + highlight kuning + tag label + kapsyen satu perkataan). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
 ---
 
-# Skill: adam — Remotion doodle-explainer edit
+# Skill: adam — Remotion explainer edit (Style 1 & Style 2)
+
+**Pilih gaya dulu:**
+- **Style 1** (asal, rujukan `VID-20261203-WA0075.mp4`): doodle atas kertas krim. Contoh: `GraceGlow` (iklan produk), `Kucing` (fakta). Spesifikasi: "Spesifikasi gaya" di bawah.
+- **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
+- Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
+- Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Untuk Style 2, kapsyen dijana dengan `phrases.py` (bukan terus `captions.py`) dan storyboard 16 frame.
+- Watermark `@adamfitri3_` di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
 Video pertama (Grace and Glow Midnight Siren Ice Fragrance Scrub) ialah contoh rujukan:
@@ -61,7 +68,8 @@ Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
 
 ## Gaya 2 — kartun rata + watak pencerita (rujukan `Style 2.mp4`)
 
-Guna bila pengguna minta "style 2". Contoh: komposisi `Lipas` (`src/Lipas.tsx`, `src/captions-lipas.json`, `public/lipas/voice.mp3`, `render/lipas-fakta.mp4`).
+Guna bila pengguna minta "style 2". Contoh: komposisi `Lipas` (`src/Lipas.tsx`, `src/captions-lipas.json`, `public/lipas/voice.mp3`, `render/lipas-fakta.mp4`, storyboard `mockup/Lipas/storyboard.jpg`).
+Untuk video Style 2 baharu: salin struktur `src/Lipas.tsx` (babak `L1..Ln`, jadual `POSE`, `NarratorTrack`), tukar latar/ilustrasi/stiker ikut skrip.
 Komponen dalam `src/s2/`: `ui2.tsx` (Bg, Scene, Pop2, Sticker, Caption2, Progress, Handle), `Narrator.tsx` (watak pencerita asal kita), `art-lipas.tsx` (doodle topik lipas — buat `art-<topik>.tsx` baharu untuk topik lain).
 
 - **Latar penuh warna rata** bertukar setiap babak (`Bg kind`: grid / stripes / tiles / night / room / plain, + `floor` pilihan). Pilih warna berbeza antara babak bersebelahan.
