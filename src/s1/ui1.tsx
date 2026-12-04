@@ -285,8 +285,8 @@ export const Caption1: React.FC<{words: W1[]; top?: number}> = ({words, top = 13
   );
 };
 
-/** creator handle, cyan, just above the captions */
-export const Handle1: React.FC<{text: string; opacity?: number; top?: number}> = ({text, opacity = 1, top = 1262}) => (
+/** creator handle, Style 2 look (Montserrat 800 white, soft shadow), just above the captions */
+export const Handle1: React.FC<{text: string; opacity?: number; top?: number}> = ({text, opacity = 0.92, top = 1262}) => (
   <div
     style={{
       position: 'absolute',
@@ -294,14 +294,11 @@ export const Handle1: React.FC<{text: string; opacity?: number; top?: number}> =
       width: '100%',
       textAlign: 'center',
       fontFamily: F_LABEL,
-      fontWeight: 900,
+      fontWeight: 800,
       fontSize: 40,
-      color: CYAN,
+      color: '#fff',
       opacity,
-      textTransform: 'uppercase',
-      WebkitTextStroke: '7px #000',
-      paintOrder: 'stroke fill',
-      letterSpacing: 0.5,
+      textShadow: '0 3px 6px rgba(0,0,0,0.6)',
     }}
   >
     {text}

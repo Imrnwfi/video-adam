@@ -1,16 +1,16 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, kapsyen bawah sahaja guna fon Style 2 (putih + serif italik kuning), handle cyan atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, kapsyen bawah sahaja guna fon Style 2 (putih + serif italik kuning), watermark putih gaya Style 2 atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
 ---
 
 # Skill: adam — Remotion explainer edit (Style 1 & Style 2)
 
 **Pilih gaya dulu:**
-- **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, kapsyen bawah sahaja (fon Style 2: putih + serif italik kuning), handle cyan atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
+- **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, kapsyen bawah sahaja (fon Style 2: putih + serif italik kuning), watermark putih gaya Style 2 atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Kedua-dua gaya jana kapsyen dengan `captions.py` → `phrases.py` (frasa + kata kunci).
-- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk), `@pelikwehhh` cyan atas kapsyen (Kangaroo, Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
+- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk), `@pelikwehhh` atas kapsyen (Kangaroo, Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
 Setiap video = satu komposisi sendiri (jangan tulis ganti video lama). Untuk video baharu: buat `src/<Nama>.tsx` + `src/captions-<nama>.json` + `public/<nama>/voice.mp3`, daftar dalam `src/Root.tsx` (`<Composition id=... defaultProps={{watermark, watermarkOpacity}} />`).
@@ -49,7 +49,7 @@ Komponen: `src/s1/ui1.tsx` (World, Shot, PhotoFit, PhotoBg, Caption1, Handle1, T
 - **Ilustrasi** berlorek separa-realistik (kecerunan + garis gelap nipis 2.5–3px), bukan kartun garis tebal. Zon visual y≈450–1240.
 - **TIADA label/teks di atas** (pilihan pengguna) — jangan guna `TopLabel`. Semua teks hanya kapsyen di bawah.
 - **Kapsyen** (`Caption1`, y=1340, BAWAH sahaja): fon sama macam Style 2 — Montserrat 800 80px putih + SATU kata kunci DM Serif Display italik 104px kuning `#FFD84A`, stroke gelap `#1F2033` 8–10px, huruf biasa (bukan huruf besar), frasa ≤4 perkataan (jana dengan `phrases.py`).
-- **Watermark** (`Handle1`, y=1262): handle pengguna cyan kecil Montserrat 900 betul-betul DI ATAS kapsyen (posisi handle dalam rujukan). Prop `watermark`/`watermarkOpacity` dalam `Root.tsx`.
+- **Watermark** (`Handle1`, y=1262): rupa sama macam Style 2 (`Handle`: Montserrat 800 40px putih, bayang lembut, opacity 0.92), diletak betul-betul DI ATAS kapsyen. Prop `watermark`/`watermarkOpacity` dalam `Root.tsx`.
 - Prop tambahan: `Bubble` (gelembung cakap putih), `GlowArrow` (anak panah bercahaya), `NoSign`, `MediaBadge` pause/play, `ScaleG` (penimbang digital), `CommentCard`, `VsBadge`.
 - Penutup soalan/CTA: kad komen + anak panah ke bawah.
 - Storyboard: 14 frame `tile=7x2`, `scale=300:-1`, padding gelap `0x111111`.
