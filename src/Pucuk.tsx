@@ -20,7 +20,7 @@ const Big: React.FC<{text: string; size?: number; color?: string}> = ({text, siz
 /** real product cutout: floating, soft glow disc behind, optional red stamp */
 const Produk: React.FC<{w?: number; stamp?: number}> = ({w = 320, stamp = 0}) => {
   const frame = useCurrentFrame();
-  const h = w * (1117 / 592);
+  const h = w * (1144 / 592);
   return (
     <div style={{position: 'relative', width: w, height: h}}>
       <div style={{position: 'absolute', left: -w * 0.35, top: h * 0.12, width: w * 1.7, height: w * 1.7, borderRadius: '50%', background: 'rgba(255,255,255,0.22)', border: `6px solid rgba(255,255,255,0.35)`}} />
@@ -206,8 +206,8 @@ const P9 = () => (
   <Scene from={50.88} to={55.86}>
     <Bg kind="stripes" color="#1E4FD8" color2="rgba(255,255,255,0.12)" />
     <Sticker at={50.9} x={110} y={480} text="Salah satu pilihan" color="cyan" rot={-4} />
-    <Sticker at={52.2} x={500} y={1130} text="Nutrient harian" color="yellow" rot={5} size={46} />
-    <Pop2 at={54.22} x={400} y={560}>
+    <Sticker at={52.2} x={560} y={1150} text="Nutrient harian" color="yellow" rot={5} size={46} />
+    <Pop2 at={54.22} x={400} y={540}>
       <Produk w={290} />
     </Pop2>
     {[
