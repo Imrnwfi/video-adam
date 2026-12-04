@@ -10,7 +10,7 @@ description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan 
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Untuk Style 2, kapsyen dijana dengan `phrases.py` (bukan terus `captions.py`) dan storyboard 16 frame.
-- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk, terkini). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
+- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk, terkini). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
 Video pertama (Grace and Glow Midnight Siren Ice Fragrance Scrub) ialah contoh rujukan:

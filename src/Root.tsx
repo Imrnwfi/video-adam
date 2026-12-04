@@ -1,3 +1,4 @@
+import {PUCUK_S, PucukVideo} from './Pucuk';
 import React from 'react';
 import {Composition, continueRender, delayRender} from 'remotion';
 import '@fontsource/kalam/700.css';
@@ -53,5 +54,6 @@ export const RemotionRoot: React.FC = () => (
       // "transparency 40%" -> 60% opacity
       defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.6}}
     />
+    <Composition id="Pucuk" component={PucukVideo} durationInFrames={Math.round(PUCUK_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
