@@ -148,7 +148,7 @@ export const ScaleG: React.FC<{grams: string; size?: number}> = ({grams, size = 
     <ellipse cx="190" cy="40" rx="150" ry="26" fill="#DDE3EA" stroke="#333" strokeWidth={4} />
     <path d="M30 80 L350 80 L330 220 L50 220 Z" fill="url(#sc)" stroke="#333" strokeWidth={4} />
     <rect x="120" y="120" width="140" height="64" rx="10" fill="#0E1A14" stroke="#333" strokeWidth={3} />
-    <text x="190" y="168" textAnchor="middle" fontFamily="monospace" fontWeight={700} fontSize={44} fill="#5BFF9A">
+    <text x="190" y="168" textAnchor="middle" fontFamily="monospace" fontWeight={700} fontSize={grams.length > 5 ? 34 : 44} fill="#5BFF9A">
       {grams}
     </text>
   </svg>
