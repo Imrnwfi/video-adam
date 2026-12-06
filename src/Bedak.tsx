@@ -1,9 +1,9 @@
-// Style 2 video (watak pengguna + produk): Pudaier setting powder. Times are absolute seconds (captions-bedak.json).
+// Style 2 video (pencerita hoodie hijau + produk): Pudaier setting powder. Times are absolute seconds (captions-bedak.json).
 import React from 'react';
 import {AbsoluteFill, Audio, Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import captions from './captions-bedak.json';
 import {Bg, Caption2, Handle, Pop2, Progress, Scene, Sticker, W2, useSec} from './s2/ui2';
-import {ImgNarrator, PoseImg} from './s2/ImgNarrator';
+import {Expr, Gesture, Narrator} from './s2/Narrator';
 import {Spark} from './s2/art-lipas';
 import {NoSign} from './s2/art-nyamuk';
 import {CheckRow, Tap, YellowBag} from './s2/art-pucuk';
@@ -13,36 +13,30 @@ export const BEDAK_S = 64.4;
 const words = captions as W2[];
 const ramp = (t: number, a: number, d = 0.5) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
-const POSES: Record<string, PoseImg> = {
-  talk: {file: 'nyamuk/watak/talk.png', w: 600, aspect: 760 / 512, bottom: 232},
-  think: {file: 'nyamuk/watak/think.png', w: 560, aspect: 302 / 397, bottom: 14},
-  laugh: {file: 'nyamuk/watak/laugh.png', w: 630, aspect: 305 / 459, bottom: 14},
-  eat: {file: 'nyamuk/watak/eat.png', w: 640, aspect: 347 / 475, bottom: 14},
-  sleep: {file: 'nyamuk/watak/sleep.png', w: 720, aspect: 300 / 539, bottom: 14},
-};
-
-const SCHEDULE: [number, string][] = [
-  [0, 'laugh'],
-  [1.12, 'talk'],
-  [8.94, 'laugh'],
-  [11.32, 'talk'],
-  [15.1, 'think'],
-  [17.86, 'talk'],
-  [20.28, 'think'],
-  [23.76, 'talk'],
-  [28.88, 'think'],
-  [30.66, 'talk'],
-  [39.22, 'laugh'],
-  [40.6, 'talk'],
-  [55.28, 'think'],
-  [59.14, 'talk'],
-  [61.36, 'laugh'],
+const POSE: [number, Expr, Gesture][] = [
+  [0, 'grin', 'wave'],
+  [1.12, 'normal', 'point'],
+  [8.94, 'smug', 'up'],
+  [11.32, 'normal', 'point'],
+  [15.1, 'think', 'down'],
+  [17.86, 'normal', 'point'],
+  [20.28, 'shock', 'up'],
+  [23.76, 'normal', 'point'],
+  [28.88, 'think', 'down'],
+  [30.66, 'grin', 'up'],
+  [33.74, 'normal', 'point'],
+  [39.22, 'grin', 'wave'],
+  [45.16, 'normal', 'point'],
+  [50.24, 'smug', 'up'],
+  [55.28, 'think', 'down'],
+  [59.14, 'normal', 'point'],
+  [61.36, 'grin', 'wave'],
 ];
 
 /** real product cutout, floating on a soft disc */
 const Produk: React.FC<{w?: number}> = ({w = 460}) => {
   const frame = useCurrentFrame();
-  const h = w * (1015 / 1010);
+  const h = w * (1000 / 1007);
   return (
     <div style={{position: 'relative', width: w, height: h}}>
       <div style={{position: 'absolute', left: w * 0.05, top: h * 0.05, width: w * 0.9, height: w * 0.9, borderRadius: '50%', background: 'rgba(255,255,255,0.25)', border: '6px solid rgba(255,255,255,0.4)'}} />
@@ -306,8 +300,17 @@ const B13 = () => (
 
 const NarratorTrack: React.FC = () => {
   const t = useSec();
+  const frame = useCurrentFrame();
+  const pose = [...POSE].reverse().find(([st]) => t >= st)!;
   const talking = words.some((w) => t >= w.start && t < w.end);
-  return <ImgNarrator poses={POSES} schedule={SCHEDULE} talking={talking} />;
+  const since = (t - pose[0]) * 30;
+  const hop = since < 8 ? Math.sin((since / 8) * Math.PI) * -18 : 0;
+  void frame;
+  return (
+    <div style={{position: 'absolute', left: 220, top: 1236 + hop}}>
+      <Narrator expr={pose[1]} gesture={pose[2]} talking={talking} width={640} />
+    </div>
+  );
 };
 
 export const BedakVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => (
