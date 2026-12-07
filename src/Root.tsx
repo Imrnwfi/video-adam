@@ -1,3 +1,4 @@
+import {PLATIPUS_S, PlatipusVideo} from './Platipus';
 import {BEDAK_S, BedakVideo} from './Bedak';
 import {KAPIBARA_S, KapibaraVideo} from './Kapibara';
 import {KANGAROO_S, KangarooVideo} from './Kangaroo';
@@ -63,5 +64,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Kangaroo" component={KangarooVideo} durationInFrames={Math.round(KANGAROO_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Kapibara" component={KapibaraVideo} durationInFrames={Math.round(KAPIBARA_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Bedak" component={BedakVideo} durationInFrames={Math.round(BEDAK_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Platipus" component={PlatipusVideo} durationInFrames={Math.round(PLATIPUS_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
   </>
 );

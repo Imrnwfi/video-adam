@@ -10,7 +10,7 @@ description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan 
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Kedua-dua gaya jana kapsyen dengan `captions.py` → `phrases.py` (frasa + kata kunci).
-- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk & Bedak — Style 2, pencerita hoodie hijau + produk, opacity 0.92 di atas; terkini untuk Style 2), `@pelikwehhh` atas kapsyen (Kangaroo, Kapibara — Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
+- Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk & Bedak — Style 2, pencerita hoodie hijau + produk, opacity 0.92 di atas; terkini untuk Style 2), `@pelikwehhh` atas kapsyen (Kangaroo, Kapibara, Platipus — Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
 
 Projek Remotion yang lengkap ada dalam repo ini (`src/`, `public/`, `scripts/stills.mjs`).
 Setiap video = satu komposisi sendiri (jangan tulis ganti video lama). Untuk video baharu: buat `src/<Nama>.tsx` + `src/captions-<nama>.json` + `public/<nama>/voice.mp3`, daftar dalam `src/Root.tsx` (`<Composition id=... defaultProps={{watermark, watermarkOpacity}} />`).
@@ -39,7 +39,7 @@ Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
 
 ## Style 1 — sinematik "3D explainer" (rujukan `Style 1` dalam folder Rujukan, ganti Style 1 doodle lama)
 
-Contoh: komposisi `Kangaroo` & `Kapibara` (`src/Kangaroo.tsx`, `src/Kapibara.tsx`, `src/captions-kangaroo.json`, `public/kangaroo/`, storyboard `mockup/Kangaroo/storyboard.jpg`).
+Contoh: komposisi `Kangaroo`, `Kapibara` & `Platipus` (gambar haiwan pengguna dianimasi: `src/s1/art-platipus.tsx`), (`src/Kangaroo.tsx`, `src/Kapibara.tsx`, `src/captions-kangaroo.json`, `public/kangaroo/`, storyboard `mockup/Kangaroo/storyboard.jpg`).
 Komponen: `src/s1/ui1.tsx` (World, Shot, PhotoFit, PhotoBg, Caption1, Handle1, TopLabel, Bubble, Pop, Grade, ramp) + `src/s1/art-<topik>.tsx` (ilustrasi berlorek topik, cth. `art-kangaroo.tsx`).
 
 - **Tiada pencerita.** Setiap babak = satu "syot kamera" penuh skrin (`Shot from/to`): masuk dengan whip-zoom (skala + motion blur ~0.28s), kemudian kamera terus tolak masuk perlahan (`push`), boleh `pan`/`rise`/`tilt`. Potongan laju, satu idea satu syot.
