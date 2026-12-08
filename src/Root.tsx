@@ -1,3 +1,4 @@
+import {SERUM_S, SerumVideo} from './Serum';
 import {UDANG_S, UdangVideo} from './Udang';
 import {LOTION_S, LotionVideo} from './Lotion';
 import {PLATIPUS_S, PlatipusVideo} from './Platipus';
@@ -69,5 +70,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Platipus" component={PlatipusVideo} durationInFrames={Math.round(PLATIPUS_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Lotion" component={LotionVideo} durationInFrames={Math.round(LOTION_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Udang" component={UdangVideo} durationInFrames={Math.round(UDANG_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
+    <Composition id="Serum" component={SerumVideo} durationInFrames={Math.round(SERUM_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
