@@ -108,4 +108,5 @@ Komponen dalam `src/s3/`: `ui3.tsx` (Room, Scene3, Pop3, Pill, Badge, Caption3, 
 - **Kapsyen** satu perkataan sahaja, Montserrat 900 putih bergaris gelap, y=1360; kata kunci hijau (positif) / merah (negatif) ikut set `GOOD` / `BAD` dalam fail video.
 - **Label** pil bulat kecil (`Pill` green/red/navy/white) di dinding; **ikon bulat** kiri bawah (x 60, y 1040) dengan label navy (`Badge` + `Icon`).
 - Watermark kecil atas tengah (`Handle3`, y=60).
+- Variasi Magnesium (permintaan pengguna): intro tiru babak pembukaan rujukan dengan watak patung bersendi lukisan kita (`MannequinBack`, `Aiman look="mannequin"`), selepas intro guna Aiman pengguna (gambar `public/magnesium/aiman.png` untuk pose panik + SVG `Aiman` rambut kerinting baju pink untuk pose lain), presenter = gambar katak pengguna di penjuru kanan bawah (ganti `Doktor`), produk = foto sebenar. Babak tidur = kamera dari atas (`SleepTop`) supaya tak nampak tidur berdiri.
 - Storyboard gaya 3: 22 frame, `tile=11x2`, `scale=300:-1`.

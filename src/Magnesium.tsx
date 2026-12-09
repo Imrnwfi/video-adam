@@ -1,10 +1,10 @@
 // Style 3 video: NHF Magnesium Bisglycinate (kortisol / HPA axis). Times = seconds (captions-magnesium.json).
 import React from 'react';
-import {AbsoluteFill, Audio, staticFile} from 'remotion';
+import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame} from 'remotion';
 import captions from './captions-magnesium.json';
-import {AExpr, APose, Aiman, Doktor} from './s3/Cast';
+import {AExpr, APose, Aiman, MannequinBack, SleepTop} from './s3/Cast';
 import {Badge, Caption3, FLOOR_Y, Handle3, INK, Pill, Pop3, Room, RoomKind, Scene3, W3, useSec} from './s3/ui3';
-import {BeliBag, BigX, BodyScan, Calendar, Capsules, DownArrow, Food, Gauge, Gears, Icon, MgBottle, MgMeter, PromoSign, QMark, Seal} from './s3/art-mg';
+import {BeliBag, BigX, BodyScan, Calendar, Capsules, DownArrow, Food, Gauge, Gears, Icon, MgMeter, PromoSign, QMark, Seal} from './s3/art-mg';
 
 export const MAGNESIUM_S = 84.6;
 const words = captions as W3[];
@@ -24,6 +24,38 @@ const Man: React.FC<{expr?: AExpr; pose?: APose; shirt?: string | null; belly?: 
   );
 };
 
+/** the user's Aiman drawing (hands on head, panicking) */
+const AimanImg: React.FC<{x?: number; w?: number}> = ({x = 300, w = 470}) => {
+  const frame = useCurrentFrame();
+  const h = w * (1530 / 980);
+  const shake = Math.sin(frame * 1.3) * 3;
+  return (
+    <div style={{position: 'absolute', left: x + shake, top: FLOOR_Y + 30 - h}}>
+      <Img src={staticFile('magnesium/aiman.png')} style={{width: w, height: h}} />
+    </div>
+  );
+};
+
+/** real product photo (cutout) */
+const Produk: React.FC<{w?: number}> = ({w = 300}) => {
+  const frame = useCurrentFrame();
+  return <Img src={staticFile('magnesium/produk.png')} style={{width: w, height: w * (1592 / 806), transform: `translateY(${Math.sin(frame * 0.08) * 6}px)`, filter: 'drop-shadow(8px 12px 0 rgba(0,0,0,0.15))'}} />;
+};
+
+/** presenter: the user's frog, bottom-right, bobbing while the voice speaks */
+const Katak: React.FC<{talk: boolean}> = ({talk}) => {
+  const frame = useCurrentFrame();
+  const w = 460;
+  const h = w * (850 / 972);
+  const bob = talk ? Math.abs(Math.sin(frame * 0.45)) * -10 : Math.sin(frame * 0.06) * 3;
+  const tilt = talk ? Math.sin(frame * 0.2) * 2 : 0;
+  return (
+    <div style={{position: 'absolute', left: 1080 - w + 20, top: 1920 - h + 16 + bob, transform: `rotate(${tilt}deg)`, transformOrigin: '50% 100%'}}>
+      <Img src={staticFile('magnesium/katak.png')} style={{width: w, height: h, filter: 'drop-shadow(-6px 0 14px rgba(0,0,0,0.25))'}} />
+    </div>
+  );
+};
+
 const BathFront: React.FC = () => (
   <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
     <rect x="0" y="1060" width="1080" height="70" fill="#F4F4F4" stroke={INK} strokeWidth={5} />
@@ -36,46 +68,88 @@ const BathFront: React.FC = () => (
 );
 
 const BG: React.FC<{k: RoomKind}> = ({k}) => <Room kind={k} />;
-const BLUE = '#5B8FD8';
+const BLUE = '#FDAFC9'; // Aiman's own pink shirt (before)
 const GRN = '#4CB86A';
 
 /* ---------- scenes ---------- */
 
+// intro — recreated mannequin character (our drawing, after the reference's opening beats)
+const Mirror: React.FC<{children: React.ReactNode}> = ({children}) => (
+  <div style={{position: 'absolute', left: 142, top: 242, width: 796, height: 816, overflow: 'hidden', borderRadius: 4}}>{children}</div>
+);
+
 const C1 = () => (
-  <Scene3 from={0} to={2.8}>
+  <Scene3 from={0} to={1.28}>
     <BG k="bath" />
-    <Man shirt={null} expr="worried" pose="hold" marks belly={1.2} />
+    <Mirror>
+      <div style={{position: 'absolute', left: 250, top: 120, opacity: 0.9}}>
+        <Aiman look="mannequin" shirt={null} expr="worried" pose="down" belly={1.25} w={300} />
+      </div>
+    </Mirror>
     <BathFront />
-    <Pop3 at={0.5} x={140} y={520}>
+    <div style={{position: 'absolute', left: 280, top: 560}}>
+      <MannequinBack w={520} />
+    </div>
+    <Pop3 at={0.4} x={110} y={880}>
       <QMark />
     </Pop3>
-    <Pop3 at={1.0} x={820} y={460}>
+    <Pop3 at={0.7} x={860} y={820}>
       <QMark size={100} />
-    </Pop3>
-    <Pop3 at={1.28} x={600} y={820}>
-      <Pill text="Stretch mark" color="red" />
     </Pop3>
   </Scene3>
 );
 
-const C2 = () => (
-  <Scene3 from={2.8} to={6.78}>
-    <BG k="bath" />
-    <Man shirt={null} expr="shock" pose="down" belly={1.35} />
-    <BathFront />
-    <Pop3 at={3.08} x={640} y={760}>
-      <Pill text="Perut buncit" color="red" />
-    </Pop3>
-    <Pop3 at={4.5} x={80} y={560}>
-      <Pill text="Dada londeh" color="red" />
-    </Pop3>
-  </Scene3>
-);
+const C1b = () => {
+  const t = useSec();
+  const z = 1 + (t - 1.28) * 0.05;
+  return (
+    <Scene3 from={1.28} to={2.8}>
+      <BG k="bath" />
+      <BathFront />
+      <div style={{position: 'absolute', left: -60, top: -760, transform: `scale(${z})`, transformOrigin: '50% 70%'}}>
+        <MannequinBack w={1200} />
+      </div>
+      <Pop3 at={1.4} x={300} y={600}>
+        <Pill text="Stretch mark" color="red" size={48} />
+      </Pop3>
+    </Scene3>
+  );
+};
+
+const C2 = () => {
+  const t = useSec();
+  const shock = t >= 4.5;
+  return (
+    <Scene3 from={2.8} to={6.78}>
+      <BG k="bath" />
+      <Mirror>
+        <div style={{position: 'absolute', left: 190, top: 120}}>
+          <Aiman look="mannequin" shirt={null} expr={shock ? 'shock' : 'normal'} pose="down" belly={1.35} w={420} />
+        </div>
+      </Mirror>
+      <BathFront />
+      <Pop3 at={2.9} x={60} y={860}>
+        <Badge label="MACAM BELON">
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <ellipse cx="48" cy="40" rx="26" ry="30" fill="#E8463A" stroke="#1F2033" strokeWidth={5} />
+            <path d="M48 70 Q40 82 50 92" fill="none" stroke="#1F2033" strokeWidth={3} />
+          </svg>
+        </Badge>
+      </Pop3>
+      <Pop3 at={3.72} x={640} y={720}>
+        <Pill text="Perut buncit" color="red" />
+      </Pop3>
+      <Pop3 at={5.08} x={60} y={420}>
+        <Pill text="Dada londeh" color="red" />
+      </Pop3>
+    </Scene3>
+  );
+};
 
 const C3 = () => (
   <Scene3 from={6.78} to={9.32}>
     <BG k="gym" />
-    <Man shirt={null} expr="grin" pose="up" belly={1.2} />
+    <Man shirt={BLUE} expr="grin" pose="up" belly={1.2} />
     <Pop3 at={6.78} x={600} y={200}>
       <Pill text="Exercise ✓" />
     </Pop3>
@@ -88,7 +162,7 @@ const C3 = () => (
 const C4 = () => (
   <Scene3 from={9.32} to={12.92}>
     <BG k="gym" />
-    <Man shirt={null} expr="worried" pose="down" belly={1.2} />
+    <Man shirt={BLUE} expr="worried" pose="down" belly={1.2} />
     <Pop3 at={10.62} x={410} y={620}>
       <BigX size={260} />
     </Pop3>
@@ -107,7 +181,7 @@ const C5 = () => {
   return (
     <Scene3 from={12.92} to={18.22}>
       <BG k="office" />
-      <Man expr={eat ? 'happy' : 'worried'} pose={eat ? 'eat' : 'head'} shirt={BLUE} belly={1.1} />
+      {eat ? <Man expr="happy" pose="eat" shirt={BLUE} belly={1.1} /> : <AimanImg />}
       {eat && (
         <Pop3 at={12.92} x={60} y={900}>
           <Food kind="snack" size={240} />
@@ -187,7 +261,7 @@ const C9 = () => {
   return (
     <Scene3 from={27.34} to={31.22}>
       <BG k="clinic" />
-      <Man expr="worried" pose="head" shirt={BLUE} belly={1.2} x={280} />
+      <AimanImg x={150} />
       <Pop3 at={27.4} x={620} y={240}>
         <Gears w={360} broken />
       </Pop3>
@@ -212,7 +286,7 @@ const C10 = () => {
   return (
     <Scene3 from={31.22} to={35.62}>
       <BG k="office" />
-      <Man expr={angry ? 'angry' : 'shock'} pose={angry ? 'cross' : 'head'} shirt={BLUE} belly={1.2} steam={angry} red={angry} x={250} />
+      {angry ? <Man expr="angry" pose="cross" shirt={BLUE} belly={1.2} steam red x={250} /> : <AimanImg x={200} />}
       <div style={{position: 'absolute', left: 760, top: 420}}>
         <MgMeter level={Math.max(0.15, 0.85 - Math.max(0, t - 31.6) * 0.18)} />
       </div>
@@ -236,7 +310,7 @@ const C11 = () => {
   return (
     <Scene3 from={35.62} to={43.24}>
       <BG k="kitchen" />
-      <Man expr={t < 42.48 ? 'normal' : 'worried'} pose={t < 42.48 ? 'hold' : 'head'} shirt={BLUE} belly={1.15} />
+      {t < 42.48 ? <Man expr="normal" pose="hold" shirt={BLUE} belly={1.15} /> : <AimanImg x={290} />}
       <div style={{position: 'absolute', left: 60, top: 420}}>
         <MgMeter level={0.25} />
       </div>
@@ -285,8 +359,8 @@ const C13 = () => {
       <BG k="clinic" />
       {prod ? (
         <>
-          <div style={{position: 'absolute', left: 390, top: 520}}>
-            <MgBottle w={320} />
+          <div style={{position: 'absolute', left: 380, top: 430}}>
+            <Produk w={340} />
           </div>
           <Pop3 at={47.0} x={300} y={260}>
             <Pill text="Magnesium bisglycinate" color="navy" size={34} />
@@ -319,8 +393,8 @@ const C14 = () => (
   <Scene3 from={54.48} to={60.32}>
     <BG k="bedroom" />
     <Man expr="happy" pose="point" shirt={GRN} belly={1.05} x={260} />
-    <div style={{position: 'absolute', left: 780, top: 760}}>
-      <MgBottle w={190} />
+    <div style={{position: 'absolute', left: 790, top: 760}}>
+      <Produk w={200} />
     </div>
     <Pop3 at={55.2} x={560} y={240}>
       <div style={{background: '#fff', border: `6px solid #E8463A`, color: '#E8463A', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 96, padding: '0 26px', borderRadius: 18, transform: 'rotate(-6deg)'}}>500mg</div>
@@ -336,25 +410,30 @@ const C14 = () => (
   </Scene3>
 );
 
-const Sleeping: React.FC = () => (
-  <div style={{position: 'absolute', left: 250, top: 520, width: 580, height: 680}}>
-    <div style={{position: 'absolute', inset: 0, background: '#4E7BC8', border: `6px solid ${INK}`, borderRadius: 26}} />
-    <div style={{position: 'absolute', left: 150, top: 30, width: 280, height: 110, background: '#fff', border: `5px solid ${INK}`, borderRadius: 50}} />
-    <div style={{position: 'absolute', left: 130, top: 40, transform: 'scale(0.75)', transformOrigin: '0 0'}}>
-      <Aiman w={420} expr="sleep" pose="down" shirt={GRN} belly={1} />
+/** camera from above: wooden floor, rug, bed with Aiman asleep, bedside table */
+const TopDownBedroom: React.FC = () => (
+  <AbsoluteFill style={{background: 'repeating-linear-gradient(90deg, #A8744A 0 150px, #9A6A42 150px 300px)'}}>
+    {Array.from({length: 8}, (_, i) => (
+      <div key={i} style={{position: 'absolute', left: 0, right: 0, top: i * 260 + (i % 2) * 60, height: 3, background: 'rgba(0,0,0,0.12)'}} />
+    ))}
+    <div style={{position: 'absolute', left: 140, top: 760, width: 800, height: 600, borderRadius: '50%', background: '#2E3A6E', opacity: 0.85}} />
+    <div style={{position: 'absolute', left: 240, top: 250}}>
+      <SleepTop w={600} />
     </div>
-    <div style={{position: 'absolute', left: 0, right: 0, top: 300, bottom: 0, background: '#5F8FDC', borderTop: `6px solid ${INK}`, borderRadius: '0 0 22px 22px'}} />
-  </div>
+    <div style={{position: 'absolute', left: 60, top: 260, width: 160, height: 160, background: '#C8956A', border: `5px solid ${INK}`, borderRadius: 12}}>
+      <div style={{position: 'absolute', left: 36, top: 36, width: 80, height: 80, borderRadius: '50%', background: '#FFE7A0', border: `5px solid ${INK}`, boxShadow: '0 0 40px #FFE7A0'}} />
+    </div>
+    <AbsoluteFill style={{background: 'rgba(20,20,70,0.14)'}} />
+  </AbsoluteFill>
 );
 
 const C15 = () => (
   <Scene3 from={60.32} to={64.24}>
-    <BG k="bedroom" />
-    <Sleeping />
-    <Pop3 at={60.64} x={70} y={260}>
-      <Calendar n="7" />
+    <TopDownBedroom />
+    <Pop3 at={60.64} x={870} y={260}>
+      <Calendar n="7" size={150} />
     </Pop3>
-    <Pop3 at={62.72} x={560} y={260}>
+    <Pop3 at={62.72} x={300} y={150}>
       <Pill text="Tak gelisah" color="navy" />
     </Pop3>
     <Pop3 at={63.36} x={60} y={1040}>
@@ -398,8 +477,8 @@ const C17 = () => (
 const C18 = () => (
   <Scene3 from={68.84} to={74.86}>
     <BG k="clinic" />
-    <div style={{position: 'absolute', left: 120, top: 520}}>
-      <MgBottle w={300} />
+    <div style={{position: 'absolute', left: 110, top: 420}}>
+      <Produk w={320} />
     </div>
     <div style={{position: 'absolute', left: 120, top: 1100}}>
       <Capsules rows={2} cols={10} />
@@ -447,8 +526,8 @@ const C20 = () => (
   <Scene3 from={80.08} to={MAGNESIUM_S + 1}>
     <BG k="store" />
     <Man expr="happy" pose="point" shirt={GRN} belly={0.95} x={0} w={340} />
-    <div style={{position: 'absolute', left: 780, top: 640}}>
-      <MgBottle w={220} />
+    <div style={{position: 'absolute', left: 800, top: 620}}>
+      <Produk w={220} />
     </div>
     <Pop3 at={81.36} x={780} y={300}>
       <PromoSign />
@@ -471,6 +550,7 @@ export const MagnesiumVideo: React.FC<{watermark?: string; watermarkOpacity?: nu
   return (
     <AbsoluteFill style={{background: '#000'}}>
       <C1 />
+      <C1b />
       <C2 />
       <C3 />
       <C4 />
@@ -490,9 +570,7 @@ export const MagnesiumVideo: React.FC<{watermark?: string; watermarkOpacity?: nu
       <C18 />
       <C19 />
       <C20 />
-      <div style={{position: 'absolute', left: 680, top: 1470}}>
-        <Doktor talk={talking} w={380} />
-      </div>
+      <Katak talk={talking} />
       <Caption3 words={words} good={GOOD} bad={BAD} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <Audio src={staticFile('magnesium/voice.mp3')} />
