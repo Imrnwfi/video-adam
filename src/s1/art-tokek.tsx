@@ -14,9 +14,11 @@ export const lerp = (t: number, a: number, b: number, x0: number, x1: number) =>
  * The user's tokek photo (side view, facing right). breathe/bob idle; run: scurry wobble;
  * noTail: tail clipped off at its base; flip.
  */
-export const Tokek: React.FC<{w?: number; run?: boolean; noTail?: boolean; flip?: boolean; shadow?: boolean; rot?: number}> = ({
+export const Tokek: React.FC<{w?: number; run?: boolean; walk?: boolean; call?: boolean; noTail?: boolean; flip?: boolean; shadow?: boolean; rot?: number}> = ({
   w = 800,
   run = false,
+  walk = false,
+  call = false,
   noTail = false,
   flip = false,
   shadow = true,
@@ -24,17 +26,31 @@ export const Tokek: React.FC<{w?: number; run?: boolean; noTail?: boolean; flip?
 }) => {
   const frame = useCurrentFrame();
   const h = w * ASPECT;
-  const bob = run ? Math.abs(Math.sin(frame * 0.9)) * -8 : Math.sin(frame * 0.07) * 2;
-  const r = run ? Math.sin(frame * 0.9) * 2 : 0;
-  const breathe = 1 + Math.sin(frame * 0.12) * 0.008;
+  const moving = run || walk;
+  const sp = run ? 0.9 : 0.45;
+  // whole-body crawl: bob + sway + slight skew, idle: breathing
+  const bob = moving ? Math.abs(Math.sin(frame * sp)) * -(run ? 9 : 6) : Math.sin(frame * 0.07) * 2;
+  const sway = moving ? Math.sin(frame * sp) * (run ? 2.5 : 1.5) : Math.sin(frame * 0.05) * 0.6;
+  const skew = moving ? Math.sin(frame * sp) * 3 : 0;
+  const breathe = 1 + Math.sin(frame * 0.12) * 0.012;
+  // tail swings, head looks around / lifts up when calling
+  const tail = Math.sin(frame * (moving ? sp : 0.09)) * (moving ? 8 : 4);
+  const callLift = call ? -Math.max(0, Math.sin(frame * 0.32)) * 9 : 0;
+  const head = callLift + (moving ? Math.sin(frame * sp + 1) * 2.5 : Math.sin(frame * 0.045) * 3.5);
+  const src = staticFile('tokek/tokek.png');
+  const layer = (x0: number, x1: number, origin: string, transform: string) => (
+    <Img
+      src={src}
+      style={{position: 'absolute', left: 0, top: 0, width: w, height: h, clipPath: `polygon(${x0 * 100}% 0, ${x1 * 100}% 0, ${x1 * 100}% 100%, ${x0 * 100}% 100%)`, transformOrigin: origin, transform}}
+    />
+  );
   return (
     <div style={{position: 'relative', width: w, height: h, transform: `${flip ? 'scaleX(-1) ' : ''}rotate(${rot}deg)`}}>
       {shadow && <div style={{position: 'absolute', left: w * 0.18, top: h * 0.78, width: w * 0.78, height: h * 0.22, borderRadius: '50%', background: 'rgba(0,0,0,0.35)', filter: 'blur(8px)'}} />}
-      <div style={{position: 'absolute', inset: 0, transform: `translateY(${bob}px) rotate(${r}deg) scaleY(${breathe})`, transformOrigin: '60% 80%'}}>
-        <Img
-          src={staticFile('tokek/tokek.png')}
-          style={{width: w, height: h, filter: 'drop-shadow(0 10px 12px rgba(0,0,0,0.35))', clipPath: noTail ? `polygon(${TAIL_X * 100}% 0, 100% 0, 100% 100%, ${TAIL_X * 100}% 100%)` : undefined}}
-        />
+      <div style={{position: 'absolute', inset: 0, transform: `translateY(${bob}px) rotate(${sway}deg) skewX(${skew}deg)`, transformOrigin: '60% 80%', filter: 'drop-shadow(0 10px 12px rgba(0,0,0,0.35))'}}>
+        {!noTail && layer(0, TAIL_X + 0.03, `${TAIL_X * 100}% 32%`, `rotate(${tail}deg)`)}
+        {layer(TAIL_X, 0.76, '50% 90%', `scaleY(${breathe})`)}
+        {layer(0.72, 1, '72% 55%', `rotate(${head}deg)`)}
       </div>
     </div>
   );
