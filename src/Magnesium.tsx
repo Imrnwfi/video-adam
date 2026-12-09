@@ -46,7 +46,7 @@ const Produk: React.FC<{w?: number}> = ({w = 300}) => {
 const Katak: React.FC<{talk: boolean}> = ({talk}) => {
   const frame = useCurrentFrame();
   const w = 460;
-  const h = w * (850 / 972);
+  const h = w * (1147 / 1274);
   const bob = talk ? Math.abs(Math.sin(frame * 0.45)) * -10 : Math.sin(frame * 0.06) * 3;
   const tilt = talk ? Math.sin(frame * 0.2) * 2 : 0;
   return (
@@ -83,11 +83,11 @@ const C1 = () => (
     <BG k="bath" />
     <Mirror>
       <div style={{position: 'absolute', left: 250, top: 120, opacity: 0.9}}>
-        <Aiman look="mannequin" shirt={null} expr="worried" pose="down" belly={1.25} w={300} />
+        <Aiman look="mannequin" shirt={null} expr="worried" pose="down" belly={2.3} w={300} />
       </div>
     </Mirror>
     <BathFront />
-    <div style={{position: 'absolute', left: 280, top: 560}}>
+    <div style={{position: 'absolute', left: 280, top: 560, transform: 'scaleX(1.35)'}}>
       <MannequinBack w={520} />
     </div>
     <Pop3 at={0.4} x={110} y={880}>
@@ -106,7 +106,7 @@ const C1b = () => {
     <Scene3 from={1.28} to={2.8}>
       <BG k="bath" />
       <BathFront />
-      <div style={{position: 'absolute', left: -60, top: -760, transform: `scale(${z})`, transformOrigin: '50% 70%'}}>
+      <div style={{position: 'absolute', left: -60, top: -760, transform: `scale(${z * 1.35}, ${z})`, transformOrigin: '50% 70%'}}>
         <MannequinBack w={1200} />
       </div>
       <Pop3 at={1.4} x={300} y={600}>
@@ -124,7 +124,7 @@ const C2 = () => {
       <BG k="bath" />
       <Mirror>
         <div style={{position: 'absolute', left: 190, top: 120}}>
-          <Aiman look="mannequin" shirt={null} expr={shock ? 'shock' : 'normal'} pose="down" belly={1.35} w={420} />
+          <Aiman look="mannequin" shirt={null} expr={shock ? 'shock' : 'normal'} pose="down" belly={2.3} w={420} />
         </div>
       </Mirror>
       <BathFront />

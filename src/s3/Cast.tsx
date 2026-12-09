@@ -74,6 +74,35 @@ const Face: React.FC<{expr: AExpr; talk: boolean}> = ({expr, talk}) => {
   );
 };
 
+/** Aiman's curly hair (front view), in the 400x900 character box */
+export const CurlyHair: React.FC = () => (
+        <g>
+          {(() => {
+            const pts: [number, number, number][] = [];
+            for (let i = 0; i < 12; i++) {
+              const ang = Math.PI * (0.92 + (i / 11) * 1.16);
+              pts.push([200 + Math.cos(ang) * 112, 140 + Math.sin(ang) * 104, 40]);
+            }
+            pts.push([150, 70, 44], [250, 70, 44], [200, 56, 44], [96, 190, 30], [304, 190, 30]);
+            return (
+              <>
+                {pts.map(([x, y, r], i) => (
+                  <circle key={`o${i}`} cx={x} cy={y} r={r} fill="#1E1A22" stroke={INK} strokeWidth={10} />
+                ))}
+                {pts.map(([x, y, r], i) => (
+                  <circle key={`f${i}`} cx={x} cy={y} r={r - 1} fill="#1E1A22" />
+                ))}
+                <path d="M110 130 Q200 70 290 130 L290 60 L110 60 Z" fill="#1E1A22" />
+                {pts.slice(0, 12).map(([x, y], i) => (
+                  <path key={`c${i}`} d={`M${x - 14} ${y + 4} q14 -18 26 -2`} fill="none" stroke="#4A4250" strokeWidth={4} strokeLinecap="round" />
+                ))}
+              </>
+            );
+          })()}
+          <path d="M108 160 Q112 104 200 98 Q288 104 292 160 Q252 124 200 128 Q148 124 108 160 Z" fill="#1E1A22" />
+        </g>
+);
+
 /** arm as a 2-segment polyline from the shoulder, with a short sleeve in the shirt colour */
 const Arm: React.FC<{d: string; color: string | null}> = ({d, color}) => {
   const n = d.replace(/[ML]/g, ' ').trim().split(/\s+/).map(Number);
@@ -140,8 +169,9 @@ export const Aiman: React.FC<{
           <circle cx="235" cy="790" r="22" fill={SKIN_D} {...L} strokeWidth={4} />
           <ellipse cx="160" cy="880" rx="36" ry="14" fill={SKIN} {...L} strokeWidth={4} />
           <ellipse cx="240" cy="880" rx="36" ry="14" fill={SKIN} {...L} strokeWidth={4} />
-          <path d="M110 600 L290 600 L296 700 L104 700 Z" fill="#fff" {...L} />
-          <path d="M108 670 L292 670 M106 684 L294 684" stroke="#5B8FD8" strokeWidth={6} />
+          <path d="M100 590 L300 590 L310 730 L206 730 L200 700 L194 730 L90 730 Z" fill="#141418" {...L} />
+          <path d="M100 604 L300 604" stroke="#FF8FB8" strokeWidth={10} />
+          <path d="M96 718 L194 718 M206 718 L304 718" stroke="#FF8FB8" strokeWidth={8} />
         </>
       ) : (
         <>
@@ -188,34 +218,8 @@ export const Aiman: React.FC<{
       <circle cx="104" cy="160" r="20" fill={SKIN} {...L} strokeWidth={5} />
       <circle cx="296" cy="160" r="20" fill={SKIN} {...L} strokeWidth={5} />
       <ellipse cx="200" cy="160" rx="100" ry="108" fill={red ? '#F08A6A' : SKIN} {...L} />
-      {man ? (
-        <path d="M100 150 Q96 52 200 50 Q304 52 300 150 Q290 104 250 96 Q200 120 150 96 Q110 104 100 150 Z" fill="#2A2230" {...L} strokeWidth={5} />
-      ) : (
-        <g>
-          {(() => {
-            const pts: [number, number, number][] = [];
-            for (let i = 0; i < 12; i++) {
-              const ang = Math.PI * (0.92 + (i / 11) * 1.16);
-              pts.push([200 + Math.cos(ang) * 112, 140 + Math.sin(ang) * 104, 40]);
-            }
-            pts.push([150, 70, 44], [250, 70, 44], [200, 56, 44], [96, 190, 30], [304, 190, 30]);
-            return (
-              <>
-                {pts.map(([x, y, r], i) => (
-                  <circle key={`o${i}`} cx={x} cy={y} r={r} fill="#1E1A22" stroke={INK} strokeWidth={10} />
-                ))}
-                {pts.map(([x, y, r], i) => (
-                  <circle key={`f${i}`} cx={x} cy={y} r={r - 1} fill="#1E1A22" />
-                ))}
-                <path d="M110 130 Q200 70 290 130 L290 60 L110 60 Z" fill="#1E1A22" />
-                {pts.slice(0, 12).map(([x, y], i) => (
-                  <path key={`c${i}`} d={`M${x - 14} ${y + 4} q14 -18 26 -2`} fill="none" stroke="#4A4250" strokeWidth={4} strokeLinecap="round" />
-                ))}
-              </>
-            );
-          })()}
-          <path d="M108 160 Q112 104 200 98 Q288 104 292 160 Q252 124 200 128 Q148 124 108 160 Z" fill="#1E1A22" />
-        </g>
+      {(
+        <CurlyHair />
       )}
       <Face expr={expr} talk={talk} />
       {(expr === 'worried' || expr === 'shock') && <path d="M300 96 Q314 120 300 132 Q286 120 300 96 Z" fill="#4FB0F0" {...L} strokeWidth={3} />}
@@ -296,28 +300,29 @@ export const MannequinBack: React.FC<{w?: number; marks?: boolean}> = ({w = 520,
     <svg width={w} height={w * 2.25} viewBox="0 0 400 900" style={{overflow: 'visible'}}>
       <ellipse cx="200" cy="892" rx="130" ry="12" fill="rgba(0,0,0,0.18)" />
       {/* legs */}
-      <rect x="138" y="720" width="54" height="160" rx="24" fill={SKIN} {...L} />
-      <rect x="208" y="720" width="54" height="160" rx="24" fill={SKIN} {...L} />
+      <rect x="124" y="720" width="70" height="160" rx="30" fill={SKIN} {...L} />
+      <rect x="206" y="720" width="70" height="160" rx="30" fill={SKIN} {...L} />
       {J(165, 800, 22)}
       {J(235, 800, 22)}
       {/* arms */}
       {[
-        'M110 330 L86 450 L92 560',
-        'M290 330 L314 450 L308 560',
+        'M96 330 L66 450 L72 560',
+        'M304 330 L334 450 L328 560',
       ].map((d, i) => (
         <g key={i}>
           <path d={d} fill="none" stroke={INK} strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" />
           <path d={d} fill="none" stroke={SKIN} strokeWidth={32} strokeLinecap="round" strokeLinejoin="round" />
         </g>
       ))}
-      {J(110, 330, 26)}
-      {J(290, 330, 26)}
-      {J(86, 450, 20)}
-      {J(314, 450, 20)}
-      {J(92, 560, 22)}
-      {J(308, 560, 22)}
+      {J(96, 330, 28)}
+      {J(304, 330, 28)}
+      {J(66, 450, 22)}
+      {J(334, 450, 22)}
+      {J(72, 560, 24)}
+      {J(328, 560, 24)}
       {/* back */}
-      <path d="M118 300 Q200 280 282 300 Q300 420 290 560 L110 560 Q100 420 118 300 Z" fill={SKIN} {...L} />
+      <path d="M104 300 Q200 270 296 300 Q340 430 316 570 L84 570 Q60 430 104 300 Z" fill={SKIN} {...L} />
+      <path d="M90 470 Q120 490 150 470 M250 470 Q280 490 310 470" fill="none" stroke={SKIN_D} strokeWidth={4} />
       <path d="M200 310 L200 540" stroke={SKIN_D} strokeWidth={4} />
       <path d="M140 360 Q160 380 180 360 M220 360 Q240 380 260 360" fill="none" stroke={SKIN_D} strokeWidth={4} />
       {/* buttocks */}
@@ -327,24 +332,46 @@ export const MannequinBack: React.FC<{w?: number; marks?: boolean}> = ({w = 520,
           <stop offset="1" stopColor={SKIN} />
         </radialGradient>
       </defs>
-      <circle cx="150" cy="640" r="92" fill="url(#bt)" {...L} />
-      <circle cx="250" cy="640" r="92" fill="url(#bt)" {...L} />
+      <circle cx="140" cy="640" r="108" fill="url(#bt)" {...L} />
+      <circle cx="260" cy="640" r="108" fill="url(#bt)" {...L} />
       {marks &&
         [0, 1].map((side) =>
           [0, 1, 2, 3].map((i) => {
-            const cx = side ? 250 : 150;
+            const cx = side ? 260 : 140;
             return <path key={`${side}${i}`} d={`M${cx - 40 + i * 22} ${600} q-10 20 0 40 q10 20 0 40`} fill="none" stroke="#C0505A" strokeWidth={4} opacity={0.75} />;
           }),
         )}
-      {/* towel */}
-      <path d="M90 700 L310 700 L316 760 L84 760 Z" fill="#fff" {...L} />
-      <path d="M86 740 L314 740" stroke="#5B8FD8" strokeWidth={8} />
+      {/* black-pink shorts (low) */}
+      <path d="M40 706 L360 706 L352 800 L208 800 L200 770 L192 800 L48 800 Z" fill="#141418" {...L} />
+      <path d="M40 718 L360 718" stroke="#FF8FB8" strokeWidth={10} />
+      <path d="M52 790 L190 790 M210 790 L348 790" stroke="#FF8FB8" strokeWidth={8} />
       {/* neck + head from behind */}
       <rect x="178" y="250" width="44" height="50" fill={SKIN} {...L} strokeWidth={5} />
       <circle cx="104" cy="170" r="20" fill={SKIN} {...L} strokeWidth={5} />
       <circle cx="296" cy="170" r="20" fill={SKIN} {...L} strokeWidth={5} />
       <ellipse cx="200" cy="160" rx="100" ry="108" fill={SKIN} {...L} />
-      <path d="M100 170 Q96 52 200 50 Q304 52 300 170 Q290 230 200 236 Q110 230 100 170 Z" fill="#2A2230" {...L} strokeWidth={5} />
+      {(() => {
+        const pts: [number, number][] = [];
+        for (let i = 0; i < 16; i++) {
+          const ang = Math.PI * (0.85 + (i / 15) * 1.3);
+          pts.push([200 + Math.cos(ang) * 92, 150 + Math.sin(ang) * 88]);
+        }
+        for (let i = 0; i < 5; i++) pts.push([136 + i * 32, 200 + (i % 2) * 12]);
+        return (
+          <>
+            {pts.map(([x, y], i) => (
+              <circle key={`o${i}`} cx={x} cy={y} r={34} fill="#1E1A22" stroke={INK} strokeWidth={10} />
+            ))}
+            {pts.map(([x, y], i) => (
+              <circle key={`f${i}`} cx={x} cy={y} r={33} fill="#1E1A22" />
+            ))}
+            <ellipse cx="200" cy="160" rx="90" ry="88" fill="#1E1A22" />
+            {pts.map(([x, y], i) => (
+              <path key={`c${i}`} d={`M${x - 14} ${y + 4} q14 -18 26 -2`} fill="none" stroke="#4A4250" strokeWidth={4} strokeLinecap="round" />
+            ))}
+          </>
+        );
+      })()}
     </svg>
   );
 };

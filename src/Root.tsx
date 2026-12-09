@@ -72,6 +72,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Lotion" component={LotionVideo} durationInFrames={Math.round(LOTION_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Udang" component={UdangVideo} durationInFrames={Math.round(UDANG_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Serum" component={SerumVideo} durationInFrames={Math.round(SERUM_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
-    <Composition id="Magnesium" component={MagnesiumVideo} durationInFrames={Math.round(MAGNESIUM_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
+    <Composition id="Magnesium" component={MagnesiumVideo} durationInFrames={Math.round(MAGNESIUM_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
