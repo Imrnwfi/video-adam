@@ -3,7 +3,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame} from 'remotion';
 import captions from './captions-magnesium2.json';
 import {AExpr, APose, Aiman, MannequinBack, SleepTop} from './s3/Cast';
-import {Badge, Caption3, FLOOR_Y, Handle3, INK, Pill, Pop3, Room, RoomKind, Scene3, W3, useSec} from './s3/ui3';
+import {Badge, Caption3, F_SANS, FLOOR_Y, GREEN, Handle3, INK, Pill, Pop3, Room, RoomKind, Scene3, W3, useSec} from './s3/ui3';
 import {BeliBag, BigX, BodyScan, Calendar, Capsules, DownArrow, Food, Gauge, Gears, Icon, MgMeter, PromoSign, QMark, Seal} from './s3/art-mg';
 
 export const MAGNESIUM2_S = 96.84;
@@ -85,6 +85,132 @@ const BG: React.FC<{k: RoomKind}> = ({k}) => <Room kind={k} />;
 const BLUE = '#FDAFC9'; // Aiman's own pink shirt (before)
 const GRN = '#4CB86A';
 
+/* ---------- full gym & office sets (more detail than ui3 Room) ---------- */
+const LN = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const};
+
+const GymFull: React.FC = () => (
+  <AbsoluteFill style={{background: '#3B4456'}}>
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+      {/* brick wall */}
+      {Array.from({length: 22}, (_, r) =>
+        Array.from({length: 8}, (_, c) => <rect key={`${r}-${c}`} x={c * 150 - (r % 2) * 75} y={r * 50} width={146} height={46} fill="#465068" />),
+      )}
+      {/* orange accent stripe */}
+      <rect x="0" y="880" width="1080" height="40" fill="#FF8A3D" />
+      {/* wall mirror */}
+      <rect x="250" y="420" width="580" height="440" rx="8" fill="#9FC3D8" {...LN} />
+      <path d="M300 840 L480 440 M420 840 L600 440" stroke="#C7E0EE" strokeWidth={22} opacity={0.7} />
+      {/* wall rack with plates */}
+      <rect x="880" y="430" width="16" height="420" fill="#2A2D38" {...LN} />
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <line x1="896" y1={500 + i * 130} x2="960" y2={500 + i * 130} stroke={INK} strokeWidth={10} />
+          <circle cx="980" cy={500 + i * 130} r={56 - i * 8} fill="#22252E" {...LN} />
+          <circle cx="980" cy={500 + i * 130} r={14} fill="#FF8A3D" {...LN} strokeWidth={3} />
+        </g>
+      ))}
+      {/* treadmill (left) */}
+      <path d="M30 1010 L120 820" stroke={INK} strokeWidth={18} strokeLinecap="round" />
+      <path d="M30 1010 L120 820" stroke="#C9CED8" strokeWidth={10} strokeLinecap="round" />
+      <rect x="90" y="790" width="110" height="60" rx="10" fill="#2A2D38" {...LN} />
+      <rect x="104" y="802" width="60" height="26" rx="4" fill="#5BE08A" />
+      <rect x="-20" y="1150" width="300" height="70" rx="20" fill="#2A2D38" {...LN} />
+      <rect x="0" y="1150" width="270" height="22" rx="8" fill="#4E5566" />
+      <circle cx="20" cy="1220" r="14" fill="#888" {...LN} strokeWidth={3} />
+      <circle cx="240" cy="1220" r="14" fill="#888" {...LN} strokeWidth={3} />
+      {/* dumbbell rack (right) */}
+      <rect x="790" y="1050" width="290" height="24" fill="#2A2D38" {...LN} />
+      <rect x="790" y="1150" width="290" height="24" fill="#2A2D38" {...LN} />
+      <rect x="810" y="1074" width="20" height="166" fill="#2A2D38" {...LN} />
+      <rect x="1040" y="1074" width="20" height="166" fill="#2A2D38" {...LN} />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <rect x={830 + i * 62} y="1020" width="16" height="36" rx="4" fill="#E8463A" {...LN} strokeWidth={3} />
+          <rect x={846 + i * 62} y="1032" width="22" height="12" fill="#999" />
+          <rect x={866 + i * 62} y="1020" width="16" height="36" rx="4" fill="#E8463A" {...LN} strokeWidth={3} />
+          <rect x={830 + i * 62} y="1116" width="18" height="40" rx="4" fill="#2E6FD8" {...LN} strokeWidth={3} />
+          <rect x={848 + i * 62} y="1130" width="18" height="12" fill="#999" />
+          <rect x={864 + i * 62} y="1116" width="18" height="40" rx="4" fill="#2E6FD8" {...LN} strokeWidth={3} />
+        </g>
+      ))}
+      {/* kettlebell + gym ball on floor */}
+      <circle cx="760" cy="1220" r="34" fill="#FFB020" {...LN} />
+      <path d="M738 1192 Q760 1150 782 1192" fill="none" stroke={INK} strokeWidth={10} />
+      {/* rubber floor */}
+      <rect x="0" y={FLOOR_Y} width="1080" height={1920 - FLOOR_Y} fill="#2A2D36" />
+      <line x1="0" y1={FLOOR_Y} x2="1080" y2={FLOOR_Y} stroke={INK} strokeWidth={5} />
+      {Array.from({length: 6}, (_, i) => <line key={i} x1={i * 200 + 80} y1={FLOOR_Y} x2={i * 200 + 80} y2={1920} stroke="rgba(255,255,255,0.06)" strokeWidth={4} />)}
+    </svg>
+    {/* neon sign */}
+    <div style={{position: 'absolute', left: 60, top: 250, padding: '10px 26px', border: '6px solid #FF8A3D', borderRadius: 16, fontFamily: F_SANS, fontWeight: 900, fontSize: 64, color: '#FFE2C8', letterSpacing: 6, textShadow: '0 0 18px #FF8A3D, 0 0 36px #FF8A3D', boxShadow: '0 0 24px #FF8A3D, inset 0 0 14px #FF8A3D'}}>GYM</div>
+  </AbsoluteFill>
+);
+
+const OfficeFull: React.FC = () => (
+  <AbsoluteFill style={{background: '#E9EEF4'}}>
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+      {/* ceiling lights */}
+      {[140, 540, 940].map((x) => (
+        <rect key={x} x={x - 110} y="150" width="220" height="24" rx="8" fill="#FFF8D8" {...LN} strokeWidth={4} />
+      ))}
+      {/* glass wall with city */}
+      <rect x="40" y="240" width="1000" height="420" fill="#CFE6F2" {...LN} />
+      {[[80, 430, 90], [190, 360, 110], [320, 460, 80], [420, 390, 120], [560, 440, 90], [670, 340, 110], [800, 420, 100], [920, 380, 100]].map(([bx, by, bw], i) => (
+        <rect key={i} x={bx} y={by} width={bw} height={660 - by} fill="#A7BED2" stroke="#8AA2B8" strokeWidth={3} />
+      ))}
+      {[290, 540, 790].map((x) => <line key={x} x1={x} y1="240" x2={x} y2="660" {...LN} />)}
+      {/* wall clock */}
+      <circle cx="540" cy="200" r="0" />
+      {/* back cubicles with coworkers' monitors */}
+      <rect x="0" y="760" width="1080" height="180" fill="#7F93B0" {...LN} />
+      <line x1="360" y1="760" x2="360" y2="940" stroke={INK} strokeWidth={4} />
+      <line x1="720" y1="760" x2="720" y2="940" stroke={INK} strokeWidth={4} />
+      {[120, 480, 840].map((x) => (
+        <g key={x}>
+          <rect x={x} y="690" width="130" height="80" rx="6" fill="#2E3A52" {...LN} strokeWidth={4} />
+          <rect x={x + 10} y="700" width="110" height="58" rx="3" fill="#7FB0E8" />
+        </g>
+      ))}
+      {/* sticky notes + file shelf */}
+      <rect x="60" y="800" width="44" height="44" fill="#FFE066" stroke={INK} strokeWidth={3} />
+      <rect x="114" y="810" width="44" height="44" fill="#FF9EBB" stroke={INK} strokeWidth={3} />
+      {/* plant (left) */}
+      <path d="M90 1100 Q40 980 70 900 M110 1100 Q120 960 170 900 M100 1100 Q70 990 20 980" fill="none" stroke="#2F8F4E" strokeWidth={16} strokeLinecap="round" />
+      <ellipse cx="70" cy="905" rx="34" ry="20" fill="#3FB060" {...LN} strokeWidth={3} />
+      <ellipse cx="170" cy="905" rx="34" ry="20" fill="#3FB060" {...LN} strokeWidth={3} />
+      <ellipse cx="25" cy="980" rx="30" ry="18" fill="#3FB060" {...LN} strokeWidth={3} />
+      <path d="M50 1100 L170 1100 L155 1240 L65 1240 Z" fill="#D9774A" {...LN} />
+      {/* his desk (right) with monitor, keyboard, mug, papers */}
+      <rect x="740" y="900" width="260" height="170" rx="10" fill="#2E3A52" {...LN} />
+      <rect x="756" y="916" width="228" height="138" rx="4" fill="#5B8FD8" />
+      <path d="M780 1020 L830 980 L870 1000 L940 950" fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" />
+      <rect x="855" y="1070" width="30" height="34" fill="#2E3A52" {...LN} />
+      <rect x="660" y="1100" width="420" height="30" rx="4" fill="#C8955F" {...LN} />
+      <rect x="780" y="1084" width="160" height="18" rx="4" fill="#DDE2EA" {...LN} strokeWidth={3} />
+      <rect x="690" y="1046" width="44" height="54" rx="6" fill="#fff" {...LN} strokeWidth={4} />
+      <path d="M734 1060 Q756 1070 734 1086" fill="none" stroke={INK} strokeWidth={4} />
+      <rect x="960" y="1070" width="90" height="30" fill="#fff" {...LN} strokeWidth={3} />
+      <rect x="680" y="1130" width="22" height="110" fill="#8A5A36" {...LN} />
+      <rect x="1040" y="1130" width="22" height="110" fill="#8A5A36" {...LN} />
+      {/* office chair */}
+      <rect x="620" y="980" width="120" height="150" rx="24" fill="#E8463A" {...LN} />
+      <rect x="600" y="1120" width="160" height="30" rx="12" fill="#C33A30" {...LN} />
+      <rect x="670" y="1150" width="20" height="60" fill="#444" {...LN} strokeWidth={3} />
+      <path d="M610 1230 L680 1206 L750 1230" fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+      {/* carpet floor */}
+      <rect x="0" y={FLOOR_Y} width="1080" height={1920 - FLOOR_Y} fill="#7A8699" />
+      <line x1="0" y1={FLOOR_Y} x2="1080" y2={FLOOR_Y} stroke={INK} strokeWidth={5} />
+      {Array.from({length: 40}, (_, i) => <circle key={i} cx={(i * 137) % 1080} cy={FLOOR_Y + 40 + ((i * 89) % 600)} r="4" fill="rgba(255,255,255,0.12)" />)}
+    </svg>
+    {/* wall clock */}
+    <div style={{position: 'absolute', left: 900, top: 270, width: 100, height: 100, borderRadius: '50%', background: '#fff', border: `5px solid ${INK}`}}>
+      <div style={{position: 'absolute', left: 46, top: 18, width: 6, height: 34, background: INK, borderRadius: 3}} />
+      <div style={{position: 'absolute', left: 48, top: 46, width: 28, height: 6, background: INK, borderRadius: 3}} />
+    </div>
+    <div style={{position: 'absolute', left: 60, top: 270, background: GREEN, color: '#fff', fontFamily: F_SANS, fontWeight: 900, fontSize: 30, padding: '6px 16px', borderRadius: 8, border: `4px solid ${INK}`}}>OFFICE</div>
+  </AbsoluteFill>
+);
+
 /* ---------- scenes ---------- */
 
 const Mirror: React.FC<{children: React.ReactNode}> = ({children}) => (
@@ -163,7 +289,7 @@ const C2 = () => {
 // user's dumbbell pose
 const C3 = () => (
   <Scene3 from={6.88} to={9.1}>
-    <BG k="gym" />
+    <GymFull />
     <Gym />
     <Pop3 at={7.68} x={620} y={200}>
       <Pill text="Exercise ✓" />
@@ -523,8 +649,8 @@ const C19 = () => (
 
 const C20 = () => (
   <Scene3 from={78.68} to={80.84}>
-    <BG k="office" />
-    <Man expr="happy" pose="down" shirt={GRN} belly={1} x={250} />
+    <OfficeFull />
+    <Man expr="happy" pose="down" shirt={GRN} belly={1} x={230} />
     <Pop3 at={79.8} x={540} y={200}>
       <Pill text="Tak cepat baran" />
     </Pop3>
