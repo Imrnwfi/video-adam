@@ -96,3 +96,16 @@ Bila pengguna upload watak sendiri (helaian watak/character sheet PNG dalam Baha
 - Watermark di ATAS (pilihan pengguna untuk Nyamuk, elak bertindih dengan watak): `Handle pos="top"` (y=40, bawah bar progres). Guna atas sebagai lalai untuk watak gambar.
 - Pembetulan transkrip yang tukar bilangan perkataan (cth. "Kau orang"→"Korang", "mengesankaban"→"mengesan karbon") mesti dibuat terus dalam `voice.json` (pecah/gabung entri `words`) SEBELUM `captions.py` + `phrases.py`.
 - Salah dengar biasa (nyamuk): penafasan→pernafasan, seikun/seikul→seekor, pembiarkan→pembiakan, dengan bunyi→dengar bunyi, Coba→Cuba.
+
+## Gaya 3 — bilik kartun rata + watak utama + doktor penjuru (rujukan `Style 3`)
+
+Guna bila pengguna minta "style 3". Contoh: komposisi `Magnesium` (`src/Magnesium.tsx`, `src/captions-magnesium.json` (terus dari `captions.py`, bukan `phrases.py`), `public/magnesium/voice.mp3`, `render/magnesium-nhf.mp4`).
+Komponen dalam `src/s3/`: `ui3.tsx` (Room, Scene3, Pop3, Pill, Badge, Caption3, Handle3), `Cast.tsx` (Aiman — watak utama; Doktor — pencerita penjuru, rekaan sendiri), `art-mg.tsx` (prop topik).
+
+- **Bilik penuh skrin** rata warna pastel, garis lantai y=1240 (`Room kind`: bath / gym / office / clinic / kitchen / bedroom / bedroomDay / store). Potongan terus setiap babak dengan zoom kecil (`Scene3`).
+- **Watak utama** berdiri di tengah, kaki atas garis lantai (`Aiman`: expr normal|worried|angry|shock|happy|sleep|grin, pose down|head|up|wave|point|hold|eat|cross, `shirt` warna / `null` = tak berbaju + `marks`, `belly`, `steam`, `red`). Baju biru = sebelum, hijau = selepas produk.
+- **Doktor pencerita** sentiasa di penjuru kanan bawah (left 680, top 1470, w 380), tangan melambai, mulut ikut suara. Rujukan guna figura mainan berjenama — JANGAN tiru; guna `Doktor` kita.
+- **Kapsyen** satu perkataan sahaja, Montserrat 900 putih bergaris gelap, y=1360; kata kunci hijau (positif) / merah (negatif) ikut set `GOOD` / `BAD` dalam fail video.
+- **Label** pil bulat kecil (`Pill` green/red/navy/white) di dinding; **ikon bulat** kiri bawah (x 60, y 1040) dengan label navy (`Badge` + `Icon`).
+- Watermark kecil atas tengah (`Handle3`, y=60).
+- Storyboard gaya 3: 22 frame, `tile=11x2`, `scale=300:-1`.
