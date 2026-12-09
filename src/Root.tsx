@@ -1,3 +1,4 @@
+import {MAGNESIUM2_S, Magnesium2Video} from './Magnesium2';
 import {MAGNESIUM_S, MagnesiumVideo} from './Magnesium';
 import {SERUM_S, SerumVideo} from './Serum';
 import {UDANG_S, UdangVideo} from './Udang';
@@ -73,5 +74,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Udang" component={UdangVideo} durationInFrames={Math.round(UDANG_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Serum" component={SerumVideo} durationInFrames={Math.round(SERUM_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium" component={MagnesiumVideo} durationInFrames={Math.round(MAGNESIUM_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Magnesium2" component={Magnesium2Video} durationInFrames={Math.round(MAGNESIUM2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
