@@ -396,25 +396,124 @@ const C9 = () => (
   </Scene3>
 );
 
+/** hospital x-ray room: ceiling rail, x-ray tube, radiation sign, control window */
+const XRayRoom: React.FC = () => (
+  <AbsoluteFill style={{background: '#CFDDE0'}}>
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+      <rect x="0" y="1000" width="1080" height="240" fill="#B7CBCF" />
+      <line x1="0" y1="1000" x2="1080" y2="1000" stroke={INK} strokeWidth={4} />
+      {/* control booth window (right) */}
+      <rect x="830" y="300" width="230" height="300" rx="6" fill="#9FC3D8" {...LN} />
+      <path d="M860 580 L960 320 M920 580 L1020 320" stroke="#C7E0EE" strokeWidth={16} opacity={0.7} />
+      <rect x="830" y="600" width="230" height="30" fill="#E9EEF2" {...LN} strokeWidth={4} />
+      {/* radiation warning sign */}
+      <g transform="translate(870 680)">
+        <path d="M0 140 L80 0 L160 140 Z" fill="#FFD23A" {...LN} />
+        <circle cx="80" cy="96" r="10" fill={INK} />
+        {[0, 120, 240].map((a) => (
+          <path key={a} d="M80 96 m0 -16 a16 16 0 0 1 0 0 M80 96 L80 52 A44 44 0 0 1 118 74 Z" fill={INK} transform={`rotate(${a} 80 96)`} />
+        ))}
+      </g>
+      {/* ceiling rail + x-ray tube on an arm */}
+      <rect x="0" y="150" width="1080" height="26" fill="#9AA6B2" {...LN} />
+      <rect x="120" y="176" width="40" height="250" fill="#C9D1DA" {...LN} />
+      <rect x="70" y="420" width="150" height="120" rx="16" fill="#EEF2F6" {...LN} />
+      <rect x="220" y="440" width="50" height="80" fill="#C9D1DA" {...LN} />
+      <circle cx="120" cy="480" r="22" fill="#FFD23A" {...LN} strokeWidth={4} />
+      {/* lead apron on a hook */}
+      <path d="M40 640 L110 640 L130 900 L20 900 Z" fill="#3E6FB8" {...LN} />
+      <circle cx="75" cy="620" r="10" fill="#666" {...LN} strokeWidth={3} />
+      {/* floor */}
+      <rect x="0" y={FLOOR_Y} width="1080" height={1920 - FLOOR_Y} fill="#E8EEF0" />
+      <line x1="0" y1={FLOOR_Y} x2="1080" y2={FLOOR_Y} stroke={INK} strokeWidth={5} />
+      {Array.from({length: 10}, (_, i) => <line key={i} x1={i * 120} y1={FLOOR_Y} x2={i * 120} y2={1920} stroke="rgba(0,0,0,0.07)" strokeWidth={3} />)}
+    </svg>
+  </AbsoluteFill>
+);
+
+/** x-ray panel in front of Aiman: shows his skeleton + glowing HPA axis glands */
+const XRayPanel: React.FC = () => {
+  const t = useSec();
+  const frame = useCurrentFrame();
+  const scan = 360 + ((t - 25.86) * 260) % 640;
+  const glow = (on: number) => (t >= on ? 0.6 + Math.abs(Math.sin(frame * 0.15)) * 0.4 : 0);
+  const B = {stroke: '#E8F6FF', strokeWidth: 9, strokeLinecap: 'round' as const, fill: 'none'};
+  return (
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+      <defs>
+        <clipPath id="xr">
+          <rect x="290" y="340" width="500" height="680" rx="14" />
+        </clipPath>
+        <radialGradient id="gl">
+          <stop offset="0" stopColor="#FFF27A" />
+          <stop offset="0.5" stopColor="#FFB020" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#FF7A00" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {/* beam from the tube */}
+      <path d="M270 450 L300 360 L300 1010 L270 510 Z" fill="#FFE96A" opacity={0.25} />
+      <rect x="290" y="340" width="500" height="680" rx="14" fill="#0C2340" />
+      <g clipPath="url(#xr)">
+        {/* soft-tissue silhouette: curly hair, head, fat body, arms */}
+        <g fill="#3D6E9E" opacity={0.55}>
+          {Array.from({length: 12}, (_, i) => {
+            const a = (Math.PI * (i + 0.5)) / 11 + Math.PI;
+            return <circle key={i} cx={540 + Math.cos(a) * 112} cy={470 + Math.sin(a) * 100} r="46" />;
+          })}
+          <ellipse cx="540" cy="505" rx="108" ry="114" />
+          <rect x="505" y="600" width="70" height="60" />
+          <ellipse cx="540" cy="830" rx="235" ry="215" />
+        </g>
+        {/* skeleton */}
+        <ellipse cx="540" cy="490" rx="78" ry="90" {...B} />
+        <circle cx="512" cy="490" r="16" fill="#0C2340" stroke="#E8F6FF" strokeWidth={6} />
+        <circle cx="568" cy="490" r="16" fill="#0C2340" stroke="#E8F6FF" strokeWidth={6} />
+        <path d="M490 560 Q540 600 590 560" {...B} />
+        {Array.from({length: 14}, (_, i) => (
+          <rect key={i} x="528" y={600 + i * 28} width="24" height="20" rx="5" fill="#E8F6FF" />
+        ))}
+        <path d="M400 650 Q470 630 532 645 M680 650 Q610 630 548 645" {...B} />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <path key={i} d={`M532 ${690 + i * 30} Q${450 - i * 6} ${680 + i * 30} ${430 + i * 4} ${730 + i * 32} M548 ${690 + i * 30} Q${630 + i * 6} ${680 + i * 30} ${650 - i * 4} ${730 + i * 32}`} {...B} strokeWidth={7} />
+        ))}
+        <path d="M450 960 Q480 900 540 990 Q600 900 630 960 Q620 1010 540 1010 Q460 1010 450 960 Z" {...B} />
+        <path d="M398 655 L370 850 L385 1000 M682 655 L710 850 L695 1000" {...B} />
+        {/* HPA axis: hypothalamus, pituitary, adrenals */}
+        <circle cx="540" cy="465" r="34" fill="url(#gl)" opacity={glow(26.28)} />
+        <circle cx="540" cy="520" r="26" fill="url(#gl)" opacity={glow(26.9)} />
+        <circle cx="478" cy="860" r="30" fill="url(#gl)" opacity={glow(27.46)} />
+        <circle cx="602" cy="860" r="30" fill="url(#gl)" opacity={glow(27.46)} />
+        {t >= 28.18 && <path d="M540 470 L540 520 L540 600 L540 830 M540 830 L478 860 M540 830 L602 860" fill="none" stroke="#FFB020" strokeWidth={5} strokeDasharray="14 10" strokeDashoffset={-frame * 2} />}
+        {/* scan line */}
+        <rect x="290" y={scan} width="500" height="8" fill="#5BFF9A" opacity={0.8} />
+        <rect x="290" y={scan - 40} width="500" height="40" fill="#5BFF9A" opacity={0.12} />
+      </g>
+      <rect x="290" y="340" width="500" height="680" rx="14" fill="none" stroke="#9AA6B2" strokeWidth={18} />
+      <rect x="290" y="340" width="500" height="680" rx="14" fill="none" stroke={INK} strokeWidth={5} />
+      <rect x="470" y="1018" width="140" height="34" rx="6" fill="#9AA6B2" {...LN} strokeWidth={4} />
+      <text x="540" y="1044" textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize="24" fill={INK}>X-RAY</text>
+    </svg>
+  );
+};
+
 const C10 = () => (
   <Scene3 from={25.86} to={32.74}>
-    <BG k="clinic" />
-    <div style={{position: 'absolute', left: 330, top: 380}}>
-      <BodyScan w={420} />
-    </div>
-    <Pop3 at={26.28} x={620} y={420}>
+    <XRayRoom />
+    <Man expr="worried" pose="down" shirt={BLUE} belly={1.15} />
+    <XRayPanel />
+    <Pop3 at={26.28} x={600} y={410}>
       <Pill text="Hipotalamus" color="navy" size={32} />
     </Pop3>
-    <Pop3 at={26.9} x={90} y={520}>
+    <Pop3 at={26.9} x={160} y={590}>
       <Pill text="Pituitari" color="navy" size={32} />
     </Pop3>
-    <Pop3 at={27.46} x={680} y={820}>
+    <Pop3 at={27.46} x={630} y={900}>
       <Pill text="Adrenal" color="navy" size={32} />
     </Pop3>
-    <Pop3 at={28.18} x={330} y={200}>
-      <Pill text="HPA axis" color="navy" />
+    <Pop3 at={28.18} x={360} y={220}>
+      <Pill text="HPA axis" color="red" />
     </Pop3>
-    <Pop3 at={31.44} x={60} y={1040}>
+    <Pop3 at={31.44} x={40} y={1080}>
       <Pill text="Kawal hormon" />
     </Pop3>
   </Scene3>
