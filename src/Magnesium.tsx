@@ -45,12 +45,12 @@ const Produk: React.FC<{w?: number}> = ({w = 300}) => {
 /** presenter: the user's frog, bottom-right, bobbing while the voice speaks */
 const Katak: React.FC<{talk: boolean}> = ({talk}) => {
   const frame = useCurrentFrame();
-  const w = 460;
-  const h = w * (1147 / 1274);
+  const w = 400;
+  const h = w * (1304 / 937);
   const bob = talk ? Math.abs(Math.sin(frame * 0.45)) * -10 : Math.sin(frame * 0.06) * 3;
   const tilt = talk ? Math.sin(frame * 0.2) * 2 : 0;
   return (
-    <div style={{position: 'absolute', left: 1080 - w + 20, top: 1920 - h + 16 + bob, transform: `rotate(${tilt}deg)`, transformOrigin: '50% 100%'}}>
+    <div style={{position: 'absolute', left: 1080 - w + 20, top: 1480 + bob, transform: `rotate(${tilt}deg)`, transformOrigin: '50% 100%'}}>
       <Img src={staticFile('magnesium/katak.png')} style={{width: w, height: h, filter: 'drop-shadow(-6px 0 14px rgba(0,0,0,0.25))'}} />
     </div>
   );
