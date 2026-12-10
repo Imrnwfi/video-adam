@@ -51,13 +51,13 @@ const Gym: React.FC<{x?: number}> = ({x = 280}) => <Pose file="magnesium2/gym.pn
 const Makan: React.FC<{x?: number}> = ({x = 330}) => <Pose file="magnesium2/makan.png" aspect={1526 / 831} w={420} x={x} />;
 
 /** real product photo (cutout) */
-const Produk: React.FC<{w?: number}> = ({w = 300}) => {
+export const Produk: React.FC<{w?: number}> = ({w = 300}) => {
   const frame = useCurrentFrame();
   return <Img src={staticFile('magnesium/produk.png')} style={{width: w, height: w * (1592 / 806), transform: `translateY(${Math.sin(frame * 0.08) * 6}px)`, filter: 'drop-shadow(8px 12px 0 rgba(0,0,0,0.15))'}} />;
 };
 
 /** presenter: the user's frog, bottom-right, bobbing while the voice speaks */
-const Katak: React.FC<{talk: boolean}> = ({talk}) => {
+export const Katak: React.FC<{talk: boolean}> = ({talk}) => {
   const frame = useCurrentFrame();
   const w = 400;
   const h = w * (1304 / 937);
@@ -70,7 +70,7 @@ const Katak: React.FC<{talk: boolean}> = ({talk}) => {
   );
 };
 
-const BathFront: React.FC = () => (
+export const BathFront: React.FC = () => (
   <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
     <rect x="0" y="1060" width="1080" height="70" fill="#F4F4F4" stroke={INK} strokeWidth={5} />
     <ellipse cx="540" cy="1070" rx="200" ry="22" fill="#fff" stroke={INK} strokeWidth={5} />
@@ -88,7 +88,7 @@ const GRN = '#4CB86A';
 /* ---------- full gym & office sets (more detail than ui3 Room) ---------- */
 const LN = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const};
 
-const GymFull: React.FC = () => (
+export const GymFull: React.FC = () => (
   <AbsoluteFill style={{background: '#3B4456'}}>
     <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
       {/* brick wall */}
@@ -146,7 +146,7 @@ const GymFull: React.FC = () => (
   </AbsoluteFill>
 );
 
-const OfficeFull: React.FC = () => (
+export const OfficeFull: React.FC = () => (
   <AbsoluteFill style={{background: '#E9EEF4'}}>
     <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
       {/* ceiling lights */}
@@ -213,7 +213,7 @@ const OfficeFull: React.FC = () => (
 
 /* ---------- scenes ---------- */
 
-const Mirror: React.FC<{children: React.ReactNode}> = ({children}) => (
+export const Mirror: React.FC<{children: React.ReactNode}> = ({children}) => (
   <div style={{position: 'absolute', left: 142, top: 242, width: 796, height: 816, overflow: 'hidden', borderRadius: 4}}>{children}</div>
 );
 
@@ -397,7 +397,7 @@ const C9 = () => (
 );
 
 /** hospital x-ray room: ceiling rail, x-ray tube, radiation sign, control window */
-const XRayRoom: React.FC = () => (
+export const XRayRoom: React.FC = () => (
   <AbsoluteFill style={{background: '#CFDDE0'}}>
     <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
       <rect x="0" y="1000" width="1080" height="240" fill="#B7CBCF" />
@@ -432,10 +432,10 @@ const XRayRoom: React.FC = () => (
 );
 
 /** x-ray panel in front of Aiman: shows his skeleton + glowing HPA axis glands */
-const XRayPanel: React.FC = () => {
+export const XRayPanel: React.FC<{t0?: number; on?: [number, number, number, number]}> = ({t0 = 25.86, on = [26.28, 26.9, 27.46, 28.18]}) => {
   const t = useSec();
   const frame = useCurrentFrame();
-  const scan = 360 + ((t - 25.86) * 260) % 640;
+  const scan = 360 + ((t - t0) * 260) % 640;
   const glow = (on: number) => (t >= on ? 0.6 + Math.abs(Math.sin(frame * 0.15)) * 0.4 : 0);
   const B = {stroke: '#E8F6FF', strokeWidth: 9, strokeLinecap: 'round' as const, fill: 'none'};
   return (
@@ -479,11 +479,11 @@ const XRayPanel: React.FC = () => {
         <path d="M450 960 Q480 900 540 990 Q600 900 630 960 Q620 1010 540 1010 Q460 1010 450 960 Z" {...B} />
         <path d="M398 655 L370 850 L385 1000 M682 655 L710 850 L695 1000" {...B} />
         {/* HPA axis: hypothalamus, pituitary, adrenals */}
-        <circle cx="540" cy="465" r="34" fill="url(#gl)" opacity={glow(26.28)} />
-        <circle cx="540" cy="520" r="26" fill="url(#gl)" opacity={glow(26.9)} />
-        <circle cx="478" cy="860" r="30" fill="url(#gl)" opacity={glow(27.46)} />
-        <circle cx="602" cy="860" r="30" fill="url(#gl)" opacity={glow(27.46)} />
-        {t >= 28.18 && <path d="M540 470 L540 520 L540 600 L540 830 M540 830 L478 860 M540 830 L602 860" fill="none" stroke="#FFB020" strokeWidth={5} strokeDasharray="14 10" strokeDashoffset={-frame * 2} />}
+        <circle cx="540" cy="465" r="34" fill="url(#gl)" opacity={glow(on[0])} />
+        <circle cx="540" cy="520" r="26" fill="url(#gl)" opacity={glow(on[1])} />
+        <circle cx="478" cy="860" r="30" fill="url(#gl)" opacity={glow(on[2])} />
+        <circle cx="602" cy="860" r="30" fill="url(#gl)" opacity={glow(on[2])} />
+        {t >= on[3] && <path d="M540 470 L540 520 L540 600 L540 830 M540 830 L478 860 M540 830 L602 860" fill="none" stroke="#FFB020" strokeWidth={5} strokeDasharray="14 10" strokeDashoffset={-frame * 2} />}
         {/* scan line */}
         <rect x="290" y={scan} width="500" height="8" fill="#5BFF9A" opacity={0.8} />
         <rect x="290" y={scan - 40} width="500" height="40" fill="#5BFF9A" opacity={0.12} />
@@ -695,7 +695,7 @@ const C17 = () => (
 );
 
 /** camera from above: wooden floor, rug, bed with Aiman asleep, bedside table */
-const TopDownBedroom: React.FC = () => (
+export const TopDownBedroom: React.FC = () => (
   <AbsoluteFill style={{background: 'repeating-linear-gradient(90deg, #A8744A 0 150px, #9A6A42 150px 300px)'}}>
     {Array.from({length: 8}, (_, i) => (
       <div key={i} style={{position: 'absolute', left: 0, right: 0, top: i * 260 + (i % 2) * 60, height: 3, background: 'rgba(0,0,0,0.12)'}} />
