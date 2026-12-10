@@ -58,21 +58,9 @@ const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: n
   let top = FLOOR_Y + dy - h;
   let wrapTf: string | undefined;
   if (file === 'treadmill') {
-    const ph = frame * 0.42; // stride phase
-    const bob = -Math.abs(Math.sin(ph)) * 16;
-    const static1 = [[0, 0.36], [0.33, 0.36], [0.33, 0.885], [1, 0.885], [1, 1], [0, 1]];
     body = (
       <>
-        <Part src={src} w={w} h={h} poly={static1} />
-        <div style={{position: 'absolute', inset: 0, transform: `translateY(${bob}px)`}}>
-          <Part src={src} w={w} h={h} poly={[[0, 0], [1, 0], [1, 0.885], [0.33, 0.885], [0.33, 0.36], [0, 0.36]]} ox={0.6} oy={0.88} tf={`scaleY(${1 + Math.abs(Math.sin(ph)) * 0.015})`} />
-        </div>
-        {/* moving belt stripes */}
-        <div style={{position: 'absolute', left: w * 0.16, top: h * 0.9, width: w * 0.78, height: h * 0.035, overflow: 'hidden', transform: 'skewX(-40deg)'}}>
-          {Array.from({length: 12}, (_, i) => (
-            <div key={i} style={{position: 'absolute', top: 0, bottom: 0, width: 8, left: ((i * 60 - frame * 9) % 720 + 720) % 720, background: 'rgba(255,255,255,0.25)'}} />
-          ))}
-        </div>
+        <Img src={staticFile(`magnesium3/tm/${String(Math.floor(frame / 1.5) % 12).padStart(2, '0')}.png`)} style={{position: 'absolute', left: 0, top: 0, width: w, height: h}} />
       </>
     );
     extra = (
