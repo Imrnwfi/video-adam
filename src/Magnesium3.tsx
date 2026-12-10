@@ -1,12 +1,12 @@
 // Style 3 video v3 (@_adamfitri_): NHF Magnesium Bisglycinate, with the user's 3D Aiman renders.
 // Times = seconds (captions-magnesium3.json).
 import React from 'react';
-import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import captions from './captions-magnesium3.json';
 import {Aiman, MannequinBack} from './s3/Cast';
 import {Badge, Caption3, F_SANS, FLOOR_Y, Handle3, INK, Pill, Pop3, Room, Scene3, W3, useSec} from './s3/ui3';
 import {BeliBag, Calendar, DownArrow, Gauge, Gears, Icon, MgMeter, PromoSign, QMark} from './s3/art-mg';
-import {BathFront, GymFull, Katak, Mirror, OfficeFull, Produk, XRayPanel, XRayRoom} from './Magnesium2';
+import {BathFront, GymFull, Mirror, OfficeFull, Produk, XRayPanel, XRayRoom} from './Magnesium2';
 
 export const MAGNESIUM3_S = 81.4;
 const words = captions as W3[];
@@ -14,16 +14,176 @@ const words = captions as W3[];
 const GOOD = new Set(['magnesium', 'exercise', 'jaga', 'bisglycinate', 'nhf', 'top', 'up', 'diserap', 'baik', 'promosi', 'kuning', 'sebiji', 'cukup', 'brisk', 'walk', 'dumbbell', 'skipping', '500mg', '400mg', '420mg', '600g', 'air', 'berfungsi']);
 const BAD = new Set(['gelinya', 'ontot', 'stretch', 'mark', 'mengandung', 'londeh', 'perempuan', 'kortisol', 'tinggi', 'stres', 'melonjak', 'bebel', 'habis', 'meragam', 'takkan', 'kenapa', 'banyak']);
 
-/** one of the user's 3D Aiman renders, feet on the floor line */
-const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: number; shake?: boolean; bounce?: number}> = ({file, aspect, x, w, dy = 30, shake, bounce = 0}) => {
+/** a clipped copy of a render: poly = [[x,y],...] in 0..1 fractions; transform about origin (fractions) */
+const Part: React.FC<{src: string; w: number; h: number; poly: number[][]; ox?: number; oy?: number; tf?: string}> = ({src, w, h, poly, ox = 0.5, oy = 1, tf}) => (
+  <Img
+    src={src}
+    style={{position: 'absolute', left: 0, top: 0, width: w, height: h, clipPath: `polygon(${poly.map(([x, y]) => `${x * 100}% ${y * 100}%`).join(',')})`, transformOrigin: `${ox * 100}% ${oy * 100}%`, transform: tf}}
+  />
+);
+const R = (x0: number, y0: number, x1: number, y1: number) => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+];
+
+/** falling sweat drops around a head */
+const Sweat: React.FC<{x: number; y: number; w: number}> = ({x, y, w}) => {
+  const frame = useCurrentFrame();
+  return (
+    <>
+      {[0, 1, 2].map((i) => {
+        const p = ((frame + i * 13) % 40) / 40;
+        return <div key={i} style={{position: 'absolute', left: x + (i - 1) * w * 0.35, top: y + p * 120, width: 22, height: 30, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: '#6EC8FF', border: '3px solid #1F2033', opacity: 1 - p}} />;
+      })}
+    </>
+  );
+};
+
+/**
+ * One of the user's 3D Aiman renders, animated (feet on the floor line). The render is cut into
+ * parts that move separately: treadmill = striding legs + bobbing body on a moving belt; skipping =
+ * real jumps with squash and a shadow; makan = chewing head; office = head-in-hands shaking above the
+ * desk; bini = wife jabbing her finger while Aiman cowers; wallet/panik = trembling + sweat.
+ */
+const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: number; shake?: boolean; bounce?: number}> = ({file, aspect, x, w, dy = 30}) => {
   const frame = useCurrentFrame();
   const h = w * aspect;
-  const sx = shake ? Math.sin(frame * 1.3) * 4 : 0;
-  const by = bounce ? -Math.abs(Math.sin(frame * bounce)) * 22 : Math.sin(frame * 0.08) * 3;
+  const src = staticFile(`magnesium3/${file}.png`);
+  const breathe = `scaleY(${1 + Math.sin(frame * 0.12) * 0.012})`;
+  const trem = (k: number) => `translate(${Math.sin(frame * 1.7) * k}px, ${Math.cos(frame * 2.3) * k * 0.5}px)`;
+  let body: React.ReactNode = null;
+  let extra: React.ReactNode = null;
+  let top = FLOOR_Y + dy - h;
+  let wrapTf: string | undefined;
+  if (file === 'treadmill') {
+    const ph = frame * 0.42; // stride phase
+    const bob = -Math.abs(Math.sin(ph)) * 16;
+    const leg = Math.sin(ph) * 9;
+    const static1 = [[0, 0.36], [0.33, 0.36], [0.33, 0.885], [1, 0.885], [1, 1], [0, 1]];
+    body = (
+      <>
+        <Part src={src} w={w} h={h} poly={static1} />
+        <div style={{position: 'absolute', inset: 0, transform: `translateY(${bob}px)`}}>
+          <Part src={src} w={w} h={h} poly={R(0.33, 0.58, 0.5, 0.885)} ox={0.44} oy={0.6} tf={`rotate(${-leg}deg)`} />
+          <Part src={src} w={w} h={h} poly={R(0.5, 0.58, 1, 0.885)} ox={0.56} oy={0.6} tf={`rotate(${leg}deg)`} />
+          <Part src={src} w={w} h={h} poly={[[0, 0], [1, 0], [1, 0.62], [0.33, 0.62], [0.33, 0.36], [0, 0.36]]} ox={0.5} oy={0.62} tf={`rotate(${Math.sin(ph) * 2}deg)`} />
+        </div>
+        {/* moving belt stripes */}
+        <div style={{position: 'absolute', left: w * 0.16, top: h * 0.9, width: w * 0.78, height: h * 0.035, overflow: 'hidden', transform: 'skewX(-40deg)'}}>
+          {Array.from({length: 12}, (_, i) => (
+            <div key={i} style={{position: 'absolute', top: 0, bottom: 0, width: 8, left: ((i * 60 - frame * 9) % 720 + 720) % 720, background: 'rgba(255,255,255,0.25)'}} />
+          ))}
+        </div>
+      </>
+    );
+    extra = (
+      <>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{position: 'absolute', left: x - 40 - ((frame * 6 + i * 30) % 90), top: top + h * (0.3 + i * 0.12), width: 70, height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.6)'}} />
+        ))}
+        <Sweat x={x + w * 0.55} y={top + h * 0.05} w={w * 0.5} />
+      </>
+    );
+  } else if (file === 'skipping') {
+    const per = 18; // frames per jump
+    const k = (frame % per) / per;
+    const air = Math.sin(k * Math.PI); // 0 on ground, 1 at top
+    const jump = -air * 120;
+    const squash = k < 0.12 || k > 0.88 ? 0.93 : 1.02;
+    body = (
+      <div style={{position: 'absolute', inset: 0, transform: `translateY(${jump}px) scale(${2 - squash}, ${squash})`, transformOrigin: '50% 95%'}}>
+        <Part src={src} w={w} h={h} poly={R(0, 0, 1, 0.95)} />
+      </div>
+    );
+    extra = (
+      <>
+        <div style={{position: 'absolute', left: x + w * 0.25 + air * w * 0.08, top: FLOOR_Y + dy - h * 0.04, width: w * (0.5 - air * 0.16), height: 30, borderRadius: '50%', background: 'rgba(0,0,0,0.22)'}} />
+        {air < 0.25 && (
+          <>
+            <div style={{position: 'absolute', left: x + w * 0.1, top: FLOOR_Y + dy - 50, fontSize: 50, color: '#fff', fontFamily: F_SANS, fontWeight: 900, WebkitTextStroke: `3px ${INK}`, paintOrder: 'stroke fill'}}>{'\\'}</div>
+            <div style={{position: 'absolute', left: x + w * 0.8, top: FLOOR_Y + dy - 50, fontSize: 50, color: '#fff', fontFamily: F_SANS, fontWeight: 900, WebkitTextStroke: `3px ${INK}`, paintOrder: 'stroke fill'}}>/</div>
+          </>
+        )}
+      </>
+    );
+  } else if (file === 'makan') {
+    const chew = Math.max(0, Math.sin(frame * 0.5)) * 6;
+    body = (
+      <>
+        <Part src={src} w={w} h={h} poly={R(0, 0.36, 1, 1)} ox={0.5} oy={0.6} tf={breathe} />
+        <Part src={src} w={w} h={h} poly={R(0, 0, 1, 0.365)} ox={0.5} oy={0.36} tf={`translateY(${chew}px) rotate(${Math.sin(frame * 0.25) * 1.5}deg)`} />
+      </>
+    );
+    extra = (
+      <>
+        {[0, 1, 2].map((i) => {
+          const p = ((frame + i * 12) % 36) / 36;
+          return <div key={i} style={{position: 'absolute', left: x + w * (0.45 + i * 0.07) + Math.sin(frame * 0.2 + i) * 8, top: top + h * 0.58 - p * 110, width: 10, height: 40, borderRadius: 6, background: 'rgba(255,255,255,0.7)', opacity: 1 - p}} />;
+        })}
+      </>
+    );
+  } else if (file === 'office') {
+    body = (
+      <>
+        <Part src={src} w={w} h={h} poly={R(0, 0.46, 1, 1)} />
+        <Part src={src} w={w} h={h} poly={R(0, 0, 1, 0.465)} ox={0.5} oy={0.46} tf={`${trem(5)} rotate(${Math.sin(frame * 0.9) * 1.5}deg)`} />
+      </>
+    );
+    extra = (
+      <>
+        {[0, 1, 2, 3].map((i) => {
+          const p = ((frame + i * 20) % 80) / 80;
+          return <div key={i} style={{position: 'absolute', left: x + (i % 2 ? w * 0.8 : w * 0.05) + (i % 2 ? 1 : -1) * p * 160, top: top + h * 0.35 - Math.sin(p * Math.PI) * 220 + p * 200, width: 90, height: 110, background: 'repeating-linear-gradient(180deg, #fff 0 14px, #C8D2E0 14px 18px)', border: `4px solid ${INK}`, borderRadius: 6, transform: `rotate(${p * 360 * (i % 2 ? 1 : -1)}deg)`, opacity: 1 - p * 0.6}} />;
+        })}
+        <Sweat x={x + w * 0.52} y={top + h * 0.05} w={w * 0.3} />
+      </>
+    );
+  } else if (file === 'bini') {
+    const jab = Math.max(0, Math.sin(frame * 0.55)) * 18;
+    const wife = [[0.6, 0], [1, 0], [1, 0.84], [0.6, 0.84], [0.6, 0.39], [0.46, 0.39], [0.46, 0.25], [0.6, 0.25]];
+    const aiman = [[0, 0], [0.6, 0], [0.6, 0.25], [0.46, 0.25], [0.46, 0.39], [0.6, 0.39], [0.6, 0.84], [0, 0.84]];
+    body = (
+      <>
+        <Part src={src} w={w} h={h} poly={R(0, 0.83, 1, 1)} />
+        <Part src={src} w={w} h={h} poly={aiman} ox={0.25} oy={0.84} tf={`${trem(3)} scale(${1 - jab * 0.001})`} />
+        <Part src={src} w={w} h={h} poly={wife} ox={0.78} oy={0.84} tf={`translateX(${-jab}px) rotate(${-jab * 0.12}deg)`} />
+      </>
+    );
+    extra = (
+      <>
+        {[0, 1].map((i) => (
+          <div key={i} style={{position: 'absolute', left: x + w * (0.5 + i * 0.1), top: top + h * (0.12 + i * 0.05) - jab, fontFamily: F_SANS, fontWeight: 900, fontSize: 70, color: '#E8463A', WebkitTextStroke: `4px ${INK}`, paintOrder: 'stroke fill', opacity: jab > 4 ? 1 : 0.3, transform: `rotate(${i ? 14 : -12}deg)`}}>
+            {i ? '#@!' : '!!'}
+          </div>
+        ))}
+        <Sweat x={x + w * 0.3} y={top + h * 0.05} w={w * 0.2} />
+      </>
+    );
+  } else if (file === 'wallet') {
+    body = <Part src={src} w={w} h={h} poly={R(0, 0, 1, 1)} tf={`${trem(4)} ${breathe}`} />;
+    const p = (frame % 60) / 60;
+    extra = (
+      <>
+        <svg width="120" height="80" viewBox="0 0 120 80" style={{position: 'absolute', left: x + w * 0.5 + p * 200, top: top + h * 0.35 - p * 260, opacity: p < 0.9 ? 1 : 0, transform: `rotate(${Math.sin(frame * 0.8) * 15}deg)`}}>
+          <path d={`M60 40 Q${20} ${frame % 6 < 3 ? 0 : 30} 4 40 Q20 70 60 44 Q100 70 116 40 Q100 ${frame % 6 < 3 ? 0 : 30} 60 40 Z`} fill="#B8A890" stroke={INK} strokeWidth={3} />
+          <ellipse cx="60" cy="42" rx="8" ry="14" fill="#6E5E48" />
+        </svg>
+        <Sweat x={x + w * 0.55} y={top + h * 0.05} w={w * 0.4} />
+      </>
+    );
+  } else {
+    // panik / default: trembling, breathing fast, sweating
+    body = <Part src={src} w={w} h={h} poly={R(0, 0, 1, 1)} tf={`${trem(4)} scaleY(${1 + Math.sin(frame * 0.4) * 0.015})`} />;
+    extra = <Sweat x={x + w * 0.5} y={top + h * 0.02} w={w * 0.5} />;
+    wrapTf = undefined;
+  }
   return (
-    <div style={{position: 'absolute', left: x + sx, top: FLOOR_Y + dy - h + by}}>
-      <Img src={staticFile(`magnesium3/${file}.png`)} style={{width: w, height: h, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,0.22))'}} />
-    </div>
+    <>
+      <div style={{position: 'absolute', left: x, top, width: w, height: h, filter: 'drop-shadow(0 12px 14px rgba(0,0,0,0.22))', transform: wrapTf}}>{body}</div>
+      {extra}
+    </>
   );
 };
 const A = {
@@ -41,6 +201,13 @@ const A = {
 const Stamp: React.FC<{text: string; rot?: number}> = ({text, rot = -8}) => (
   <div style={{fontFamily: F_SANS, fontWeight: 900, fontSize: 130, color: '#E8463A', border: '10px solid #E8463A', borderRadius: 24, padding: '0 30px', background: 'rgba(255,255,255,0.92)', transform: `rotate(${rot}deg)`, boxShadow: '0 10px 0 rgba(0,0,0,0.15)'}}>{text}</div>
 );
+
+/** breathing / wobbling wrapper for the drawn intro figure */
+const Jiggle: React.FC<{children: React.ReactNode; strong?: boolean}> = ({children, strong}) => {
+  const frame = useCurrentFrame();
+  const k = strong ? 0.025 : 0.015;
+  return <AbsoluteFill style={{transform: `scale(${1 + Math.sin(frame * 0.35) * k}, ${1 - Math.sin(frame * 0.35) * k})`, transformOrigin: '50% 75%'}}>{children}</AbsoluteFill>;
+};
 
 const LN = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const};
 
@@ -121,6 +288,90 @@ const XRayGut: React.FC<{t0: number}> = ({t0}) => {
   );
 };
 
+/** big cortisol dial: needle climbs to HIGH, shakes, then the dial explodes at `boom` */
+const BoomGauge: React.FC<{t0: number; high: number; boom: number}> = ({t0, high, boom}) => {
+  const t = useSec();
+  const frame = useCurrentFrame();
+  const p = Math.min(1, Math.max(0, (t - t0) / (high - t0)));
+  const shake = t > high - 0.3 && t < boom ? Math.sin(frame * 2.1) * 4 : 0;
+  const ang = -80 + p * 170 + shake; // degrees from up
+  const e = t - boom; // seconds since explosion
+  const cx = 540;
+  const cy = 820;
+  const r = 320;
+  const arc = (a0: number, a1: number, col: string) => {
+    const pt = (a: number) => [cx + Math.sin((a * Math.PI) / 180) * r, cy - Math.cos((a * Math.PI) / 180) * r];
+    const [x0, y0] = pt(a0);
+    const [x1, y1] = pt(a1);
+    return <path d={`M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`} fill="none" stroke={col} strokeWidth={70} />;
+  };
+  const dial = (
+    <g transform={`translate(${e < 0 ? Math.sin(frame * 3) * (p > 0.9 ? 8 : 0) : 0} 0)`}>
+      <path d={`M${cx - r - 60} ${cy + 40} A${r + 60} ${r + 60} 0 0 1 ${cx + r + 60} ${cy + 40} Z`} fill="#fff" stroke={INK} strokeWidth={8} />
+      {arc(-90, -30, '#4CD06E')}
+      {arc(-30, 30, '#FFC83D')}
+      {arc(30, 90, '#E8463A')}
+      <text x={cx - r + 10} y={cy + 20} fontFamily="Montserrat" fontWeight={900} fontSize="44" fill={INK}>LOW</text>
+      <text x={cx + r - 150} y={cy + 20} fontFamily="Montserrat" fontWeight={900} fontSize="48" fill="#E8463A">HIGH</text>
+      <g transform={`rotate(${ang} ${cx} ${cy})`}>
+        <path d={`M${cx - 14} ${cy} L${cx} ${cy - r + 20} L${cx + 14} ${cy} Z`} fill={INK} />
+      </g>
+      <circle cx={cx} cy={cy} r="34" fill={INK} />
+      <text x={cx} y={cy + 110} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize="60" fill={INK}>KORTISOL</text>
+    </g>
+  );
+  if (e < 0) {
+    return (
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+        {dial}
+        {p > 0.92 && (
+          <text x={cx + 120} y={cy - 330} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize={110 + Math.abs(Math.sin(frame * 0.9)) * 24} fill="#E8463A" stroke={INK} strokeWidth={8} paintOrder="stroke" transform={`rotate(-8 ${cx + 120} ${cy - 330})`}>
+            HIGH!!!
+          </text>
+        )}
+      </svg>
+    );
+  }
+  // explosion
+  const k = Math.min(1, e / 0.5);
+  return (
+    <>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
+        {/* fireball */}
+        <g transform={`translate(${cx} ${cy - 100}) scale(${0.3 + k * 1.3}) rotate(${e * 40})`} opacity={Math.max(0, 1 - Math.max(0, e - 0.6) * 1.2)}>
+          <path d={Array.from({length: 24}, (_, i) => {
+            const a = (i / 24) * Math.PI * 2;
+            const rr = i % 2 ? 230 : 420;
+            return `${i ? 'L' : 'M'}${Math.cos(a) * rr} ${Math.sin(a) * rr}`;
+          }).join(' ') + 'Z'} fill="#FF8A1E" stroke={INK} strokeWidth={8} />
+          <path d={Array.from({length: 20}, (_, i) => {
+            const a = (i / 20) * Math.PI * 2 + 0.2;
+            const rr = i % 2 ? 140 : 280;
+            return `${i ? 'L' : 'M'}${Math.cos(a) * rr} ${Math.sin(a) * rr}`;
+          }).join(' ') + 'Z'} fill="#FFE45C" />
+        </g>
+        {/* flying debris (dial pieces, needle, bolts) */}
+        {Array.from({length: 14}, (_, i) => {
+          const a = (i / 14) * Math.PI * 2 + 0.3;
+          const d = e * (700 + (i % 4) * 160);
+          const x = cx + Math.cos(a) * d;
+          const y = cy - 100 + Math.sin(a) * d + e * e * 900;
+          const cols = ['#fff', '#4CD06E', '#FFC83D', '#E8463A', INK];
+          return <rect key={i} x={x - 30} y={y - 18} width={i % 3 ? 60 : 90} height={i % 3 ? 36 : 16} rx="6" fill={cols[i % 5]} stroke={INK} strokeWidth={5} transform={`rotate(${e * 720 * (i % 2 ? 1 : -1)} ${x} ${y})`} />;
+        })}
+        {/* smoke puffs */}
+        {Array.from({length: 8}, (_, i) => {
+          const a = (i / 8) * Math.PI * 2;
+          const d = 120 + e * 260;
+          return <circle key={`s${i}`} cx={cx + Math.cos(a) * d} cy={cy - 100 + Math.sin(a) * d * 0.7 - e * 80} r={70 + e * 50} fill="#7A7A86" opacity={Math.max(0, 0.6 - e * 0.35)} />;
+        })}
+      </svg>
+      <div style={{position: 'absolute', left: 0, right: 0, top: 360, textAlign: 'center', transform: `scale(${0.4 + Math.min(1, e / 0.2) * 0.7})`, fontFamily: F_SANS, fontWeight: 900, fontSize: 170, color: '#FFE45C', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke fill', textShadow: '0 10px 0 rgba(0,0,0,0.25)'}}>BOOM!</div>
+      <AbsoluteFill style={{background: '#fff', opacity: Math.max(0, 1 - e / 0.25)}} />
+    </>
+  );
+};
+
 /* ---------- scenes ---------- */
 
 // intro (same as before): back view at the mirror, then stretch marks, then front in the mirror
@@ -133,9 +384,11 @@ const C1 = () => (
       </div>
     </Mirror>
     <BathFront />
-    <div style={{position: 'absolute', left: 280, top: 560, transform: 'scaleX(1.35)'}}>
-      <MannequinBack w={520} />
-    </div>
+    <Jiggle>
+      <div style={{position: 'absolute', left: 280, top: 560, transform: 'scaleX(1.35)'}}>
+        <MannequinBack w={520} />
+      </div>
+    </Jiggle>
     <Pop3 at={0.3} x={110} y={880}>
       <QMark />
     </Pop3>
@@ -152,9 +405,11 @@ const C1b = () => {
     <Scene3 from={2.36} to={3.4}>
       <Room kind="bath" />
       <BathFront />
-      <div style={{position: 'absolute', left: -60, top: -760, transform: `scale(${z * 1.35}, ${z})`, transformOrigin: '50% 70%'}}>
-        <MannequinBack w={1200} />
-      </div>
+      <Jiggle strong>
+        <div style={{position: 'absolute', left: -60, top: -760, transform: `scale(${z * 1.35}, ${z})`, transformOrigin: '50% 70%'}}>
+          <MannequinBack w={1200} />
+        </div>
+      </Jiggle>
       <Pop3 at={2.4} x={300} y={600}>
         <Pill text="Stretch mark" color="red" size={48} />
       </Pop3>
@@ -169,9 +424,11 @@ const C2 = () => {
     <Scene3 from={3.4} to={7.8}>
       <Room kind="bath" />
       <Mirror>
-        <div style={{position: 'absolute', left: 190, top: 120}}>
-          <Aiman look="mannequin" shirt={null} expr={shock ? 'shock' : 'normal'} pose="down" belly={2.3} w={420} />
-        </div>
+        <Jiggle>
+          <div style={{position: 'absolute', left: 190, top: 120}}>
+            <Aiman look="mannequin" shirt={null} expr={shock ? 'shock' : 'normal'} pose="down" belly={2.3} w={420} />
+          </div>
+        </Jiggle>
       </Mirror>
       <BathFront />
       <Pop3 at={3.92} x={60} y={420}>
@@ -254,26 +511,25 @@ const C5 = () => (
   </Scene3>
 );
 
-// cortisol shooting up
+// cortisol shooting up → needle hits HIGH → BOOM
 const C6 = () => {
   const t = useSec();
+  const e = t - 27.74;
+  const sh = e > 0 && e < 0.6 ? `translate(${Math.sin(t * 95) * 22 * (1 - e / 0.6)}px, ${Math.cos(t * 80) * 16 * (1 - e / 0.6)}px)` : undefined;
   return (
     <Scene3 from={25.26} to={28.68}>
-      <Room kind="clinic" />
-      <div style={{position: 'absolute', left: 300, top: 470}}>
-        <Gauge p={Math.min(1, 0.15 + Math.max(0, t - 26.18) * 0.5)} size={480} />
-      </div>
-      <Pop3 at={26.18} x={330} y={300}>
-        <Pill text="Kortisol" color="red" size={54} />
-      </Pop3>
-      <Pop3 at={27.74} x={640} y={1000}>
-        <Pill text="Melonjak ↑" color="red" />
-      </Pop3>
-      <Pop3 at={27.74} x={60} y={1040}>
-        <Badge label="MELETUP">
-          <Icon kind="volcano" />
-        </Badge>
-      </Pop3>
+      <AbsoluteFill style={{transform: sh}}>
+        <Room kind="clinic" />
+        <BoomGauge t0={25.6} high={27.3} boom={27.74} />
+        {t < 27.74 && (
+          <Pop3 at={26.18} x={360} y={300} until={26.95}>
+            <Pill text="Kortisol ↑" color="red" size={54} />
+          </Pop3>
+        )}
+        <Pop3 at={27.74} x={560} y={1060}>
+          <Pill text="Melonjak!" color="red" size={50} />
+        </Pop3>
+      </AbsoluteFill>
     </Scene3>
   );
 };
@@ -473,13 +729,18 @@ const C16 = () => (
   </Scene3>
 );
 
+const Toss: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const frame = useCurrentFrame();
+  return <div style={{position: 'absolute', left: 140, top: 240, transform: `rotate(${Math.sin(frame * 0.09) * 2.5}deg) scale(${1 + Math.sin(frame * 0.12) * 0.01})`, transformOrigin: '50% 50%'}}>{children}</div>;
+};
+
 // one capsule before bed (top-down bed render)
 const C17 = () => (
   <Scene3 from={66.48} to={68.58}>
     <AbsoluteFill style={{background: 'repeating-linear-gradient(90deg, #A8744A 0 150px, #9A6A42 150px 300px)'}} />
-    <div style={{position: 'absolute', left: 140, top: 240}}>
+    <Toss>
       <Img src={staticFile('magnesium3/tidur.png')} style={{width: 800, height: 800 * A.tidur, filter: 'drop-shadow(0 20px 20px rgba(0,0,0,0.35))'}} />
-    </div>
+    </Toss>
     <AbsoluteFill style={{background: 'rgba(20,20,70,0.12)'}} />
     <Pop3 at={66.98} x={280} y={150}>
       <Pill text="1 biji sehari" size={46} />
@@ -508,21 +769,27 @@ const C18 = () => (
   </Scene3>
 );
 
-// the user's screenshot: adult men need 400–420mg/day
+// the user's screenshot (smaller, pops in with a sound): adult men need 400–420mg/day
+const SS_AT = 71.6;
 const C19 = () => {
   const t = useSec();
-  const hl = Math.min(1, Math.max(0, (t - 71.84) / 0.5));
-  const w = 1000;
+  const frame = useCurrentFrame();
+  const age = frame - SS_AT * 30;
+  const sc = age < 0 ? 0 : age < 4 ? 0.3 + (age / 4) * 0.8 : age < 8 ? 1.1 - ((age - 4) / 4) * 0.1 : 1;
+  const hl = Math.min(1, Math.max(0, (t - 72.2) / 0.5));
+  const w = 800;
   const h = w * (774 / 1320);
   return (
     <Scene3 from={71.44} to={77.1}>
       <Room kind="clinic" />
       <AbsoluteFill style={{background: 'rgba(20,24,40,0.55)'}} />
-      <div style={{position: 'absolute', left: 40, top: 420, width: w, height: h, borderRadius: 24, overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', border: '5px solid #fff'}}>
-        <Img src={staticFile('magnesium3/ss.jpg')} style={{width: w, height: h}} />
-        <div style={{position: 'absolute', left: 50, top: 0.565 * h, width: (w - 140) * hl, height: 0.085 * h, border: '6px solid #FFD23A', borderRadius: 14, boxShadow: '0 0 24px rgba(255,210,58,0.7)'}} />
-      </div>
-      <Pop3 at={73.1} x={330} y={1050}>
+      {age >= 0 && (
+        <div style={{position: 'absolute', left: 140, top: 470, width: w, height: h, borderRadius: 22, overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', border: '5px solid #fff', transform: `scale(${sc}) translateY(${Math.sin(frame * 0.08) * 4}px)`}}>
+          <Img src={staticFile('magnesium3/ss.jpg')} style={{width: w, height: h}} />
+          <div style={{position: 'absolute', left: 38, top: 0.565 * h, width: (w - 110) * hl, height: 0.085 * h, border: '5px solid #FFD23A', borderRadius: 12, boxShadow: '0 0 24px rgba(255,210,58,0.7)'}} />
+        </div>
+      )}
+      <Pop3 at={73.1} x={330} y={1000}>
         <Pill text="400–420mg sehari" size={46} />
       </Pop3>
     </Scene3>
@@ -552,8 +819,6 @@ const C20 = () => (
 );
 
 export const Magnesium3Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
-  const t = useSec();
-  const talking = words.some((w) => t >= w.start && t < w.end);
   return (
     <AbsoluteFill style={{background: '#000'}}>
       <C1 />
@@ -577,10 +842,15 @@ export const Magnesium3Video: React.FC<{watermark?: string; watermarkOpacity?: n
       <C18 />
       <C19 />
       <C20 />
-      <Katak talk={talking} />
       <Caption3 words={words} good={GOOD} bad={BAD} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <Audio src={staticFile('magnesium3/voice.mp3')} />
+      <Sequence from={Math.round(27.74 * 30)} durationInFrames={50}>
+        <Audio src={staticFile('magnesium3/boom.mp3')} volume={0.8} />
+      </Sequence>
+      <Sequence from={Math.round(SS_AT * 30)} durationInFrames={10}>
+        <Audio src={staticFile('magnesium3/pop.mp3')} volume={0.9} />
+      </Sequence>
     </AbsoluteFill>
   );
 };
