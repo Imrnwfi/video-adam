@@ -60,15 +60,12 @@ const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: n
   if (file === 'treadmill') {
     const ph = frame * 0.42; // stride phase
     const bob = -Math.abs(Math.sin(ph)) * 16;
-    const leg = Math.sin(ph) * 9;
     const static1 = [[0, 0.36], [0.33, 0.36], [0.33, 0.885], [1, 0.885], [1, 1], [0, 1]];
     body = (
       <>
         <Part src={src} w={w} h={h} poly={static1} />
         <div style={{position: 'absolute', inset: 0, transform: `translateY(${bob}px)`}}>
-          <Part src={src} w={w} h={h} poly={R(0.33, 0.58, 0.5, 0.885)} ox={0.44} oy={0.6} tf={`rotate(${-leg}deg)`} />
-          <Part src={src} w={w} h={h} poly={R(0.5, 0.58, 1, 0.885)} ox={0.56} oy={0.6} tf={`rotate(${leg}deg)`} />
-          <Part src={src} w={w} h={h} poly={[[0, 0], [1, 0], [1, 0.62], [0.33, 0.62], [0.33, 0.36], [0, 0.36]]} ox={0.5} oy={0.62} tf={`rotate(${Math.sin(ph) * 2}deg)`} />
+          <Part src={src} w={w} h={h} poly={[[0, 0], [1, 0], [1, 0.885], [0.33, 0.885], [0.33, 0.36], [0, 0.36]]} ox={0.6} oy={0.88} tf={`scaleY(${1 + Math.abs(Math.sin(ph)) * 0.015})`} />
         </div>
         {/* moving belt stripes */}
         <div style={{position: 'absolute', left: w * 0.16, top: h * 0.9, width: w * 0.78, height: h * 0.035, overflow: 'hidden', transform: 'skewX(-40deg)'}}>
