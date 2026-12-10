@@ -60,7 +60,9 @@ const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: n
   if (file === 'treadmill') {
     body = (
       <>
-        <Img src={staticFile(`magnesium3/tm/${String(Math.floor(frame / 1.5) % 12).padStart(2, '0')}.png`)} style={{position: 'absolute', left: 0, top: 0, width: w, height: h}} />
+        <div style={{position: 'absolute', inset: 0, transform: `translateY(${-Math.abs(Math.sin(frame * 0.42)) * 7}px) rotate(${Math.sin(frame * 0.42) * 0.6}deg)`, transformOrigin: '50% 100%'}}>
+          <Img src={staticFile('magnesium3/treadmill.png')} style={{position: 'absolute', left: 0, top: 0, width: w, height: h}} />
+        </div>
       </>
     );
     extra = (
