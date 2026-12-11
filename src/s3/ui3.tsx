@@ -93,7 +93,7 @@ export const Caption3: React.FC<{words: W3[]; good: Set<string>; bad: Set<string
           transform: `scale(${s})`,
           fontFamily: F_SANS,
           fontWeight: 900,
-          fontSize: color === '#fff' ? 84 : 96,
+          fontSize: (color === '#fff' ? 84 : 96) * Math.min(1, 13 / Math.max(1, w.text.length)),
           color,
           WebkitTextStroke: `12px ${INK}`,
           paintOrder: 'stroke fill',
