@@ -29,7 +29,7 @@ const R = (x0: number, y0: number, x1: number, y1: number) => [
 ];
 
 /** falling sweat drops around a head */
-const Sweat: React.FC<{x: number; y: number; w: number}> = ({x, y, w}) => {
+export const Sweat: React.FC<{x: number; y: number; w: number}> = ({x, y, w}) => {
   const frame = useCurrentFrame();
   return (
     <>
@@ -47,7 +47,7 @@ const Sweat: React.FC<{x: number; y: number; w: number}> = ({x, y, w}) => {
  * real jumps with squash and a shadow; makan = chewing head; office = head-in-hands shaking above the
  * desk; bini = wife jabbing her finger while Aiman cowers; wallet/panik = trembling + sweat.
  */
-const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: number; shake?: boolean; bounce?: number}> = ({file, aspect, x, w, dy = 30}) => {
+export const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: number; shake?: boolean; bounce?: number}> = ({file, aspect, x, w, dy = 30}) => {
   const frame = useCurrentFrame();
   const h = w * aspect;
   const src = staticFile(`magnesium3/${file}.png`);
@@ -173,7 +173,7 @@ const Pose: React.FC<{file: string; aspect: number; x: number; w: number; dy?: n
     </>
   );
 };
-const A = {
+export const A = {
   wallet: 1529 / 873,
   panik: 1534 / 965,
   office: 1139 / 1197,
@@ -185,7 +185,7 @@ const A = {
 };
 
 /** big red "STRES!" stamp */
-const Stamp: React.FC<{text: string; rot?: number}> = ({text, rot = -8}) => (
+export const Stamp: React.FC<{text: string; rot?: number}> = ({text, rot = -8}) => (
   <div style={{fontFamily: F_SANS, fontWeight: 900, fontSize: 130, color: '#E8463A', border: '10px solid #E8463A', borderRadius: 24, padding: '0 30px', background: 'rgba(255,255,255,0.92)', transform: `rotate(${rot}deg)`, boxShadow: '0 10px 0 rgba(0,0,0,0.15)'}}>{text}</div>
 );
 
@@ -199,7 +199,7 @@ const Jiggle: React.FC<{children: React.ReactNode; strong?: boolean}> = ({childr
 const LN = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const};
 
 /** flat living room: window, TV cabinet, sofa, lamp, rug */
-const LivingRoom: React.FC = () => (
+export const LivingRoom: React.FC = () => (
   <AbsoluteFill style={{background: '#F3E3C8'}}>
     <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
       <rect x="0" y="0" width="1080" height="200" fill="#EBD6B4" />
@@ -224,13 +224,13 @@ const LivingRoom: React.FC = () => (
 );
 
 /** x-ray of the belly: stomach + intestines, a capsule dissolving into magnesium that gets absorbed */
-const XRayGut: React.FC<{t0: number}> = ({t0}) => {
+export const XRayGut: React.FC<{t0: number; calmAt?: number}> = ({t0, calmAt = 65.4}) => {
   const t = useSec();
   const frame = useCurrentFrame();
   const capY = Math.min(1, Math.max(0, (t - t0 - 0.2) / 0.9));
   const dis = Math.min(1, Math.max(0, (t - t0 - 1.2) / 0.8));
   const abs = Math.max(0, t - t0 - 1.8);
-  const calm = t >= 65.4;
+  const calm = t >= calmAt;
   const B = {stroke: '#E8F6FF', strokeWidth: 7, strokeLinecap: 'round' as const, fill: 'none'};
   const scan = 600 + ((t - t0) * 220) % 480;
   return (
@@ -716,7 +716,7 @@ const C16 = () => (
   </Scene3>
 );
 
-const Toss: React.FC<{children: React.ReactNode}> = ({children}) => {
+export const Toss: React.FC<{children: React.ReactNode}> = ({children}) => {
   const frame = useCurrentFrame();
   return <div style={{position: 'absolute', left: 140, top: 240, transform: `rotate(${Math.sin(frame * 0.09) * 2.5}deg) scale(${1 + Math.sin(frame * 0.12) * 0.01})`, transformOrigin: '50% 50%'}}>{children}</div>;
 };
