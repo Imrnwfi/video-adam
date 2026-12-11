@@ -617,8 +617,8 @@ const U28 = () => (
 const SFX: [string, number, number?][] = [
   ['magnesium4/thud', 0.0, 0.8],
   ['magnesium4/sparkle', 1.2, 0.5],
-  ['ubur/shutter', 3.9, 0.9],
-  ['ubur/shutter', 5.0, 0.9],
+  ['ubur/click', 3.9, 1],
+  ['ubur/click', 5.0, 1],
   ['ubur/magic', 6.0, 0.6],
   ['magnesium4/ding', 7.2, 0.5],
   ['magnesium4/thud', 8.4, 0.7],
