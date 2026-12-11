@@ -42,7 +42,7 @@ import captions from './captions-magnesium4.json';
 export const MAGNESIUM4_S = 169.6;
 const words = captions as W3[];
 
-const GOOD = new Set(['tenang', 'segar', 'bersedia', 'bersemangat', 'tenaga', 'keluarga', 'suka', 'magnesium', 'nutrien', 'otot', 'syaraf', 'normal', 'nhf', 'bisglycinate', '500mg+', 'albion', 'baik', 'mesra', 'relaksasi', 'tidur', 'vegetarian', '60', 'sehari', 'sihat', 'cukup', 'promo', 'kuning', 'selesa', 'mencukupi', 'kualiti']);
+const GOOD = new Set(['tenang', 'segar', 'bersedia', 'bersemangat', 'tenaga', 'keluarga', 'suka', 'magnesium', 'nutrien', 'otot', 'saraf', 'normal', 'nhf', 'bisglycinate', '500mg+', 'albion', 'baik', 'mesra', 'relaksasi', 'tidur', 'vegetarian', '60', 'sehari', 'sihat', 'cukup', 'promo', 'kuning', 'selesa', 'mencukupi', 'kualiti']);
 const BAD = new Set(['berjam-jam', 'siling', 'penat', 'serabut', 'masalah', 'mengantuk', 'campak', 'keletihan', 'terbeban', 'tegang', 'kekejangan', 'terkebil-kebil', 'terlupa', 'stres', 'pinggang', 'jantung', 'ubat', 'tanda-tanda', 'rehat', 'sibuk', 'berhenti']);
 
 /* ---------- helpers ---------- */
@@ -342,7 +342,7 @@ const B10 = () => (
 
 // "masuk bilik, baring atas katil" — push into the bed
 const B11 = () => (
-  <Scene4 {...sc('b11')} cam="in" amt={1.8} ox={0.72} oy={0.62}>
+  <Scene4 {...sc('b11')} cam="none">
     <Room kind="bedroom" />
     <Pop3 at={23.44} x={330} y={260}>
       <Pill text="Masuk bilik" color="navy" />
@@ -418,8 +418,10 @@ const B16 = () => (
     <Pop3 at={43.76} x={80} y={180}>
       <Pill text="Nak campak telefon!" color="red" />
     </Pop3>
-    <Pop3 at={45.1} x={240} y={760}>
-      <Stamp text="TAK LAGI!" />
+    <Pop3 at={45.1} x={300} y={800}>
+      <div style={{transform: 'scale(0.62)', transformOrigin: '0 0'}}>
+        <Stamp text="TAK LAGI!" />
+      </div>
     </Pop3>
   </Scene4>
 );
@@ -441,8 +443,10 @@ const B17 = () => (
 const B18 = () => (
   <Scene4 {...sc('b18')} cam="panL">
     <DriveToWork />
-    <Pop3 at={50.62} x={300} y={300}>
-      <Pill text="Kerja bersemangat!" size={50} />
+    <Pop3 at={50.62} x={0} y={320}>
+      <div style={{width: 1080, display: 'flex', justifyContent: 'center'}}>
+        <Pill text="Kerja bersemangat!" size={40} />
+      </div>
     </Pop3>
   </Scene4>
 );
@@ -509,7 +513,7 @@ const B22 = () => {
 
 // "berapa ramai yang betul-betul dapat nikmati semua ini?"
 const B23 = () => (
-  <Scene4 {...sc('b23')} cam="out">
+  <Scene4 {...sc('b23')} cam="none">
     <Grad a="#3A4570" b="#1D2340" />
     <div style={{position: 'absolute', left: 60, top: 330}}>
       <Crowd t0={64.1} />
@@ -694,7 +698,7 @@ const B34 = () => (
       </Card>
     </Pop3>
     <Pop3 at={100.6} x={170} y={520}>
-      <Card text="Syaraf" color="#8A5CE0">
+      <Card text="Saraf" color="#8A5CE0">
         <BenefitIcon kind="saraf" size={200} />
       </Card>
     </Pop3>
