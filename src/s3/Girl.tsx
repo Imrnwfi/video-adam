@@ -5,9 +5,9 @@ import React from 'react';
 import {staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {INK} from './ui3';
 
-export type Expr = 'neutral' | 'happy' | 'shock' | 'sad' | 'pain' | 'sleepy' | 'think' | 'grin' | 'down';
-export type Outfit = 'casual' | 'dress' | 'towel' | 'pajama' | 'school';
-export type Hold = 'phone' | 'spoon' | 'product' | 'none';
+export type Expr = 'neutral' | 'happy' | 'shock' | 'sad' | 'pain' | 'sleepy' | 'think' | 'grin' | 'down' | 'disgust' | 'angry' | 'smug';
+export type Outfit = 'casual' | 'dress' | 'towel' | 'pajama' | 'school' | 'kemeja' | 'tshirt' | 'chic';
+export type Hold = 'phone' | 'spoon' | 'product' | 'spray' | 'remote' | 'wallet' | 'none';
 type P = [number, number] | [number, number, number]; // optional 3rd = 1 → elbow tucked in
 export type HandKey = {t: number; L?: P; R?: P};
 
@@ -18,6 +18,9 @@ const OUT: Record<Outfit, {hijab: string; top: string; skirt: string; trim?: str
   towel: {hijab: '#FFFFFF', top: '#FFFFFF', skirt: '#FFFFFF', trim: '#8FD3F4'},
   pajama: {hijab: '#B49AE8', top: '#9DB8F2', skirt: '#9DB8F2', trim: '#fff'},
   school: {hijab: '#FFFFFF', top: '#FFFFFF', skirt: '#3C6FD8'},
+  kemeja: {hijab: '#2A1E1A', top: '#8EC5FF', skirt: '#3B4256'},
+  tshirt: {hijab: '#2A1E1A', top: '#F2A65A', skirt: '#5C6B8A'},
+  chic: {hijab: '#F6D2DC', top: '#FFFFFF', skirt: '#E9748E', trim: '#E9748E'},
 };
 
 // preset hand targets (body space, viewBox 400×820)
@@ -113,9 +116,25 @@ const Arm: React.FC<{S: P; T: P; side: 'L' | 'R'; sleeve: string}> = ({S, T, sid
   );
 };
 
-const HeldProp: React.FC<{kind: Hold; at: P; f: number; productUrl: string}> = ({kind, at, f, productUrl}) => {
+const HeldProp: React.FC<{kind: Hold; at: P; f: number; productUrl: string; asp: number}> = ({kind, at, f, productUrl, asp}) => {
   if (kind === 'none') return null;
   const [x, y] = at;
+  if (kind === 'remote')
+    return (
+      <g transform={`translate(${x} ${y}) rotate(-30)`}>
+        <rect x={-14} y={-70} width={28} height={90} rx={10} fill="#2B3350" stroke={INK} strokeWidth={4} />
+        <circle cx={0} cy={-56} r={6} fill="#E8463A" />
+        <circle cx={0} cy={0} r={21} fill={SKIN} stroke={INK} strokeWidth={5} />
+      </g>
+    );
+  if (kind === 'wallet')
+    return (
+      <g transform={`translate(${x} ${y}) rotate(-8)`}>
+        <rect x={-70} y={-60} width={140} height={90} rx={12} fill="#8A5A3A" stroke={INK} strokeWidth={5} />
+        <path d="M-70 -30 L70 -30" stroke={INK} strokeWidth={4} />
+        <circle cx={0} cy={0} r={21} fill={SKIN} stroke={INK} strokeWidth={5} />
+      </g>
+    );
   if (kind === 'phone')
     return (
       <g transform={`translate(${x} ${y}) rotate(-12)`}>
@@ -135,11 +154,11 @@ const HeldProp: React.FC<{kind: Hold; at: P; f: number; productUrl: string}> = (
         <circle cx={0} cy={0} r={21} fill={SKIN} stroke={INK} strokeWidth={5} />
       </g>
     );
-  // product tube (628×2043)
-  const h = 230;
-  const w = h * (628 / 2043);
+  // product image (asp = w/h)
+  const h = kind === 'spray' ? 200 : 230;
+  const w = h * asp;
   return (
-    <g transform={`translate(${x} ${y}) rotate(${8 + Math.sin(f * 0.15) * 4})`}>
+    <g transform={`translate(${x} ${y}) rotate(${kind === 'spray' ? -20 : 8 + Math.sin(f * 0.15) * 4})`}>
       <image href={productUrl} x={-w / 2} y={-h * 0.75} width={w} height={h} />
       <circle cx={0} cy={0} r={21} fill={SKIN} stroke={INK} strokeWidth={5} />
     </g>
@@ -161,13 +180,20 @@ export const Girl: React.FC<{
   talk?: boolean;
   bounce?: number; // happy bounce amount
   w?: number;
-}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400}) => {
+  guy?: boolean; // male variant: short hair, collar shirt, trousers
+  glam?: boolean; // lashes + lipstick
+  sweat?: number; // 0..1 wet armpit patches
+  stink?: boolean; // green smell wiggles
+  product?: string; // staticFile path of held product image
+  productAsp?: number; // w/h of that image
+  sprayAt?: number; // mist puffs from held spray from this second
+}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400, guy, glam, sweat = 0, stink, product = 'acne/produk.png', productAsp = 628 / 2043, sprayAt}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
   const o = OUT[outfit];
   const L = {stroke: INK, strokeWidth: 5, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
-  const productUrl = staticFile('acne/produk.png');
+  const productUrl = staticFile(product);
 
   // age morph
   const bs = 0.62 + 0.38 * age;
@@ -199,6 +225,8 @@ export const Girl: React.FC<{
         <ellipse cx={cx} cy={166} rx={eyeR[0]} ry={eyeR[1]} fill="#fff" {...L} strokeWidth={4} />
         <circle cx={cx + px} cy={168 + py} r={pupil} fill={INK} />
         <circle cx={cx + px + 2.5} cy={165 + py} r={2.4} fill="#fff" />
+        {(expr === 'disgust' || expr === 'smug') && <path d={`M${cx - 17} ${expr === 'disgust' && cx > 200 ? 166 : 160} Q${cx} 150 ${cx + 17} ${expr === 'disgust' && cx > 200 ? 166 : 160} L${cx + 17} 146 L${cx - 17} 146 Z`} fill={SKIN} stroke={INK} strokeWidth={4} />}
+        {glam && [0, 1, 2].map((i) => <line key={i} x1={cx + (cx < 200 ? -10 : 10) - (cx < 200 ? i * 4 : -i * 4)} y1={150 + i * 2} x2={cx + (cx < 200 ? -18 : 18) - (cx < 200 ? i * 4 : -i * 4)} y2={142 + i * 2} stroke={INK} strokeWidth={3.5} strokeLinecap="round" />)}
         {expr === 'sleepy' && <path d={`M${cx - 17} 160 Q${cx} 150 ${cx + 17} 160 L${cx + 17} 148 L${cx - 17} 148 Z`} fill={SKIN} stroke={INK} strokeWidth={4} />}
       </g>
     );
@@ -214,7 +242,11 @@ export const Girl: React.FC<{
     if (expr === 'think') {
       y1 = y2 = side < 0 ? 140 : 132;
     }
-    return <path d={`M${cx - 15} ${y1} Q${cx} ${Math.min(y1, y2) - 5} ${cx + 15} ${y2}`} fill="none" {...L} strokeWidth={5.5} />;
+    if (expr === 'angry' || expr === 'disgust') {
+      y1 = side < 0 ? 132 : 146;
+      y2 = side < 0 ? 146 : 132;
+    }
+    return <path d={`M${cx - 15} ${y1} Q${cx} ${Math.min(y1, y2) - 5} ${cx + 15} ${y2}`} fill="none" {...L} strokeWidth={guy ? 9 : 5.5} />;
   };
   let mouth: React.ReactNode;
   const talkK = talk ? Math.abs(Math.sin(f * 0.55)) : 0;
@@ -222,7 +254,7 @@ export const Girl: React.FC<{
   else if (expr === 'happy' || expr === 'grin')
     mouth = (
       <g>
-        <path d="M178 210 Q200 240 222 210 Z" fill="#B23A48" {...L} strokeWidth={4} />
+        <path d="M178 210 Q200 240 222 210 Z" fill={glam ? '#E0507A' : '#B23A48'} {...L} strokeWidth={4} />
         <path d="M184 212 L216 212 L214 219 L186 219 Z" fill="#fff" />
       </g>
     );
@@ -236,8 +268,17 @@ export const Girl: React.FC<{
       </g>
     );
   else if (expr === 'sleepy') mouth = <ellipse cx={200} cy={220} rx={9} ry={6} fill="#B23A48" {...L} strokeWidth={4} />;
+  else if (expr === 'disgust')
+    mouth = (
+      <g>
+        <path d="M180 222 Q190 212 200 220 Q210 228 222 214" fill="none" {...L} strokeWidth={5} />
+        <path d="M190 196 L196 190 M210 196 L204 190" stroke={INK} strokeWidth={3} />
+      </g>
+    );
+  else if (expr === 'angry') mouth = <path d="M182 224 Q200 206 218 224 Z" fill="#B23A48" {...L} strokeWidth={4} />;
+  else if (expr === 'smug') mouth = <path d="M184 216 Q204 226 220 208" fill="none" {...L} strokeWidth={5} />;
   else if (expr === 'think') mouth = <path d="M188 218 Q198 214 212 220" fill="none" {...L} strokeWidth={5} />;
-  else mouth = <path d="M186 214 Q200 226 214 214" fill="none" {...L} strokeWidth={5} />;
+  else mouth = glam ? <path d="M184 212 Q200 228 216 212 Q200 218 184 212 Z" fill="#E0507A" {...L} strokeWidth={4} /> : <path d="M186 214 Q200 226 214 214" fill="none" {...L} strokeWidth={5} />;
 
   // pimples
   const clearK = clearAt !== undefined ? cl((t - clearAt) / 1.2) : 0;
@@ -270,7 +311,14 @@ export const Girl: React.FC<{
         {/* body */}
         <g transform={bodyTf}>
           <g transform={`translate(0 ${breathe * 0.3})`}>
-            <path d="M80 770 L105 555 L295 555 L320 770 Z" fill={o.skirt} {...L} />
+            {guy ? (
+              <>
+                <path d="M108 555 L196 555 L190 775 L122 775 Z" fill={o.skirt} {...L} />
+                <path d="M204 555 L292 555 L278 775 L210 775 Z" fill={o.skirt} {...L} />
+              </>
+            ) : (
+              <path d="M80 770 L105 555 L295 555 L320 770 Z" fill={o.skirt} {...L} />
+            )}
             {outfit === 'pajama' &&
               Array.from({length: 8}, (_, i) => <circle key={i} cx={120 + (i % 4) * 50} cy={600 + Math.floor(i / 4) * 80} r={7} fill="#fff" opacity={0.8} />)}
             <ellipse cx={162} cy={785} rx={36} ry={16} fill={outfit === 'towel' ? '#8FD3F4' : '#3A2A2A'} {...L} />
@@ -278,18 +326,51 @@ export const Girl: React.FC<{
             <path d={`M118 322 Q120 296 165 294 L235 294 Q280 296 282 322 L296 ${562 + breathe} L104 ${562 + breathe} Z`} fill={o.top} {...L} />
             {o.trim && <path d="M110 470 L290 470" stroke={o.trim} strokeWidth={16} />}
             {outfit === 'school' && <path d="M200 330 L200 540" stroke="#DDE2EA" strokeWidth={4} />}
+            {guy && outfit === 'kemeja' && (
+              <g>
+                <path d="M200 300 L200 560" stroke={INK} strokeWidth={3} opacity={0.5} />
+                {[350, 400, 450, 500].map((y) => <circle key={y} cx={206} cy={y} r={4} fill="#fff" stroke={INK} strokeWidth={2} />)}
+                <rect x={228} y={360} width={40} height={44} rx={4} fill="none" stroke={INK} strokeWidth={3} opacity={0.6} />
+                <path d="M104 548 L296 548" stroke="#2A2A2A" strokeWidth={14} />
+              </g>
+            )}
+            {sweat > 0 && (
+              <g opacity={sweat}>
+                <ellipse cx={134} cy={378} rx={26} ry={44} fill="#3E7CC4" opacity={0.55} />
+                <ellipse cx={266} cy={378} rx={26} ry={44} fill="#3E7CC4" opacity={0.55} />
+                {[0, 1].map((i) => {
+                  const d = ((t * 0.8 + i * 0.5) % 1);
+                  return <path key={i} transform={`translate(${i ? 270 : 130} ${410 + d * 80})`} d="M0 -10 Q8 0 5 5 Q0 10 -5 5 Q-8 0 0 -10 Z" fill="#7FD0FF" stroke={INK} strokeWidth={2.5} opacity={1 - d} />;
+                })}
+              </g>
+            )}
           </g>
         </g>
         {/* head + hijab */}
         <g transform={headTf}>
           <g transform={`rotate(${tilt} 200 300)`}>
-            <path d="M200 52 C304 52 318 150 304 232 C300 270 334 300 346 340 L54 340 C66 300 100 270 96 232 C82 150 96 52 200 52 Z" fill={o.hijab} {...L} />
+            {guy ? (
+              <g>
+                <rect x={176} y={236} width={48} height={66} fill={SKIN} {...L} />
+                {outfit === 'kemeja' && (
+                  <g>
+                    <path d="M160 292 L200 318 L184 340 Z" fill="#fff" {...L} strokeWidth={4} />
+                    <path d="M240 292 L200 318 L216 340 Z" fill="#fff" {...L} strokeWidth={4} />
+                  </g>
+                )}
+                <ellipse cx={131} cy={180} rx={14} ry={20} fill={SKIN} {...L} />
+                <ellipse cx={269} cy={180} rx={14} ry={20} fill={SKIN} {...L} />
+              </g>
+            ) : (
+              <path d="M200 52 C304 52 318 150 304 232 C300 270 334 300 346 340 L54 340 C66 300 100 270 96 232 C82 150 96 52 200 52 Z" fill={o.hijab} {...L} />
+            )}
             {outfit === 'towel' && [100, 130, 160].map((y) => <path key={y} d={`M120 ${y} Q200 ${y - 30} 280 ${y}`} fill="none" stroke="#D6E6EE" strokeWidth={6} />)}
             {outfit === 'towel' && <path d="M140 70 Q200 0 260 70" fill="#FFFFFF" {...L} />}
             <ellipse cx={200} cy={172} rx={70} ry={82} fill={SKIN} {...L} />
+            {guy && <path d="M128 160 C112 70 170 46 214 54 C266 48 300 92 274 160 C266 124 246 112 220 110 C230 98 226 92 214 92 C196 112 160 108 128 160 Z" fill="#2A1E1A" {...L} />}
             <g clipPath="url(#girlface)">
-              <ellipse cx={152} cy={204} rx={17} ry={10} fill="#F28C9A" opacity={0.45} />
-              <ellipse cx={248} cy={204} rx={17} ry={10} fill="#F28C9A" opacity={0.45} />
+              <ellipse cx={152} cy={204} rx={17} ry={10} fill="#F28C9A" opacity={guy ? 0.18 : 0.45} />
+              <ellipse cx={248} cy={204} rx={17} ry={10} fill="#F28C9A" opacity={guy ? 0.18 : 0.45} />
               {oily > 0 && (
                 <g opacity={oily * (0.75 + 0.25 * Math.sin(f * 0.25))}>
                   <ellipse cx={200} cy={116} rx={34} ry={12} fill="#FFFBE0" />
@@ -313,7 +394,7 @@ export const Girl: React.FC<{
                 return <path key={i} transform={`translate(${168 + i * 66} ${120 + d * 90})`} d="M0 -12 Q9 0 6 6 Q0 12 -6 6 Q-9 0 0 -12 Z" fill="#FFD86A" stroke={INK} strokeWidth={3} opacity={(1 - d) * oily} />;
               })}
             {expr === 'shock' && <path d="M300 120 Q312 140 300 150 Q288 140 300 120 Z" fill="#7FD0FF" stroke={INK} strokeWidth={3} />}
-            <circle cx={200} cy={266} r={7} fill="#FFD45C" stroke={INK} strokeWidth={3} />
+            {!guy && <circle cx={200} cy={266} r={7} fill="#FFD45C" stroke={INK} strokeWidth={3} />}
           </g>
         </g>
         {/* arms (over everything) */}
@@ -325,9 +406,25 @@ export const Girl: React.FC<{
               <rect x={-12} y={20} width={24} height={12} rx={4} fill="#FFD45C" stroke={INK} strokeWidth={3} />
             </g>
           )}
+          {stink &&
+            [0, 1, 2, 3].map((i) => {
+              const d = ((t * 0.6 + i / 4) % 1);
+              const x0 = i % 2 ? 300 : 100;
+              return <path key={`st${i}`} d={`M${x0} ${380 - d * 220} q14 -18 0 -36 q-14 -18 0 -36 q14 -18 0 -36`} fill="none" stroke="#7BC043" strokeWidth={9} strokeLinecap="round" opacity={(1 - d) * 0.9} transform={`translate(${(i % 2 ? 1 : -1) * d * 40} 0)`} />;
+            })}
           <Arm S={[140, 330]} T={lT} side="L" sleeve={o.top} />
           <Arm S={[260, 330]} T={rT} side="R" sleeve={o.top} />
-          <HeldProp kind={holdR} at={ik([260, 330], rT, 'R')[1]} f={f} productUrl={productUrl} />
+          {sweat > 0 && rT[1] < 330 && <ellipse cx={262} cy={352} rx={22} ry={30} fill="#3E7CC4" opacity={0.6 * sweat} />}
+          {sweat > 0 && lT[1] < 330 && <ellipse cx={138} cy={352} rx={22} ry={30} fill="#3E7CC4" opacity={0.6 * sweat} />}
+          <HeldProp kind={holdR} at={ik([260, 330], rT, 'R')[1]} f={f} productUrl={productUrl} asp={productAsp} />
+          {sprayAt !== undefined && t >= sprayAt && holdR === 'spray' &&
+            (() => {
+              const H = ik([260, 330], rT, 'R')[1];
+              return Array.from({length: 7}, (_, i) => {
+                const d = ((t - sprayAt) * 2.2 + i / 7) % 1;
+                return <circle key={i} cx={H[0] - 30 - d * 90} cy={H[1] - 150 + d * 40 + Math.sin(i * 2) * 14} r={10 + d * 26} fill="#fff" opacity={(1 - d) * 0.75} />;
+              });
+            })()}
         </g>
       </g>
     </svg>
