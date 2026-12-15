@@ -441,3 +441,152 @@ export const ProductTilt: React.FC<{h?: number; from?: number}> = ({h = 1000, fr
     </div>
   );
 };
+
+/* ---------- shopping mall backdrop ---------- */
+export const Mall: React.FC = () => {
+  const [, f] = useT();
+  const shops = [
+    ['#FF8FB1', 'FASHION'],
+    ['#7FD0FF', 'BEAUTY'],
+    ['#FFD45C', 'SALE'],
+    ['#8BE08A', 'CAFE'],
+  ];
+  const off = (f * 3) % 520;
+  return (
+    <AbsoluteFill style={{background: 'linear-gradient(#F4F1EA, #E9E3D6)'}}>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+        {/* ceiling lights */}
+        {Array.from({length: 6}, (_, i) => (
+          <g key={i}>
+            <rect x={i * 200 - off / 3} y={40} width={120} height={16} rx={8} fill="#FFF6C8" stroke={INK} strokeWidth={3} />
+          </g>
+        ))}
+        {/* shopfronts */}
+        {Array.from({length: 4}, (_, i) => {
+          const x = i * 520 - off;
+          const [c, n] = shops[i % 4];
+          return (
+            <g key={i}>
+              <rect x={x + 20} y={200} width={480} height={1000} fill="#FFFFFF" {...L} />
+              <rect x={x + 20} y={200} width={480} height={120} fill={c} {...L} />
+              <text x={x + 260} y={282} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize="56" fill="#fff" stroke={INK} strokeWidth={3}>
+                {n}
+              </text>
+              <rect x={x + 60} y={380} width={400} height={700} fill="#CDEBF7" {...L} />
+              <path d={`M${x + 90} 420 L${x + 200} 420 L${x + 150} 700 Z`} fill="rgba(255,255,255,0.6)" />
+              {[0, 1, 2].map((k) => (
+                <g key={k}>
+                  <rect x={x + 100 + k * 120} y={820} width={80} height={180} rx={14} fill={c} {...L} strokeWidth={4} />
+                  <circle cx={x + 140 + k * 120} cy={790} r={30} fill={SKIN_C} {...L} strokeWidth={4} />
+                </g>
+              ))}
+            </g>
+          );
+        })}
+        {/* floor */}
+        <rect x="0" y="1180" width="1080" height="740" fill="#D8CFBE" />
+        {Array.from({length: 8}, (_, i) => (
+          <line key={i} x1={(i * 180 - off) % 1440} y1={1180} x2={(i * 180 - off) % 1440 - 300} y2={1920} stroke="rgba(0,0,0,0.08)" strokeWidth={4} />
+        ))}
+        <line x1="0" y1="1180" x2="1080" y2="1180" stroke={INK} strokeWidth={5} />
+        {/* plant */}
+        <rect x="900" y="1060" width="120" height="130" fill="#C27C4A" {...L} />
+        <path d="M960 1060 Q900 900 930 820 Q970 920 960 1060 Q1000 900 1050 860 Q1020 980 960 1060" fill="#5DBB63" {...L} />
+      </svg>
+    </AbsoluteFill>
+  );
+};
+const SKIN_C = '#E9B38E';
+
+/* ---------- particles flying onto a point (dust / sweat / oil / sunscreen) ---------- */
+export const Hits: React.FC<{x: number; y: number; items: {at: number; kind: 'dust' | 'sweat' | 'oil' | 'cream'}[]; r?: number}> = ({x, y, items, r = 120}) => {
+  const [t] = useT();
+  return (
+    <>
+      {items.map(({at, kind}, j) =>
+        t < at
+          ? null
+          : Array.from({length: 9}, (_, i) => {
+              const d = cl((t - at - i * 0.03) / 0.45);
+              const a = (i / 9) * Math.PI * 2 + j;
+              const sx = x + Math.cos(a) * 700;
+              const sy = y + Math.sin(a) * 700;
+              const tx = x + Math.cos(a * 3 + j) * r * 0.6 * ((i % 3) / 3 + 0.3);
+              const ty = y + Math.sin(a * 2 + j) * r * 0.7 * ((i % 3) / 3 + 0.3);
+              const c = {dust: '#8A7A6A', sweat: '#7FD0FF', oil: '#FFD86A', cream: '#FFFFFF'}[kind];
+              const s = kind === 'cream' ? 34 : kind === 'dust' ? 18 : 24;
+              return <div key={`${j}-${i}`} style={{position: 'absolute', left: sx + (tx - sx) * d - s / 2, top: sy + (ty - sy) * d - s / 2, width: s, height: kind === 'cream' ? s * 0.6 : s, borderRadius: kind === 'sweat' || kind === 'oil' ? '50% 50% 50% 50% / 60% 60% 40% 40%' : '50%', background: c, border: `3px solid ${INK}`, opacity: 0.95}} />;
+            }),
+      )}
+    </>
+  );
+};
+
+/* ---------- round magnifier with a pore cross-section inside ---------- */
+export const Magnifier: React.FC<{size?: number; children: React.ReactNode}> = ({size = 460, children}) => (
+  <div style={{position: 'relative', width: size, height: size}}>
+    <div style={{position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden', background: '#fff', border: `12px solid ${INK}`, boxShadow: '0 14px 0 rgba(0,0,0,0.2)'}}>
+      <div style={{position: 'absolute', left: (size - 1000 * (size / 900)) / 2, top: -size * 0.12, transform: `scale(${size / 900})`, transformOrigin: '0 0'}}>{children}</div>
+    </div>
+    <div style={{position: 'absolute', left: size * 0.8, top: size * 0.82, width: size * 0.16, height: size * 0.42, background: INK, borderRadius: 20, transform: 'rotate(-40deg)', transformOrigin: '50% 0'}} />
+  </div>
+);
+
+/* ---------- face-wash bottle with a big red X ---------- */
+export const NoWash: React.FC<{size?: number}> = ({size = 260}) => (
+  <svg width={size} height={size} viewBox="0 0 200 200">
+    <rect x="70" y="20" width="60" height="26" rx="6" fill="#7FD0FF" {...L} />
+    <rect x="50" y="44" width="100" height="140" rx="26" fill="#fff" {...L} />
+    <text x="100" y="120" textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize="26" fill={NAVY}>
+      FACE
+    </text>
+    <text x="100" y="148" textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize="26" fill={NAVY}>
+      WASH
+    </text>
+    <path d="M20 20 L180 180 M180 20 L20 180" stroke={RED} strokeWidth={22} strokeLinecap="round" />
+  </svg>
+);
+
+/* ---------- hot water bottle ---------- */
+export const HotBottle: React.FC<{size?: number}> = ({size = 220}) => {
+  const [, f] = useT();
+  return (
+    <svg width={size} height={size} viewBox="0 0 200 200">
+      <rect x="80" y="10" width="40" height="30" rx="6" fill="#B8C2CC" {...L} />
+      <rect x="30" y="36" width="140" height="150" rx="40" fill="#FF8FB1" {...L} />
+      {[0, 1, 2].map((i) => (
+        <path key={i} d={`M${70 + i * 30} 0 Q${60 + i * 30 + Math.sin(f * 0.2 + i) * 8} -20 ${70 + i * 30} -40`} fill="none" stroke="#fff" strokeWidth={6} opacity={0.8} transform="translate(0 60)" />
+      ))}
+      <path d="M100 90 Q100 70 120 74 Q140 80 100 130 Q60 80 80 74 Q100 70 100 90 Z" fill="#fff" />
+    </svg>
+  );
+};
+
+/* ---------- digital clock 3:00 AM ---------- */
+export const NightClock: React.FC<{text?: string}> = ({text = '3:00'}) => {
+  const [, f] = useT();
+  return (
+    <div style={{background: '#1E2235', border: `8px solid ${INK}`, borderRadius: 26, padding: '10px 30px', fontFamily: F_SANS, fontWeight: 900, fontSize: 110, color: '#FF5446', textShadow: '0 0 24px rgba(255,84,70,0.8)', fontVariantNumeric: 'tabular-nums', display: 'flex', alignItems: 'baseline', gap: 14}}>
+      <span style={{opacity: f % 30 < 15 ? 1 : 0.7}}>{text}</span>
+      <span style={{fontSize: 44}}>AM</span>
+    </div>
+  );
+};
+
+/* ---------- dining table front with bowl ---------- */
+export const DiningTable: React.FC = () => {
+  const [, f] = useT();
+  return (
+    <svg width="1080" height="700" viewBox="0 0 1080 700">
+      {[0, 1, 2].map((i) => (
+        <path key={i} d={`M${640 + i * 40} 150 Q${620 + i * 40 + Math.sin(f * 0.15 + i) * 14} 90 ${640 + i * 40} 30`} fill="none" stroke="#fff" strokeWidth={8} opacity={0.7} strokeLinecap="round" />
+      ))}
+      <path d="M560 170 L820 170 Q800 290 690 290 Q580 290 560 170 Z" fill="#7FD0FF" {...L} />
+      <ellipse cx="690" cy="170" rx="130" ry="26" fill="#FFF1C6" {...L} />
+      <circle cx="660" cy="166" r="14" fill="#E8463A" />
+      <circle cx="720" cy="172" r="12" fill="#5DBB63" />
+      <rect x="0" y="280" width="1080" height="60" fill="#C27C4A" {...L} />
+      <rect x="0" y="340" width="1080" height="360" fill="#A8693E" />
+    </svg>
+  );
+};

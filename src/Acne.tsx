@@ -3,13 +3,13 @@
 // b-roll cutaways (src/s3/broll.tsx) and synced SFX.
 import React from 'react';
 import {AbsoluteFill, Audio, Img, Sequence, staticFile, useCurrentFrame} from 'remotion';
-import {A, Stamp} from './Magnesium3';
-import {OfficeFull} from './Magnesium2';
+import {LivingRoom, Stamp} from './Magnesium3';
+import {Girl, HAND, HandKey} from './s3/Girl';
 import {BeliBag, DownArrow, QMark} from './s3/art-mg';
 import {Caption3, F_SANS, GREEN, Handle3, INK, NAVY, Pill, Pop3, RED, Room, W3, useSec} from './s3/ui3';
 import {Enter, Scene4, SpeedBurst, Vignette} from './s3/cam';
-import {Battery, DriveToWork, Floaters, SearchBar, WallClock} from './s3/broll';
-import {Barrier, FaceZoom, FiveCards, GermHand, HormoneCue, OilMeter, PhoneScroll, Pore, ProductTilt, ReasonTitle, RoutineWeek, SixActions} from './s3/art-acne';
+import {Floaters, Shower} from './s3/broll';
+import {Barrier, DiningTable, FiveCards, GermHand, HormoneCue, HotBottle, Magnifier, Mall, NightClock, OilMeter, Pore, ProductTilt, ReasonTitle, RoutineWeek, SixActions, Hits, NoWash} from './s3/art-acne';
 import captions from './captions-acne.json';
 
 export const ACNE_S = 143.8;
@@ -174,75 +174,73 @@ const ReachHand: React.FC<{at: number; x: number; y: number; from?: 'L' | 'R' | 
   );
 };
 
+/* ---------- girl framing helpers ---------- */
+// full body: w 560 (≈1150 tall). bust: w 1000 (face centre ≈ x+500, y+430). close: w 1800 (face ≈ x+900, y+774)
+const G: React.FC<{x: number; y: number; children: React.ReactNode}> = ({x, y, children}) => <div style={{position: 'absolute', left: x, top: y}}>{children}</div>;
+const swap = (t: number, a: number, b: number, period = 0.55) => (Math.floor((t - a) / period) % 2 === 0 ? a : b);
+
 /* ---------- scene list ---------- */
 type S = {from: number; to: number; enter?: Enter};
 const SC: Record<string, S> = {
-  a1: {from: 0, to: 3.66, enter: 'iris'},
-  a2: {from: 3.66, to: 6.42, enter: 'zoom'},
-  a3: {from: 6.42, to: 11.14, enter: 'whip'},
-  a4: {from: 11.14, to: 14.74, enter: 'spin'},
-  a5: {from: 14.74, to: 23.16, enter: 'zoom'},
-  a6: {from: 23.16, to: 25.86, enter: 'flash'},
-  a7: {from: 25.86, to: 28.26, enter: 'spin'},
-  a8: {from: 28.26, to: 31.12, enter: 'whipL'},
-  a9: {from: 31.12, to: 33.8, enter: 'whip'},
-  a10: {from: 33.8, to: 37.54, enter: 'zoom'},
-  a11: {from: 37.54, to: 42.98, enter: 'flash'},
-  a12: {from: 42.98, to: 45.96, enter: 'spin'},
-  a13: {from: 45.96, to: 52.18, enter: 'zoom'},
-  a14: {from: 52.18, to: 57.26, enter: 'whip'},
-  a15: {from: 57.26, to: 60.56, enter: 'spin'},
-  a16: {from: 60.56, to: 64.66, enter: 'zoom'},
-  a17: {from: 64.66, to: 67.3, enter: 'whip'},
-  a18: {from: 67.3, to: 71.88, enter: 'zoom'},
-  a19: {from: 71.88, to: 75.3, enter: 'spin'},
-  a20: {from: 75.3, to: 81.2, enter: 'zoom'},
-  a21: {from: 81.2, to: 86.04, enter: 'flash'},
-  a22: {from: 86.04, to: 94.68, enter: 'slide'},
-  a23: {from: 94.68, to: 99.04, enter: 'whip'},
-  a24: {from: 99.04, to: 103.5, enter: 'flash'},
-  a25: {from: 103.5, to: 109.8, enter: 'zoom'},
-  a26: {from: 109.8, to: 116.88, enter: 'whipL'},
-  a27: {from: 116.88, to: 122.14, enter: 'spin'},
-  a28: {from: 122.14, to: 124.62, enter: 'zoom'},
-  a29: {from: 124.62, to: 125.8, enter: 'flash'},
-  a30: {from: 125.8, to: 130.76, enter: 'whip'},
-  a31: {from: 130.76, to: 137.34, enter: 'zoom'},
-  a32: {from: 137.34, to: ACNE_S + 1, enter: 'flash'},
+  a1: {from: 0, to: 6.42, enter: 'iris'},
+  a2: {from: 6.42, to: 11.14, enter: 'whip'},
+  a3: {from: 11.14, to: 14.74, enter: 'spin'},
+  a4: {from: 14.74, to: 23.16, enter: 'zoom'},
+  a5: {from: 23.16, to: 25.86, enter: 'flash'},
+  a6: {from: 25.86, to: 27.56, enter: 'spin'},
+  a7: {from: 27.56, to: 31.12, enter: 'whipL'},
+  a8: {from: 31.12, to: 37.54, enter: 'whip'},
+  a9: {from: 37.54, to: 42.98, enter: 'zoom'},
+  a10: {from: 42.98, to: 45.96, enter: 'spin'},
+  a11: {from: 45.96, to: 48.16, enter: 'zoom'},
+  a12: {from: 48.16, to: 52.18, enter: 'whip'},
+  a13: {from: 52.18, to: 57.26, enter: 'zoom'},
+  a14: {from: 57.26, to: 59.3, enter: 'spin'},
+  a15: {from: 59.3, to: 64.66, enter: 'zoom'},
+  a16: {from: 64.66, to: 71.88, enter: 'whip'},
+  a17: {from: 71.88, to: 73.6, enter: 'spin'},
+  a18: {from: 73.6, to: 81.2, enter: 'iris'},
+  a19: {from: 81.2, to: 86.04, enter: 'flash'},
+  a20: {from: 86.04, to: 94.68, enter: 'slide'},
+  a21: {from: 94.68, to: 103.5, enter: 'whip'},
+  a22: {from: 103.5, to: 109.8, enter: 'zoom'},
+  a23: {from: 109.8, to: 116.88, enter: 'whipL'},
+  a24: {from: 116.88, to: 122.14, enter: 'spin'},
+  a25: {from: 122.14, to: 124.62, enter: 'zoom'},
+  a26: {from: 124.62, to: 125.8, enter: 'flash'},
+  a27: {from: 125.8, to: 130.76, enter: 'whip'},
+  a28: {from: 130.76, to: 137.34, enter: 'zoom'},
+  a29: {from: 137.34, to: ACNE_S + 1, enter: 'flash'},
 };
 const sc = (k: string) => ({from: SC[k].from, to: SC[k].to, enter: SC[k].enter});
 
 /* ---------- scenes ---------- */
 
-// "Korang tahu tak, sebenarnya ada lima sebab kenapa jerawat"
-const S1 = () => (
-  <Scene4 {...sc('a1')} cam="in" amt={1.6} oy={0.35} punch={[2.14]}>
-    <Room kind="bath" />
-    <Fig file="panik" asp={A.panik} x={200} y={160} w={680} anim="tremble" />
-    <Pop3 at={2.14} x={660} y={190}>
-      <BigNum text="5" size={170} rot={8} />
-    </Pop3>
-    <Pop3 at={2.76} x={70} y={230}>
-      <Pill text="Sebab jerawat" color="red" size={46} />
-    </Pop3>
-    <Vignette k={0.35} />
-  </Scene4>
-);
-
-// "...jerawat ni senang sangat naik dekat muka kita" — push into face, pimples pop
-const S2 = () => (
-  <Scene4 {...sc('a2')} cam="in" amt={1.2} punch={[4.96]}>
-    <SkinBg />
-    <FaceZoom k={2.5} cy={720} pimples={{at: 3.7, n: 12, gap: 0.12}} />
-    <Pop3 at={4.96} x={230} y={180}>
-      <Pill text="Senang naik!" color="red" size={60} />
-    </Pop3>
-  </Scene4>
-);
+// hook: "ada lima sebab kenapa jerawat ni senang sangat naik"
+const S1 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a1')} cam="in" amt={1.4} oy={0.3} punch={[2.14, 3.66]}>
+      <Room kind="bedroomDay" />
+      <G x={40} y={60}>
+        <Girl w={1000} expr={t < 3.66 ? 'neutral' : 'shock'} pimples={{at: 3.7, n: 10, gap: 0.12}} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 3.66, L: HAND.cheekL, R: HAND.cheekR}]} />
+      </G>
+      <Pop3 at={2.14} x={760} y={170}>
+        <BigNum text="5" size={170} rot={8} />
+      </Pop3>
+      <Pop3 at={2.76} x={60} y={190}>
+        <Pill text="Sebab jerawat" color="red" size={46} />
+      </Pop3>
+      <Pop3 at={4.96} x={300} y={1180}>
+        <Pill text="Senang naik!" color="red" size={54} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 // "nombor lima tu mesti korang selalu buat"
-const S3 = () => (
-  <Scene4 {...sc('a3')} cam="in" amt={0.8} punch={[8.5]}>
+const S2 = () => (
+  <Scene4 {...sc('a2')} cam="in" amt={0.8} punch={[8.5]}>
     <Grad a="#4A5A8A" b="#1F2033" />
     <div style={{position: 'absolute', left: 160, top: 180}}>
       <FiveCards t0={6.6} hl={8.5} />
@@ -253,255 +251,331 @@ const S3 = () => (
   </Scene4>
 );
 
-// SEBAB #1
-const S4 = () => (
-  <Scene4 {...sc('a4')} cam="in" amt={0.8} punch={[12.94]}>
+const S3 = () => (
+  <Scene4 {...sc('a3')} cam="in" amt={0.8} punch={[12.94]}>
     <ReasonTitle n={1} text="Minyak berlebihan" color={ORANGE} at={11.2} />
   </Scene4>
 );
 
-// sebum + dead skin cells → clogged pore
-const S5 = () => (
-  <Scene4 {...sc('a5')} cam="in" amt={1} punch={[16.96, 19.42, 22.18]}>
-    <SkinBg a="#FFF1E4" b="#F2B99A" />
-    <div style={{position: 'absolute', left: 40, top: 180}}>
-      <Pore sebumAt={16.4} cellsAt={19.42} clogAt={22.18} />
-    </div>
-    <Pop3 at={16.96} x={640} y={1020}>
-      <Pill text="Sebum" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={19.42} x={60} y={180}>
-      <Pill text="Sel kulit mati" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={22.18} x={600} y={180}>
-      <Pill text="Tersumbat!" color="red" size={50} />
-    </Pop3>
-  </Scene4>
-);
+// oily-face girl + magnifier: sebum + dead skin → clogged pore
+const S4 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a4')} cam="in" amt={0.8} punch={[16.96, 19.42, 22.18]}>
+      <SkinBg a="#FFF1E4" b="#F2B99A" />
+      <G x={-230} y={160}>
+        <Girl w={1000} expr={t < 22.18 ? 'sad' : 'shock'} oily={Math.min(1, (t - 14.8) / 1.2)} hands={[{t: 0, L: HAND.downL, R: HAND.cheekR}]} />
+      </G>
+      <Pop3 at={15.38} x={560} y={170}>
+        <Magnifier size={480}>
+          <Pore sebumAt={16.4} cellsAt={19.42} clogAt={22.18} />
+        </Magnifier>
+      </Pop3>
+      <Pop3 at={16.96} x={600} y={720}>
+        <Pill text="Sebum" color="navy" size={46} />
+      </Pop3>
+      <Pop3 at={19.42} x={600} y={840}>
+        <Pill text="Sel kulit mati" color="navy" size={40} />
+      </Pop3>
+      <Pop3 at={22.18} x={600} y={960}>
+        <Pill text="Tersumbat!" color="red" size={48} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
-// "dari situ lah jerawat boleh mula muncul"
-const S6 = () => (
-  <Scene4 {...sc('a6')} cam="in" amt={1.2} punch={[24.56]}>
+// "dari situlah jerawat boleh mula muncul" — oily close-up, pimples pop
+const S5 = () => (
+  <Scene4 {...sc('a5')} cam="in" amt={1.2} punch={[24.56]}>
     <SkinBg />
-    <FaceZoom k={2.5} cy={720} oilAt={23.2} pimples={{at: 24.56, n: 7, gap: 0.1}} />
-    <Pop3 at={24.56} x={190} y={180}>
+    <G x={-360} y={-60}>
+      <Girl w={1800} expr="shock" oily={1} pimples={{at: 24.56, n: 8, gap: 0.1}} />
+    </G>
+    <Pop3 at={24.56} x={190} y={1150}>
       <Pill text="Jerawat muncul!" color="red" size={58} />
     </Pop3>
   </Scene4>
 );
 
-// SEBAB #2
-const S7 = () => (
-  <Scene4 {...sc('a7')} cam="in" amt={0.8} punch={[27.56]}>
+const S6 = () => (
+  <Scene4 {...sc('a6')} cam="in" amt={0.8}>
     <ReasonTitle n={2} text="Malas cuci muka" color={BLUE} at={25.9} />
   </Scene4>
 );
 
-// "tak bersihkan muka dengan betul" — straight to bed
-const S8 = () => (
-  <Scene4 {...sc('a8')} cam="out" amt={1}>
-    <WoodFloor night />
-    <Fig file="tidur" asp={A.tidur} x={140} y={240} w={800} anim="toss" />
-    <Floaters kind="z" x={380} y={460} n={5} />
-    <Pop3 at={28.86} x={140} y={150}>
-      <Pill text="Terus tidur..." color="navy" size={54} />
-    </Pop3>
-    <Pop3 at={29.94} x={640} y={1080}>
-      <BigNum text="✗" size={110} rot={10} />
-    </Pop3>
-    <Vignette />
-  </Scene4>
-);
+// shower but skipping the face
+const S7 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a7')} cam="in" amt={1} punch={[28.86]}>
+      <Shower />
+      <G x={260} y={220}>
+        <Girl w={560} outfit="towel" expr={t < 28.86 ? 'happy' : 'grin'} hands={[{t: 27.5, L: HAND.downL, R: HAND.downR}, {t: 27.9, L: [150, 380], R: [250, 380]}, {t: 28.6, L: HAND.hipL, R: HAND.waveR}]} />
+      </G>
+      <Pop3 at={28.58} x={740} y={300}>
+        <NoWash size={260} />
+      </Pop3>
+      <Pop3 at={28.86} x={70} y={190}>
+        <Pill text="Tak cuci muka" color="red" size={50} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
-// "seharian korang keluar rumah"
+// day out at the mall: dust, sweat, oil, sunscreen hit the face
+const S8 = () => {
+  const t = useSec();
+  const walk = Math.min(1, (t - 31.12) / 2.6);
+  return (
+    <Scene4 {...sc('a8')} cam="none">
+      <Mall />
+      <G x={-300 + walk * 340} y={150 - Math.abs(Math.sin(t * 7)) * (walk < 1 ? 14 : 0)}>
+        <Girl w={760} outfit="dress" bag expr={t < 34.14 ? 'happy' : 'sad'} oily={t > 35.62 ? 0.8 : 0} hands={[{t: 0, L: HAND.bagL, R: HAND.downR}, {t: 36.58, L: HAND.bagL, R: HAND.cheekR}]} />
+      </G>
+      <AbsoluteFill>
+        <Hits x={-300 + walk * 340 + 380} y={280} r={130} items={[{at: 34.14, kind: 'dust'}, {at: 34.94, kind: 'sweat'}, {at: 35.62, kind: 'oil'}, {at: 36.58, kind: 'cream'}]} />
+      </AbsoluteFill>
+      <Pop3 at={32.54} x={60} y={150}>
+        <Pill text="Seharian di luar" size={46} />
+      </Pop3>
+      {[
+        ['Habuk', 34.14, 720, 560],
+        ['Peluh', 34.94, 720, 680],
+        ['Minyak', 35.62, 720, 800],
+        ['Sunscreen', 36.58, 720, 920],
+      ].map(([lb, at, x, y]) => (
+        <Pop3 key={lb as string} at={at as number} x={x as number} y={y as number}>
+          <Pill text={lb as string} color="navy" size={44} />
+        </Pop3>
+      ))}
+    </Scene4>
+  );
+};
+
+// not cleansed → residue clogs the pore
 const S9 = () => (
-  <Scene4 {...sc('a9')} cam="panR" amt={1}>
-    <DriveToWork />
-    <Pop3 at={31.76} x={640} y={170}>
-      <WallClock speed={10} size={320} t0={31.76} />
+  <Scene4 {...sc('a9')} cam="in" amt={0.8} punch={[39.86, 42.18]}>
+    <Room kind="bedroom" />
+    <G x={-230} y={160}>
+      <Girl w={1000} outfit="dress" expr="sleepy" oily={0.7} pimples={{at: 42.18, n: 5, gap: 0.1}} />
+    </G>
+    <Pop3 at={38.0} x={560} y={170}>
+      <Magnifier size={480}>
+        <Pore residueAt={39.6} clogAt={42.18} />
+      </Magnifier>
     </Pop3>
-    <Pop3 at={32.54} x={80} y={200}>
-      <Pill text="Seharian di luar" size={50} />
+    <Pop3 at={37.98} x={60} y={170}>
+      <Pill text="Tak dibersihkan" color="navy" size={40} />
     </Pop3>
-  </Scene4>
-);
-
-// habuk, peluh, minyak, sunscreen
-const S10 = () => (
-  <Scene4 {...sc('a10')} cam="in" amt={1} punch={[34.14, 34.94, 35.62, 36.58]}>
-    <SkinBg a="#E8F4FF" b="#9CC4E8" />
-    <FaceZoom k={2.3} cy={780} dustAt={34.14} sweatAt={34.94} oilAt={35.62} creamAt={36.58} />
-    <Pop3 at={34.14} x={60} y={150}>
-      <Pill text="Habuk" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={34.94} x={600} y={150}>
-      <Pill text="Peluh" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={35.62} x={60} y={270}>
-      <Pill text="Minyak" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={36.58} x={540} y={270}>
-      <Pill text="Sunscreen" color="navy" size={46} />
-    </Pop3>
-  </Scene4>
-);
-
-// residue clogs the pore
-const S11 = () => (
-  <Scene4 {...sc('a11')} cam="in" amt={1} punch={[39.86, 42.18]}>
-    <SkinBg a="#FFF1E4" b="#F2B99A" />
-    <div style={{position: 'absolute', left: 40, top: 180}}>
-      <Pore residueAt={39.6} clogAt={42.18} />
-    </div>
-    <Pop3 at={37.98} x={60} y={180}>
-      <Pill text="Tak dibersihkan" color="navy" size={44} />
-    </Pop3>
-    <Pop3 at={39.86} x={640} y={1030}>
+    <Pop3 at={39.86} x={620} y={760}>
       <Pill text="Sisa-sisa" color="navy" size={46} />
     </Pop3>
-    <Pop3 at={42.18} x={620} y={180}>
-      <Pill text="Tersumbat!" color="red" size={48} />
+    <Pop3 at={42.18} x={620} y={880}>
+      <Pill text="Tersumbat!" color="red" size={46} />
     </Pop3>
   </Scene4>
 );
 
-// SEBAB #3
-const S12 = () => (
-  <Scene4 {...sc('a12')} cam="in" amt={0.8} punch={[44.8]}>
+const S10 = () => (
+  <Scene4 {...sc('a10')} cam="in" amt={0.8} punch={[44.8]}>
     <ReasonTitle n={3} text="Perubahan hormon" color={PURPLE} at={43.0} />
   </Scene4>
 );
 
-// haid / akil baligh / hormon
-const S13 = () => (
-  <Scene4 {...sc('a13')} cam="panR" amt={0.8} punch={[47.52, 48.4, 50.62]}>
-    <Grad a="#F4ECFF" b="#B49AE8" />
-    {[
-      ['haid', 47.52, 50, 260, 'Haid'],
-      ['baligh', 48.4, 560, 260, 'Akil baligh'],
-      ['hormon', 50.62, 300, 700, 'Hormon berubah'],
-    ].map(([k, at, x, y, lb]) => (
-      <Pop3 key={k as string} at={at as number} x={x as number} y={y as number}>
-        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14}}>
-          <HormoneCue kind={k as 'haid'} size={400} />
-          <Pill text={lb as string} color="navy" size={42} />
-        </div>
-      </Pop3>
-    ))}
-  </Scene4>
-);
-
-// oil rises → pimples
-const S14 = () => (
-  <Scene4 {...sc('a14')} cam="in" amt={1} punch={[53.68, 55.32]}>
-    <SkinBg />
-    <FaceZoom k={1.9} cx={640} cy={720} oilAt={53.0} pimples={{at: 55.32, n: 10, gap: 0.1}} />
-    <div style={{position: 'absolute', left: 30, top: 230}}>
-      <OilMeter t0={52.6} t1={54.6} size={300} />
-    </div>
-    <Pop3 at={53.68} x={60} y={150}>
-      <Pill text="Minyak meningkat" color="red" size={44} />
+// period cramps
+const S11 = () => (
+  <Scene4 {...sc('a11')} cam="in" amt={1} punch={[47.52]}>
+    <Room kind="bedroomDay" />
+    <G x={40} y={160}>
+      <Girl w={1000} outfit="pajama" expr="pain" hands={[{t: 0, L: HAND.bellyL, R: HAND.bellyR}]} />
+    </G>
+    <Pop3 at={46.3} x={330} y={980}>
+      <HotBottle size={240} />
+    </Pop3>
+    <Pop3 at={47.52} x={760} y={170}>
+      <HormoneCue kind="haid" size={260} />
+    </Pop3>
+    <Pop3 at={47.52} x={60} y={190}>
+      <Pill text="Nak datang haid" color="red" size={44} />
     </Pop3>
   </Scene4>
 );
 
-// SEBAB #4
-const S15 = () => (
-  <Scene4 {...sc('a15')} cam="in" amt={0.8} punch={[59.46]}>
+// child → adult (akil baligh), hormone wave
+const S12 = () => {
+  const t = useSec();
+  const age = Math.min(1, Math.max(0, (t - 48.5) / 1.8));
+  return (
+    <Scene4 {...sc('a12')} cam="in" amt={0.8} punch={[48.4, 50.62]}>
+      <Grad a="#F4ECFF" b="#B49AE8" />
+      <Floaters kind="sparkle" x={540} y={700} n={6} />
+      <G x={260} y={190}>
+        <Girl w={560} outfit={age < 0.55 ? 'school' : 'casual'} age={age} expr={age < 1 ? 'happy' : 'shock'} pimples={{at: 51.0, n: 6, gap: 0.1}} />
+      </G>
+      <Pop3 at={48.4} x={60} y={170}>
+        <Pill text="Akil baligh" color="navy" size={50} />
+      </Pop3>
+      <Pop3 at={50.62} x={760} y={300}>
+        <HormoneCue kind="hormon" size={260} />
+      </Pop3>
+    </Scene4>
+  );
+};
+
+// oil production rises → pimples
+const S13 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a13')} cam="in" amt={1} punch={[53.68, 55.32]}>
+      <SkinBg />
+      <G x={140} y={120}>
+        <Girl w={1000} expr={t < 55.32 ? 'sad' : 'shock'} oily={Math.min(1, Math.max(0, (t - 52.8) / 1.5))} pimples={{at: 55.32, n: 10, gap: 0.1}} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 55.32, L: HAND.cheekL, R: HAND.cheekR}]} />
+      </G>
+      <div style={{position: 'absolute', left: 30, top: 300}}>
+        <OilMeter t0={52.6} t1={54.6} size={260} />
+      </div>
+      <Pop3 at={53.68} x={50} y={170}>
+        <Pill text="Minyak meningkat" color="red" size={42} />
+      </Pop3>
+    </Scene4>
+  );
+};
+
+const S14 = () => (
+  <Scene4 {...sc('a14')} cam="in" amt={0.8} punch={[58.72]}>
     <ReasonTitle n={4} text="Suka pegang muka" color={PINK} at={57.3} />
   </Scene4>
 );
 
-// thinking at the office → hand on chin
-const S16 = () => (
-  <Scene4 {...sc('a16')} cam="in" amt={1} punch={[63.94]}>
-    <OfficeFull />
-    <Fig file="office" asp={A.office} x={100} y={300} w={880} />
-    <Pop3 at={61.44} x={760} y={190}>
-      <QMark size={180} />
-    </Pop3>
-    <Pop3 at={62.9} x={80} y={180}>
-      <Pill text="Automatik..." color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={63.94} x={460} y={1100}>
-      <Pill text="Pegang dagu" color="red" size={50} />
-    </Pop3>
-  </Scene4>
-);
+// eating, thinking → hand to chin
+const S15 = () => {
+  const t = useSec();
+  const eating = t < 61.2;
+  const rk: HandKey[] = eating
+    ? [{t: 0, R: swap(t, 0, 1) === 0 ? HAND.tableR : HAND.mouthR}]
+    : [
+        {t: 61.2, R: HAND.tableR},
+        {t: 63.4, R: HAND.tableR},
+        {t: 63.64, R: HAND.chinR},
+      ];
+  return (
+    <Scene4 {...sc('a15')} cam="in" amt={1} punch={[63.94]}>
+      <Room kind="kitchen" />
+      <G x={40} y={130}>
+        <Girl w={1000} expr={eating ? 'happy' : 'think'} holdR={t < 63.5 ? 'spoon' : 'none'} hands={[{t: 0, L: [150, 440]}, ...rk]} />
+      </G>
+      <div style={{position: 'absolute', left: 0, top: 1100}}>
+        <DiningTable />
+      </div>
+      <Pop3 at={61.44} x={790} y={170}>
+        <QMark size={180} />
+      </Pop3>
+      <Pop3 at={62.9} x={60} y={170}>
+        <Pill text="Automatik..." color="navy" size={46} />
+      </Pop3>
+      <Pop3 at={63.94} x={560} y={1000}>
+        <Pill text="Pegang dagu" color="red" size={48} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
-// scrolling phone, hand touches cheek
+// living room: scrolling phone, touching cheek, hands that touched everything
+const S16 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a16')} cam="in" amt={0.8} punch={[66.26, 69.54]}>
+      <LivingRoom />
+      <G x={300} y={150}>
+        <Girl w={760} outfit="casual" expr={t < 67.3 ? 'down' : 'neutral'} holdR="phone" look={0} hands={[{t: 0, L: HAND.downL, R: HAND.phoneR}, {t: 65.92, L: HAND.cheekL, R: HAND.phoneR}]} />
+      </G>
+      <Pop3 at={64.9} x={60} y={170}>
+        <Pill text="Scroll telefon" color="navy" size={46} />
+      </Pop3>
+      <Pop3 at={66.26} x={60} y={290}>
+        <Pill text="Sentuh pipi" color="red" size={50} />
+      </Pop3>
+      <Pop3 at={67.6} x={-40} y={600}>
+        <div style={{transform: 'scale(0.62)', transformOrigin: '0 0', background: 'rgba(255,255,255,0.92)', borderRadius: '50%', border: `10px solid ${INK}`}}>
+          <GermHand t0={67.9} />
+        </div>
+      </Pop3>
+      <Pop3 at={69.54} x={230} y={1180}>
+        <Pill text="Macam-macam benda!" color="red" size={46} />
+      </Pop3>
+    </Scene4>
+  );
+};
+
 const S17 = () => (
-  <Scene4 {...sc('a17')} cam="in" amt={1} punch={[66.26]}>
-    <Grad a="#FFE8EE" b="#F29AB0" />
-    <div style={{position: 'absolute', left: 310, top: 200, transform: `rotate(-6deg)`}}>
-      <PhoneScroll w={460} />
-    </div>
-    <ReachHand at={65.92} x={700} y={620} from="R" />
-    <Pop3 at={64.9} x={80} y={170}>
-      <Pill text="Scroll telefon" color="navy" size={46} />
-    </Pop3>
-    <Pop3 at={66.26} x={90} y={1100}>
-      <Pill text="Sentuh pipi" color="red" size={52} />
-    </Pop3>
+  <Scene4 {...sc('a17')} cam="in" amt={0.8} punch={[72.74]}>
+    <ReasonTitle n={5} text="Stres & kurang tidur" color={INDIGO} at={71.9} />
   </Scene4>
 );
 
-// the hand has touched everything
-const S18 = () => (
-  <Scene4 {...sc('a18')} cam="out" amt={1} punch={[69.54]}>
-    <Grad a="#F2FFE8" b="#9ED68C" />
-    <div style={{position: 'absolute', left: 40, top: 200}}>
-      <GermHand t0={68.3} />
-    </div>
-    <Pop3 at={69.54} x={170} y={1150}>
-      <Pill text="Macam-macam benda!" color="red" size={48} />
-    </Pop3>
-  </Scene4>
-);
-
-// SEBAB #5
-const S19 = () => (
-  <Scene4 {...sc('a19')} cam="in" amt={0.8} punch={[73.64]}>
-    <ReasonTitle n={5} text="Stress & kurang tidur" color={INDIGO} at={71.9} />
-  </Scene4>
-);
-
-// stressed body, clock racing, battery draining
-const S20 = () => (
-  <Scene4 {...sc('a20')} cam="in" amt={1.2} punch={[76.76, 78.04]}>
-    <OfficeFull />
-    <AbsoluteFill style={{background: 'rgba(30,20,60,0.25)'}} />
-    <Fig file="panik2" dir="magnesium4" asp={1524 / 976} x={190} y={260} w={700} anim="tremble" />
-    <Pop3 at={75.5} x={700} y={170}>
-      <WallClock speed={8} size={300} t0={75.5} />
-    </Pop3>
-    <Pop3 at={76.3} x={60} y={200}>
-      <Battery t0={76.3} t1={80.5} from={0.8} to={0.08} w={220} />
-    </Pop3>
-    <Pop3 at={76.76} x={110} y={1090}>
-      <Pill text="Tekanan" color="red" size={50} />
-    </Pop3>
-    <Pop3 at={78.04} x={500} y={1090}>
-      <Pill text="Hormon" color="navy" size={50} />
-    </Pop3>
-    <Vignette k={0.5} />
-  </Scene4>
-);
+// 3 AM in bed on the phone
+const S18 = () => {
+  const f = useCurrentFrame();
+  return (
+    <Scene4 {...sc('a18')} cam="in" amt={1.2} punch={[73.64, 74.84, 76.76]}>
+      <Room kind="bedroom" />
+      <AbsoluteFill style={{background: 'rgba(10,12,40,0.55)'}} />
+      <G x={40} y={200}>
+        <Girl w={1000} outfit="pajama" expr="sleepy" holdR="phone" hands={[{t: 0, L: [160, 420], R: HAND.phoneR}]} />
+      </G>
+      <AbsoluteFill style={{background: `radial-gradient(circle at 560px 640px, rgba(120,200,255,${0.32 + Math.sin(f * 0.3) * 0.04}) 0%, rgba(120,200,255,0) 40%)`}} />
+      <svg width="1080" height="700" viewBox="0 0 1080 700" style={{position: 'absolute', left: 0, top: 1000}}>
+        <path d="M0 80 Q540 20 1080 80 L1080 700 L0 700 Z" fill="#7C9CE0" stroke={INK} strokeWidth={6} />
+        {Array.from({length: 6}, (_, i) => (
+          <path key={i} d={`M${i * 200} 140 Q${i * 200 + 100} 110 ${i * 200 + 200} 140`} fill="none" stroke="#6A88CC" strokeWidth={8} />
+        ))}
+      </svg>
+      <Pop3 at={73.7} x={560} y={150}>
+        <NightClock />
+      </Pop3>
+      <Pop3 at={73.64} x={60} y={170}>
+        <Pill text="Stres" color="red" size={46} />
+      </Pop3>
+      <Pop3 at={74.38} x={60} y={290}>
+        <Pill text="Kurang tidur" color="navy" size={46} />
+      </Pop3>
+      <Pop3 at={76.76} x={60} y={1150}>
+        <Pill text="Tekanan" color="red" size={48} />
+      </Pop3>
+      <Pop3 at={77.66} x={500} y={1150}>
+        <Pill text="Hormon berubah" color="navy" size={42} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 // inflamed pimples
-const S21 = () => (
-  <Scene4 {...sc('a21')} cam="in" amt={1.4} punch={[83.96]}>
+const S19 = () => (
+  <Scene4 {...sc('a19')} cam="in" amt={1.4} punch={[83.96]}>
     <SkinBg a="#FFD8D0" b="#D9776E" />
-    <FaceZoom k={2.5} cy={720} pimples={{at: 81.6, n: 9, gap: 0.12}} swellAt={83.6} />
+    <G x={-360} y={-60}>
+      <Girl w={1800} outfit="pajama" expr="pain" pimples={{at: 81.5, n: 10, gap: 0.12}} swell={0} />
+    </G>
+    <Swell from={83.6} />
     <Pop3 at={83.96} x={170} y={1110}>
-      <div style={{transform: 'scale(0.75)', transformOrigin: '0 0'}}><Stamp text="MERADANG!" rot={-6} /></div>
+      <div style={{transform: 'scale(0.75)', transformOrigin: '0 0'}}>
+        <Stamp text="MERADANG!" rot={-6} />
+      </div>
     </Pop3>
   </Scene4>
 );
+// overlay used by S19: a reddening pulse once pimples inflame
+const Swell: React.FC<{from: number}> = ({from}) => {
+  const t = useSec();
+  const f = useCurrentFrame();
+  if (t < from) return null;
+  const k = Math.min(1, (t - from) / 0.6);
+  return <AbsoluteFill style={{background: `radial-gradient(circle at 50% 42%, rgba(255,60,60,0) 30%, rgba(255,40,40,${0.25 * k + Math.sin(f * 0.4) * 0.05}) 100%)`}} />;
+};
 
 // recap
-const S22 = () => (
-  <Scene4 {...sc('a22')} cam="in" amt={0.6} punch={[88.56, 91.24]}>
+const S20 = () => (
+  <Scene4 {...sc('a20')} cam="in" amt={0.6} punch={[88.56, 91.24]}>
     <Grad a="#FFF6E0" b="#F2C98A" />
     <div style={{position: 'absolute', left: 130, top: 170}}>
       <Recap t0={86.3} />
@@ -512,79 +586,77 @@ const S22 = () => (
   </Scene4>
 );
 
-// "kalau korang tengah cari produk jaga kulit"
-const S23 = () => (
-  <Scene4 {...sc('a23')} cam="in" amt={1} punch={[98.26]}>
-    <Grad a="#EAF6FF" b="#8EC2EE" />
-    <div style={{position: 'absolute', left: 90, top: 420}}>
-      <SearchBar t0={96.1} text="produk jerawat" />
-    </div>
-    <Pop3 at={98.26} x={360} y={720}>
-      <QMark size={260} />
+// pulls the product out of her handbag
+const S21 = () => {
+  const t = useSec();
+  const out = t >= 99.04;
+  return (
+    <Scene4 {...sc('a21')} cam="in" amt={0.8} punch={[99.66, 101.98]}>
+      <Mall />
+      {out && <Rays color="rgba(255,255,255,0.4)" />}
+      <G x={40} y={160}>
+        <Girl w={1000} outfit="dress" bag expr={out ? 'happy' : 'think'} holdR={t >= 99.3 ? 'product' : 'none'} hands={[{t: 0, L: [150, 470], R: HAND.downR}, {t: 98.7, L: [150, 470], R: [170, 470]}, {t: 99.3, L: [150, 470], R: HAND.upR}]} />
+      </G>
+      {out && <Floaters kind="sparkle" x={760} y={500} n={7} />}
+      <SpeedBurst at={99.3} />
+      <Pop3 at={96.56} x={60} y={170}>
+        <Pill text="Cari produk jerawat?" color="navy" size={42} />
+      </Pop3>
+      <Pop3 at={99.66} x={200} y={1100}>
+        <Pill text="Y.O.U Acne Plus" size={54} />
+      </Pop3>
+      <Pop3 at={101.04} x={600} y={1000}>
+        <Pill text="Spot Care Pro" color="navy" size={38} />
+      </Pop3>
+    </Scene4>
+  );
+};
+
+// close-up face + ingredients popping at the side
+const S22 = () => (
+  <Scene4 {...sc('a22')} cam="in" amt={0.6} punch={[104.12, 106.04, 107.5]}>
+    <SkinBg a="#FFFFFF" b="#BFE6C8" />
+    <G x={-560} y={-40}>
+      <Girl w={1500} outfit="dress" expr="happy" holdR="product" pimples={{at: 0, n: 6}} hands={[{t: 0, L: HAND.downL, R: HAND.cheekR}]} />
+    </G>
+    <Pop3 at={104.12} x={500} y={200}>
+      <ICard icon={<Ico kind="pct" />} title="Niacinamide" sub="4%" color={BLUE} w={540} />
+    </Pop3>
+    <Pop3 at={106.04} x={500} y={480}>
+      <ICard icon={<Ico kind="leaf" />} title="Centella" sub="extract" color={GREEN} w={540} />
+    </Pop3>
+    <Pop3 at={107.5} x={500} y={760}>
+      <ICard icon={<Ico kind="flask" />} title="AcneXtract" sub="Advanced Formula" color={ORANGE} w={540} />
     </Pop3>
   </Scene4>
 );
 
-// product reveal
-const S24 = () => (
-  <Scene4 {...sc('a24')} cam="in" amt={0.8} punch={[99.66]}>
-    <Grad a="#FFFFFF" b="#BFE6C8" />
-    <Rays color="rgba(255,255,255,0.6)" />
-    <div style={{position: 'absolute', left: 540 - 165, top: 170}}>
-      <ProductTilt h={1080} from={99.1} />
-    </div>
-    <Floaters kind="sparkle" x={540} y={600} n={8} />
-    <SpeedBurst at={99.1} />
-    <Pop3 at={99.66} x={60} y={260}>
-      <Pill text="Y.O.U Acne Plus" size={44} />
-    </Pop3>
-    <Pop3 at={101.04} x={600} y={1000}>
-      <Pill text="Spot Care Pro" color="navy" size={40} />
-    </Pop3>
-  </Scene4>
-);
-
-// ingredients
-const S25 = () => (
-  <Scene4 {...sc('a25')} cam="in" amt={0.8} punch={[104.12, 106.04, 107.5]}>
-    <Grad a="#FFFFFF" b="#BFE6C8" />
-    <div style={{position: 'absolute', left: 30, top: 230}}>
-      <ProductTilt h={900} />
-    </div>
-    <Pop3 at={104.12} x={350} y={250}>
-      <ICard icon={<Ico kind="pct" />} title="Niacinamide" sub="4%" color={BLUE} w={680} />
-    </Pop3>
-    <Pop3 at={106.04} x={350} y={540}>
-      <ICard icon={<Ico kind="leaf" />} title="Centella" sub="extract" color={GREEN} w={680} />
-    </Pop3>
-    <Pop3 at={107.5} x={350} y={830}>
-      <ICard icon={<Ico kind="flask" />} title="AcneXtract" sub="Advanced Formula" color={ORANGE} w={680} />
-    </Pop3>
-  </Scene4>
-);
-
-// benefits
-const S26 = () => (
-  <Scene4 {...sc('a26')} cam="in" amt={0.8} punch={[111.88, 113.68, 115.56]}>
-    <SkinBg a="#F2FFF4" b="#9ED6AC" />
-    <div style={{position: 'absolute', left: 770, top: 380}}>
-      <ProductTilt h={800} />
-    </div>
-    <Pop3 at={111.88} x={50} y={250}>
-      <ICard icon={<Ico kind="shield" />} title="Lawan jerawat" color={RED} w={700} />
-    </Pop3>
-    <Pop3 at={113.68} x={50} y={560}>
-      <ICard icon={<Ico kind="drop" />} title="Kurang minyak" color={ORANGE} w={700} />
-    </Pop3>
-    <Pop3 at={115.56} x={50} y={870}>
-      <ICard icon={<Ico kind="leaf" />} title="Tenangkan kulit" color={GREEN} w={700} />
-    </Pop3>
-  </Scene4>
-);
+// benefits: fights acne (pimples clear), less oil, calmer skin
+const S23 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a23')} cam="in" amt={0.6} punch={[111.88, 113.68, 115.56]}>
+      <SkinBg a="#F2FFF4" b="#9ED6AC" />
+      <G x={-560} y={-40}>
+        <Girl w={1500} outfit="dress" expr={t < 115.56 ? 'neutral' : 'happy'} oily={t < 113.68 ? 0.8 : Math.max(0, 0.8 - (t - 113.68))} pimples={{at: 0, n: 6}} clearAt={111.9} bounce={t > 115.56 ? 0.4 : 0} />
+      </G>
+      {t > 115.56 && <Floaters kind="sparkle" x={250} y={500} n={6} />}
+      <Pop3 at={111.88} x={500} y={200}>
+        <ICard icon={<Ico kind="shield" />} title="Lawan jerawat" color={RED} w={540} />
+      </Pop3>
+      <Pop3 at={113.68} x={500} y={480}>
+        <ICard icon={<Ico kind="drop" />} title="Kurang minyak" color={ORANGE} w={540} />
+      </Pop3>
+      <Pop3 at={115.56} x={500} y={760}>
+        <ICard icon={<Ico kind="leaf" />} title="Tenangkan kulit" color={GREEN} w={540} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 // 6 anti-acne actions
-const S27 = () => (
-  <Scene4 {...sc('a27')} cam="out" amt={0.8} punch={[118.96]}>
+const S24 = () => (
+  <Scene4 {...sc('a24')} cam="out" amt={0.8} punch={[118.96]}>
     <Grad a="#E6FFF0" b="#2E8A55" />
     <Rays color="rgba(255,255,255,0.18)" />
     <div style={{position: 'absolute', left: 40, top: 180}}>
@@ -593,22 +665,20 @@ const S27 = () => (
   </Scene4>
 );
 
-// pore unclogging
-const S28 = () => (
-  <Scene4 {...sc('a28')} cam="in" amt={1} punch={[122.14]}>
+const S25 = () => (
+  <Scene4 {...sc('a25')} cam="in" amt={1} punch={[122.14]}>
     <SkinBg a="#F2FFF4" b="#A8DDB6" />
-    <div style={{position: 'absolute', left: 40, top: 180}}>
+    <div style={{position: 'absolute', left: 40, top: 330}}>
       <Pore sebumAt={100} cellsAt={100} clogAt={100} clearAt={122.3} />
     </div>
-    <Pop3 at={122.14} x={230} y={180}>
+    <Pop3 at={122.14} x={230} y={1100}>
       <Pill text="Bersihkan pori" size={52} />
     </Pop3>
   </Scene4>
 );
 
-// skin barrier
-const S29 = () => (
-  <Scene4 {...sc('a29')} cam="in" amt={1}>
+const S26 = () => (
+  <Scene4 {...sc('a26')} cam="in" amt={1}>
     <SkinBg a="#F2FFF4" b="#A8DDB6" />
     <div style={{position: 'absolute', left: 90, top: 300}}>
       <Barrier t0={124.62} />
@@ -619,160 +689,127 @@ const S29 = () => (
   </Scene4>
 );
 
-// "jangan tunggu sampai muka penuh dengan jerawat"
-const S30 = () => (
-  <Scene4 {...sc('a30')} cam="in" amt={1.4} punch={[126.54, 127.94]}>
+// face full of acne, shocked
+const S27 = () => (
+  <Scene4 {...sc('a27')} cam="in" amt={1.4} punch={[126.54, 127.94]}>
     <SkinBg a="#FFD8D0" b="#D9776E" />
-    <FaceZoom k={2.4} cy={740} pimples={{at: 127.5, n: 12, gap: 0.08}} />
+    <G x={-360} y={-60}>
+      <Girl w={1800} expr="shock" pimples={{at: 127.4, n: 12, gap: 0.08}} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 127.94, L: HAND.cheekL, R: HAND.cheekR}]} />
+    </G>
     <Pop3 at={126.54} x={180} y={1040}>
-      <div style={{transform: 'scale(0.62)', transformOrigin: '0 0'}}><Stamp text="JANGAN TUNGGU!" rot={-5} /></div>
+      <div style={{transform: 'scale(0.62)', transformOrigin: '0 0'}}>
+        <Stamp text="JANGAN TUNGGU!" rot={-5} />
+      </div>
     </Pop3>
   </Scene4>
 );
 
-// routine & suitable product
-const S31 = () => (
-  <Scene4 {...sc('a31')} cam="in" amt={0.8} punch={[131.88, 134.94]}>
-    <Room kind="bath" />
-    <AbsoluteFill style={{background: 'rgba(255,255,255,0.25)'}} />
-    <div style={{position: 'absolute', left: 110, top: 170}}>
-      <RoutineWeek t0={131.6} />
-    </div>
-    <div style={{position: 'absolute', left: 400, top: 460}}>
-      <ProductTilt h={780} from={132.9} />
-    </div>
-    <Pop3 at={131.88} x={60} y={520}>
-      <Pill text="Konsisten" size={44} />
-    </Pop3>
-    <Pop3 at={134.94} x={640} y={1080}>
-      <Pill text="Sesuai kulit" size={44} />
-    </Pop3>
-  </Scene4>
-);
+// consistent routine, applying the serum
+const S28 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a28')} cam="in" amt={0.8} punch={[131.88, 134.94]}>
+      <Room kind="bath" />
+      <G x={40} y={300}>
+        <Girl w={1000} outfit="casual" expr="happy" holdR="product" clearAt={0} pimples={{at: 0, n: 0}} hands={[{t: 0, L: HAND.downL, R: HAND.upR}, {t: 133.18, L: HAND.downL, R: HAND.cheekR}, {t: 134.6, L: HAND.downL, R: HAND.upR}]} bounce={t > 134.94 ? 0.3 : 0} />
+      </G>
+      <div style={{position: 'absolute', left: 110, top: 150}}>
+        <RoutineWeek t0={131.6} />
+      </div>
+      <Pop3 at={131.88} x={60} y={420}>
+        <Pill text="Konsisten" size={44} />
+      </Pop3>
+      <Pop3 at={134.94} x={640} y={1100}>
+        <Pill text="Sesuai kulit" size={44} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 // CTA
-const S32 = () => (
-  <Scene4 {...sc('a32')} cam="in" amt={0.5} punch={[141.34]}>
+const S29 = () => (
+  <Scene4 {...sc('a29')} cam="in" amt={0.5} punch={[141.34]}>
     <Room kind="store" />
     <Rays color="rgba(255,210,80,0.25)" />
-    <div style={{position: 'absolute', left: 120, top: 260}}>
-      <ProductTilt h={1000} from={137.4} />
+    <G x={-70} y={230}>
+      <Girl w={560} outfit="dress" expr="happy" talk hands={[{t: 0, L: HAND.downL, R: HAND.waveR}, {t: 141.2, L: HAND.downL, R: [330, 420]}]} />
+    </G>
+    <div style={{position: 'absolute', left: 600, top: 240}}>
+      <ProductTilt h={720} from={137.4} />
     </div>
-    <Pop3 at={138.28} x={100} y={150}>
+    <Pop3 at={138.28} x={260} y={150}>
       <Pill text="Y.O.U Acne Plus" size={50} />
     </Pop3>
-    <Pop3 at={141.34} x={560} y={540}>
-      <BeliBag size={380} />
+    <Pop3 at={141.34} x={640} y={700}>
+      <BeliBag size={340} />
     </Pop3>
-    <Pop3 at={142.48} x={680} y={960}>
+    <Pop3 at={142.48} x={740} y={1080}>
       <DownArrow />
     </Pop3>
   </Scene4>
 );
 
-/* ---------- SFX ---------- */
+/* ---------- SFX (user's uploaded sfx for accents; tick/type kept) ---------- */
 const SFX: [string, number, number?][] = [
-  ['ding', 2.14, 0.5],
-  ['pop', 3.7, 0.6],
-  ['pop', 4.1, 0.6],
-  ['pop', 4.5, 0.6],
-  ['ding', 8.5, 0.5],
-  ['thud', 11.2, 0.7],
-  ['pop', 16.96, 0.5],
-  ['pop', 19.42, 0.5],
-  ['thud', 22.18, 0.7],
-  ['pop', 24.56, 0.7],
-  ['thud', 25.9, 0.7],
-  ['tick', 31.76, 0.6],
-  ['pop', 34.14, 0.6],
-  ['pop', 34.94, 0.6],
-  ['pop', 35.62, 0.6],
-  ['pop', 36.58, 0.6],
-  ['thud', 42.18, 0.7],
-  ['thud', 43.0, 0.7],
-  ['ding', 47.52, 0.4],
-  ['ding', 48.4, 0.4],
-  ['ding', 50.62, 0.4],
-  ['pop', 55.32, 0.7],
-  ['thud', 57.3, 0.7],
-  ['sparkle', 61.44, 0.4],
-  ['pop', 63.94, 0.6],
-  ['pop', 66.26, 0.6],
-  ['pop', 69.54, 0.6],
-  ['thud', 71.9, 0.7],
-  ['tick', 75.5, 0.6],
-  ['alarm', 77.0, 0.35],
-  ['scratch', 83.96, 0.8],
-  ['ding', 91.24, 0.4],
-  ['type', 96.3, 0.6],
-  ['sparkle', 99.1, 0.7],
-  ['ding', 104.12, 0.45],
-  ['ding', 106.04, 0.45],
-  ['ding', 107.5, 0.45],
-  ['ding', 111.88, 0.45],
-  ['ding', 113.68, 0.45],
-  ['ding', 115.56, 0.45],
-  ['sparkle', 118.96, 0.6],
-  ['sparkle', 122.3, 0.5],
-  ['ding', 124.7, 0.5],
-  ['thud', 126.54, 0.8],
-  ['pop', 127.6, 0.6],
-  ['pop', 128.2, 0.6],
-  ['ding', 131.88, 0.4],
-  ['ding', 134.94, 0.4],
-  ['sparkle', 138.28, 0.5],
-  ['pop', 141.34, 0.9],
+  ['acne/sfx', 2.14, 0.7],
+  ['acne/sfx', 3.7, 0.7],
+  ['acne/sfx', 8.5, 0.7],
+  ['acne/sfx', 16.96, 0.6],
+  ['acne/sfx', 19.42, 0.6],
+  ['acne/sfx', 22.18, 0.8],
+  ['acne/sfx', 24.56, 0.8],
+  ['acne/sfx', 28.86, 0.7],
+  ['acne/sfx', 34.14, 0.6],
+  ['acne/sfx', 34.94, 0.6],
+  ['acne/sfx', 35.62, 0.6],
+  ['acne/sfx', 36.58, 0.6],
+  ['acne/sfx', 42.18, 0.7],
+  ['acne/sfx', 47.52, 0.6],
+  ['acne/sfx', 48.4, 0.6],
+  ['acne/sfx', 50.62, 0.6],
+  ['acne/sfx', 55.32, 0.7],
+  ['acne/sfx', 63.94, 0.7],
+  ['acne/sfx', 66.26, 0.7],
+  ['acne/sfx', 69.54, 0.7],
+  ['acne/sfx', 73.7, 0.6],
+  ['acne/sfx', 83.96, 0.8],
+  ['acne/sfx', 91.24, 0.6],
+  ['acne/sfx', 99.3, 0.8],
+  ['acne/sfx', 104.12, 0.6],
+  ['acne/sfx', 106.04, 0.6],
+  ['acne/sfx', 107.5, 0.6],
+  ['acne/sfx', 111.88, 0.6],
+  ['acne/sfx', 113.68, 0.6],
+  ['acne/sfx', 115.56, 0.6],
+  ['acne/sfx', 118.96, 0.7],
+  ['acne/sfx', 124.7, 0.6],
+  ['acne/sfx', 126.54, 0.8],
+  ['acne/sfx', 131.88, 0.6],
+  ['acne/sfx', 134.94, 0.6],
+  ['acne/sfx', 141.34, 0.9],
 ];
 
 export const AcneVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
-  const whooshes = Object.values(SC)
+  const trans = Object.values(SC)
     .filter((s) => s.from > 0 && s.enter && s.enter !== 'cut' && s.enter !== 'iris')
     .map((s) => s.from);
+  const scenes = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29];
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      <S1 />
-      <S2 />
-      <S3 />
-      <S4 />
-      <S5 />
-      <S6 />
-      <S7 />
-      <S8 />
-      <S9 />
-      <S10 />
-      <S11 />
-      <S12 />
-      <S13 />
-      <S14 />
-      <S15 />
-      <S16 />
-      <S17 />
-      <S18 />
-      <S19 />
-      <S20 />
-      <S21 />
-      <S22 />
-      <S23 />
-      <S24 />
-      <S25 />
-      <S26 />
-      <S27 />
-      <S28 />
-      <S29 />
-      <S30 />
-      <S31 />
-      <S32 />
+      {scenes.map((C, i) => (
+        <C key={i} />
+      ))}
       <Caption3 words={words} good={GOOD} bad={BAD} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <Audio src={staticFile('acne/voice.mp3')} />
-      {whooshes.map((s, i) => (
-        <Sequence key={`w${i}`} from={Math.max(0, Math.round(s * 30) - 3)} durationInFrames={15}>
-          <Audio src={staticFile('magnesium4/whoosh.mp3')} volume={0.35} />
+      {trans.map((s, i) => (
+        <Sequence key={`w${i}`} from={Math.max(0, Math.round(s * 30) - 1)} durationInFrames={15}>
+          <Audio src={staticFile('acne/sfx.mp3')} volume={0.45} />
         </Sequence>
       ))}
       {SFX.map(([f, s, v], i) => (
-        <Sequence key={`s${i}`} from={Math.round(s * 30)} durationInFrames={70}>
-          <Audio src={staticFile(`magnesium4/${f}.mp3`)} volume={v ?? 0.6} />
+        <Sequence key={`s${i}`} from={Math.round(s * 30)} durationInFrames={20}>
+          <Audio src={staticFile(`${f}.mp3`)} volume={v ?? 0.6} />
         </Sequence>
       ))}
     </AbsoluteFill>
