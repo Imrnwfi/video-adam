@@ -749,50 +749,22 @@ const S29 = () => (
   </Scene4>
 );
 
-/* ---------- SFX (user's uploaded sfx for accents; tick/type kept) ---------- */
+/* ---------- SFX: only the user's uploaded sounds, used sparingly (no per-scene whooshes) ---------- */
+// sfx = pop/click, sfx1 = short whoosh, sfx2 = impact hit, sfx4 = big swoosh
 const SFX: [string, number, number?][] = [
-  ['acne/sfx', 2.14, 0.7],
-  ['acne/sfx', 3.7, 0.7],
-  ['acne/sfx', 8.5, 0.7],
-  ['acne/sfx', 16.96, 0.6],
-  ['acne/sfx', 19.42, 0.6],
-  ['acne/sfx', 22.18, 0.8],
-  ['acne/sfx', 24.56, 0.8],
-  ['acne/sfx', 28.86, 0.7],
-  ['acne/sfx', 34.14, 0.6],
-  ['acne/sfx', 34.94, 0.6],
-  ['acne/sfx', 35.62, 0.6],
-  ['acne/sfx', 36.58, 0.6],
-  ['acne/sfx', 42.18, 0.7],
-  ['acne/sfx', 47.52, 0.6],
-  ['acne/sfx', 48.4, 0.6],
-  ['acne/sfx', 50.62, 0.6],
-  ['acne/sfx', 55.32, 0.7],
-  ['acne/sfx', 63.94, 0.7],
-  ['acne/sfx', 66.26, 0.7],
-  ['acne/sfx', 69.54, 0.7],
-  ['acne/sfx', 73.7, 0.6],
-  ['acne/sfx', 83.96, 0.8],
-  ['acne/sfx', 91.24, 0.6],
-  ['acne/sfx', 99.3, 0.8],
-  ['acne/sfx', 104.12, 0.6],
-  ['acne/sfx', 106.04, 0.6],
-  ['acne/sfx', 107.5, 0.6],
-  ['acne/sfx', 111.88, 0.6],
-  ['acne/sfx', 113.68, 0.6],
-  ['acne/sfx', 115.56, 0.6],
-  ['acne/sfx', 118.96, 0.7],
-  ['acne/sfx', 124.7, 0.6],
-  ['acne/sfx', 126.54, 0.8],
-  ['acne/sfx', 131.88, 0.6],
-  ['acne/sfx', 134.94, 0.6],
-  ['acne/sfx', 141.34, 0.9],
+  ['acne/sfx', 3.7, 0.7], // pimples pop
+  ['acne/sfx1', 11.1, 0.6], // sebab 1
+  ['acne/sfx1', 25.82, 0.6], // sebab 2
+  ['acne/sfx1', 42.94, 0.6], // sebab 3
+  ['acne/sfx1', 57.22, 0.6], // sebab 4
+  ['acne/sfx1', 71.84, 0.6], // sebab 5
+  ['acne/sfx2', 83.96, 0.6], // MERADANG
+  ['acne/sfx4', 99.2, 0.6], // product out of the bag
+  ['acne/sfx2', 126.54, 0.6], // JANGAN TUNGGU
+  ['acne/sfx', 141.34, 0.8], // beg kuning
 ];
 
 export const AcneVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
-  const trans = Object.values(SC)
-    .filter((s) => s.from > 0 && s.enter && s.enter !== 'cut' && s.enter !== 'iris')
-    .map((s) => s.from);
   const scenes = [S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18, S19, S20, S21, S22, S23, S24, S25, S26, S27, S28, S29];
   return (
     <AbsoluteFill style={{background: '#000'}}>
@@ -802,13 +774,8 @@ export const AcneVideo: React.FC<{watermark?: string; watermarkOpacity?: number}
       <Caption3 words={words} good={GOOD} bad={BAD} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <Audio src={staticFile('acne/voice.mp3')} />
-      {trans.map((s, i) => (
-        <Sequence key={`w${i}`} from={Math.max(0, Math.round(s * 30) - 1)} durationInFrames={15}>
-          <Audio src={staticFile('acne/sfx.mp3')} volume={0.45} />
-        </Sequence>
-      ))}
       {SFX.map(([f, s, v], i) => (
-        <Sequence key={`s${i}`} from={Math.round(s * 30)} durationInFrames={20}>
+        <Sequence key={`s${i}`} from={Math.round(s * 30)} durationInFrames={110}>
           <Audio src={staticFile(`${f}.mp3`)} volume={v ?? 0.6} />
         </Sequence>
       ))}
