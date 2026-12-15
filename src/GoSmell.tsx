@@ -31,6 +31,9 @@ import {
   Speech,
   Tawas,
   TV,
+  CityDay,
+  Stage,
+  Vault,
 } from './s3/art-gosmell';
 import captions from './captions-gosmell.json';
 
@@ -101,7 +104,7 @@ const sc = (k: string) => ({from: SC[k].from, to: SC[k].to, enter: SC[k].enter})
 // "Nama aku Aiman. Aku ni dah serba lengkap"
 const S1 = () => (
   <Scene4 {...sc('g1')} cam="in" amt={1} punch={[0.54, 2.54]}>
-    <Grad a="#DFF3FF" b={SKY} />
+    <CityDay />
     <Floaters kind="sparkle" x={540} y={600} n={6} />
     <G x={230} y={200}>
       <Girl w={620} guy outfit="kemeja" expr="smug" hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 0.5, L: HAND.downL, R: HAND.waveR}, {t: 1.6, L: HAND.hipL, R: HAND.hipR}]} />
@@ -118,7 +121,7 @@ const S1 = () => (
 // handsome + tall
 const S2 = () => (
   <Scene4 {...sc('g2')} cam="out" amt={1} punch={[3.76, 4.98]}>
-    <Grad a="#FFF6E0" b="#FFC96B" />
+    <Stage />
     <Floaters kind="sparkle" x={420} y={360} n={7} />
     <G x={250} y={170}>
       <Girl w={600} guy outfit="kemeja" expr="smug" hands={[{t: 0, L: HAND.hipL, R: [230, 262, 1]}]} />
@@ -138,7 +141,7 @@ const S2 = () => (
 // money
 const S3 = () => (
   <Scene4 {...sc('g3')} cam="in" amt={1} punch={[6.06]}>
-    <Grad a="#E8FFE8" b="#7FD6A0" />
+    <Vault />
     <G x={230} y={200}>
       <Girl w={620} guy outfit="kemeja" expr="happy" bounce={0.6} hands={[{t: 0, L: [60, 120], R: [340, 120]}]} />
     </G>
@@ -578,6 +581,9 @@ const SFX: [string, number, number?][] = [
   ['sfx3', 59.9, 0.6], // moth out of the wallet
   ['sfx4', 63.4, 0.6], // GoSmell reveal
   ['sfx3', 93.02, 0.7], // spray
+  ['sfx3', 95.44, 0.6], // cepat berpeluh
+  ['sfx3', 96.46, 0.6], // selalu keluar
+  ['sfx3', 97.96, 0.6], // kerja outdoor
   ['sfx3', 103.18, 0.8], // beg kuning
 ];
 

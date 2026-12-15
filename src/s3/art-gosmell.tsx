@@ -463,3 +463,119 @@ export const DayCal: React.FC<{day: string; sub?: string; color?: string; size?:
 );
 
 void GREEN;
+
+/* ---------- sunny city street (clouds drift) ---------- */
+export const CityDay: React.FC = () => {
+  const [, f] = useT();
+  return (
+    <AbsoluteFill style={{background: 'linear-gradient(#7CC8FF, #DFF3FF 65%)'}}>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={FULL}>
+        <circle cx={860} cy={250} r={90} fill="#FFE07A" />
+        {[0, 1, 2].map((i) => {
+          const x = ((i * 420 + f * 1.2) % 1500) - 300;
+          return (
+            <g key={i} transform={`translate(${x} ${160 + i * 110})`} fill="#fff">
+              <ellipse cx="0" cy="0" rx="90" ry="40" />
+              <ellipse cx="60" cy="-20" rx="70" ry="44" />
+              <ellipse cx="120" cy="0" rx="80" ry="36" />
+            </g>
+          );
+        })}
+        {[
+          [0, 520, 200, '#B8C4D8'],
+          [190, 380, 220, '#9FB0CC'],
+          [400, 600, 180, '#C9D3E4'],
+          [570, 300, 240, '#AEBCD2'],
+          [800, 480, 280, '#B8C4D8'],
+        ].map(([x, y, w, c], i) => (
+          <g key={i}>
+            <rect x={x as number} y={y as number} width={w as number} height={1300 - (y as number)} fill={c as string} {...L} strokeWidth={4} />
+            {Array.from({length: 12}, (_, k) => (
+              <rect key={k} x={(x as number) + 26 + (k % 3) * ((w as number) / 3.4)} y={(y as number) + 40 + Math.floor(k / 3) * 110} width={34} height={56} fill={(k + i + Math.floor(f / 40)) % 5 === 0 ? '#FFF2A8' : '#E6F4FF'} />
+            ))}
+          </g>
+        ))}
+        <rect x="0" y="1240" width="1080" height="680" fill="#D8CFBE" />
+        <line x1="0" y1="1240" x2="1080" y2="1240" stroke={INK} strokeWidth={5} />
+        {[120, 940].map((x) => (
+          <g key={x}>
+            <rect x={x - 10} y={980} width={20} height={260} fill="#8A5A3A" />
+            <circle cx={x} cy={960} r={90} fill="#5DBB63" {...L} />
+          </g>
+        ))}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- stage with curtains + sweeping spotlights ---------- */
+export const Stage: React.FC = () => {
+  const [, f] = useT();
+  const a = Math.sin(f * 0.05) * 14;
+  return (
+    <AbsoluteFill style={{background: '#3A1E4A'}}>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={FULL}>
+        <defs>
+          <linearGradient id="spot" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFF6C8" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#FFF6C8" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
+        <path d={`M300 0 L${540 + a * 8 - 260} 1300 L${540 + a * 8 + 260} 1300 L420 0 Z`} fill="url(#spot)" />
+        <path d={`M780 0 L${540 - a * 8 - 260} 1300 L${540 - a * 8 + 260} 1300 L660 0 Z`} fill="url(#spot)" />
+        {/* curtains */}
+        {[0, 1].map((side) => (
+          <g key={side} transform={side ? 'translate(1080 0) scale(-1 1)' : ''}>
+            <path d={`M0 0 L240 0 Q${200 + Math.sin(f * 0.06) * 10} 600 160 1300 L0 1300 Z`} fill="#C8283C" {...L} strokeWidth={6} />
+            {[50, 110, 170].map((x) => (
+              <path key={x} d={`M${x} 0 Q${x - 20} 600 ${x - 40} 1300`} fill="none" stroke="#A01E30" strokeWidth={10} />
+            ))}
+          </g>
+        ))}
+        <path d="M0 0 L1080 0 L1080 120 Q810 180 540 120 Q270 180 0 120 Z" fill="#E8463A" {...L} strokeWidth={6} />
+        <rect x="0" y="1240" width="1080" height="680" fill="#8A5A3A" />
+        <ellipse cx="540" cy="1260" rx="360" ry="50" fill="#FFF6C8" opacity={0.35} />
+        <line x1="0" y1="1240" x2="1080" y2="1240" stroke={INK} strokeWidth={5} />
+        {Array.from({length: 8}, (_, i) => (
+          <circle key={i} cx={(i * 150 + 60) % 1080} cy={180 + ((i * 97 + f * 2) % 900)} r={6} fill="#FFE07A" opacity={0.6} />
+        ))}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/* ---------- bank vault with gold + cash stacks ---------- */
+export const Vault: React.FC = () => {
+  const [, f] = useT();
+  return (
+    <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 40%, #E9F2E4 0%, #9FB89A 100%)'}}>
+      <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={FULL}>
+        {/* vault door */}
+        <circle cx="540" cy="560" r="360" fill="#B8C2CC" {...L} strokeWidth={10} />
+        <circle cx="540" cy="560" r="300" fill="#C8D0DA" {...L} strokeWidth={6} />
+        <g transform={`rotate(${f * 0.6} 540 560)`}>
+          {Array.from({length: 6}, (_, i) => (
+            <line key={i} x1="540" y1="560" x2="540" y2="380" stroke="#8A96A6" strokeWidth={22} strokeLinecap="round" transform={`rotate(${i * 60} 540 560)`} />
+          ))}
+          <circle cx="540" cy="560" r="60" fill="#8A96A6" {...L} />
+        </g>
+        {/* floor + stacks */}
+        <rect x="0" y="1060" width="1080" height="860" fill="#6E7A70" />
+        <line x1="0" y1="1060" x2="1080" y2="1060" stroke={INK} strokeWidth={5} />
+        {[60, 820].map((x, s) => (
+          <g key={x}>
+            {Array.from({length: 5}, (_, k) => (
+              <rect key={k} x={x + (k % 2) * 10} y={1180 - k * 46} width={200} height={42} rx={6} fill="#7FD6A0" {...L} strokeWidth={4} />
+            ))}
+            {[0, 1, 2].map((k) => (
+              <path key={`g${k}`} d={`M${x + 20 + k * 60 + (s ? 0 : 0)} 1240 L${x + 70 + k * 60} 1240 L${x + 60 + k * 60} 1210 L${x + 30 + k * 60} 1210 Z`} fill="#FFD45C" stroke={INK} strokeWidth={3} />
+            ))}
+          </g>
+        ))}
+        {Array.from({length: 6}, (_, i) => (
+          <text key={i} x={(i * 190 + 80) % 1080} y={200 + ((i * 140 + f * 3) % 900)} fontSize="40" fill="#FFD45C" stroke={INK} strokeWidth={1.5}>✦</text>
+        ))}
+      </svg>
+    </AbsoluteFill>
+  );
+};
