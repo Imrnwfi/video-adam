@@ -3,7 +3,7 @@
 // pH explainer, pink podium + petals, the two bottles, ingredients, doctor note, real shop card and
 // buyer reviews, beg kuning. Characters are our own rig (src/s3/Girl.tsx); only the user's SFX, sparingly.
 import React from 'react';
-import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {Girl, HAND, HandKey} from './s3/Girl';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import {F_SANS, INK, Pill, Pop3, Room, W3, useSec} from './s3/ui3';
@@ -46,7 +46,7 @@ const words = captions as W3[];
 
 /* ---------- Style 4 captions: 1–3 UPPERCASE words, centred, keyword yellow ---------- */
 const KEY = new Set(
-  'durian aina kotak telur kedap berdengkur speaker tersangkut motor tingkap rambutan pondok slipper pink hijau galah tuk kereta radio stor padi rahsia kembang-kempis kantoi miaw normal berasid beralkali bakteria hana femme mousse buih 200 ml period merah harian probiotik niacinamide ph luar doktor 22,900 4.9 beg kuning lidah buaya dandelion vitamin chamomile cranberry guni kipas lampu galah'.split(' '),
+  'saga meow durian aina kotak telur kedap berdengkur speaker tersangkut motor tingkap rambutan pondok slipper pink hijau galah tuk kereta radio stor padi rahsia kembang-kempis kantoi miaw normal berasid beralkali bakteria hana femme mousse buih 200 ml period merah harian probiotik niacinamide ph luar doktor 22,900 4.9 beg kuning lidah buaya dandelion vitamin chamomile cranberry guni kipas lampu galah'.split(' '),
 );
 type Grp = {ws: W3[]; start: number; end: number};
 const GROUPS: Grp[] = (() => {
@@ -139,8 +139,10 @@ const SC: Record<string, S> = {
   h24: {from: 83.2, to: 85.24, enter: 'zoom'},
   h25: {from: 85.24, to: 88.7, enter: 'cut'},
   h26: {from: 88.7, to: 90.02, enter: 'flash'},
-  h27: {from: 90.02, to: 94.2, enter: 'cut'},
-  h28: {from: 94.2, to: 100.32, enter: 'zoom'},
+  h27: {from: 90.02, to: 91.9, enter: 'cut'},
+  h27b: {from: 91.9, to: 94.2, enter: 'cut'},
+  h28: {from: 94.2, to: 96.82, enter: 'zoom'},
+  h28b: {from: 96.82, to: 100.32, enter: 'cut'},
   h29: {from: 100.32, to: 105.58, enter: 'iris'},
   h30: {from: 105.58, to: 113.18, enter: 'cut'},
   h31: {from: 113.18, to: 117.12, enter: 'flash'},
@@ -157,386 +159,338 @@ const SC: Record<string, S> = {
 };
 const sc = (k: string) => SC[k];
 
-const NENEK = {old: true, outfit: 'kurung' as const};
-const DANIEL = {guy: true, outfit: 'tshirt' as const};
-const AINA = {glam: true, outfit: 'chic' as const};
 
-/* ---------- story ---------- */
-const H1 = () => {
+/* ---------- story: the user's 3D scene images, each with its own camera move + VFX ---------- */
+const ease = (x: number) => {
+  const k = Math.min(1, Math.max(0, x));
+  return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+};
+type Shake = {at: number; dur?: number; amp?: number};
+const Still: React.FC<{img: number; k: string; s?: [number, number]; x?: [number, number]; y?: [number, number]; ox?: number; oy?: number; shake?: Shake[]; glitch?: number}> = ({img, k, s = [1.04, 1.16], x = [0, 0], y = [0, 0], ox = 0.5, oy = 0.45, shake = [], glitch}) => {
   const t = useSec();
-  const nx = interpolate(t, [0, 1.6], [-260, 170], {extrapolateRight: 'clamp'});
+  const {from, to} = SC[k];
+  const p = ease((t - from) / (to - from));
+  let sx = 0;
+  let sy = 0;
+  for (const sh of shake) {
+    const d = t - sh.at;
+    const dur = sh.dur ?? 0.35;
+    if (d >= 0 && d < dur) {
+      const a = (sh.amp ?? 16) * (1 - d / dur);
+      sx += Math.sin(d * 95) * a;
+      sy += Math.cos(d * 77) * a * 0.6;
+    }
+  }
+  const g = glitch !== undefined && t >= glitch && Math.floor(t * 12) % 3 === 0;
+  const tf = `translate(${x[0] + (x[1] - x[0]) * p + sx}px, ${y[0] + (y[1] - y[0]) * p + sy}px) scale(${s[0] + (s[1] - s[0]) * p})`;
+  const src = staticFile(`hana/s${String(img).padStart(2, '0')}.jpg`);
   return (
-    <Scene4 {...sc('h1')} cam="in" amt={0.8}>
-      <Yard tod="day" hutAt={-99} />
-      <Ch x={nx} w={300}>
-        <Girl w={300} {...NENEK} bag expr="happy" bounce={t < 1.6 ? 0.6 : 0} hands={[{t: 0, L: HAND.bagL, R: HAND.downR}]} />
-      </Ch>
-      <Ch x={600} w={290}>
-        <Girl w={290} {...DANIEL} expr="shock" look={-1} hands={[{t: 0, L: HAND.downL, R: HAND.waveR}]} />
-      </Ch>
-      <Pop3 at={0.1} x={120} y={330}>
-        <Pill text="NENEK" color="navy" size={58} />
-      </Pop3>
-      <Pop3 at={0.4} x={640} y={420}>
-        <Pill text="DANIEL" size={50} />
-      </Pop3>
-      <Pop3 at={1.68} x={330} y={200}>
-        <Pill text="7 HARI" color="red" size={52} />
-      </Pop3>
-    </Scene4>
+    <AbsoluteFill style={{overflow: 'hidden', background: '#000'}}>
+      <Img src={src} style={{position: 'absolute', width: 1080, height: 1920, transform: tf, transformOrigin: `${ox * 100}% ${oy * 100}%`}} />
+      {g && (
+        <>
+          <Img src={src} style={{position: 'absolute', width: 1080, height: 1920, transform: `${tf} translateX(14px)`, transformOrigin: `${ox * 100}% ${oy * 100}%`, mixBlendMode: 'screen', opacity: 0.5, filter: 'hue-rotate(120deg)'}} />
+          <AbsoluteFill style={{background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 3px, transparent 3px 7px)'}} />
+        </>
+      )}
+    </AbsoluteFill>
+  );
+};
+const Notes: React.FC<{t0: number; x: number; y: number}> = ({t0, x, y}) => {
+  const t = useSec();
+  if (t < t0) return null;
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
+      {[0, 1, 2, 3].map((i) => {
+        const d = ((t - t0) * 0.7 + i / 4) % 1;
+        return (
+          <g key={i} transform={`translate(${x + Math.sin(i * 2 + d * 6) * 80} ${y - d * 420}) scale(1.3)`} opacity={Math.sin(d * Math.PI)}>
+            <path d="M0 0 L0 -50 L30 -60 L30 -10" fill="none" stroke="#FFD84A" strokeWidth={7} />
+            <circle cx={-8} cy={0} r={11} fill="#FFD84A" />
+            <circle cx={22} cy={-10} r={11} fill="#FFD84A" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+const Twinkle: React.FC<{x: number; y: number; w: number; h: number; n?: number}> = ({x, y, w, h, n = 18}) => {
+  const f = useCurrentFrame();
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
+      {Array.from({length: n}, (_, i) => {
+        const r = (q: number) => {
+          const v = Math.sin(i * 127.1 + q * 311.7) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        return <circle key={i} cx={x + r(1) * w} cy={y + r(2) * h} r={5 + r(3) * 6} fill="#FFE9A0" opacity={0.25 + 0.75 * Math.abs(Math.sin(f * 0.12 + i))} />;
+      })}
+    </svg>
+  );
+};
+const Beam: React.FC<{x: number; y: number}> = ({x, y}) => {
+  const t = useSec();
+  const a = -150 + Math.sin(t * 2.2) * 14;
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0, mixBlendMode: 'screen'}}>
+      <g transform={`translate(${x} ${y}) rotate(${a})`}>
+        <path d="M0 0 L900 -170 L900 170 Z" fill="rgba(255,240,170,0.28)" />
+      </g>
+    </svg>
   );
 };
 
+const H1 = () => (
+  <Scene4 {...sc('h1')} cam="none">
+    <Still img={11} k="h1" s={[1.0, 1.12]} oy={0.4} />
+    <Pop3 at={0.1} x={70} y={300}>
+      <Pill text="NENEK" color="navy" size={58} />
+    </Pop3>
+    <Pop3 at={1.68} x={640} y={300}>
+      <Pill text="7 HARI" color="red" size={52} />
+    </Pop3>
+  </Scene4>
+);
 const H2 = () => (
-  <Scene4 {...sc('h2')} cam="out" amt={1} punch={[3.46]}>
-    <Yard tod="day" tree={false} />
-    <Floaters kind="sparkle" x={540} y={420} n={8} />
-    <Ch x={200} w={340} ground={1290}>
-      <Girl w={340} {...NENEK} expr="smug" sniff hands={[{t: 0, L: HAND.hipL, R: HAND.chinR}]} />
-    </Ch>
-    {[60, 820].map((x, i) => (
-      <Ch key={x} x={x} w={200} ground={1270}>
-        <Girl w={200} guy={i === 0} outfit={i ? 'casual' : 'kemeja'} expr="shock" look={i ? -1 : 1} />
-      </Ch>
-    ))}
-    <Pop3 at={3.46} x={220} y={260}>
+  <Scene4 {...sc('h2')} cam="none" punch={[3.46]}>
+    <Still img={5} k="h2" s={[1.18, 1.04]} oy={0.3} />
+    <Floaters kind="sparkle" x={760} y={420} n={8} />
+    <Pop3 at={3.46} x={230} y={1140}>
       <Pill text="HIDUNG PALING TAJAM" color="navy" size={48} />
     </Pop3>
   </Scene4>
 );
-
 const H3 = () => (
-  <Scene4 {...sc('h3')} cam="in" amt={1.2} oy={0.4}>
-    <Orchard dropAt={5.94} />
-    <Ch x={-40} w={380} ground={1420}>
-      <Girl w={380} {...NENEK} expr="smug" sniff hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
-    </Ch>
-    <Pop3 at={6.74} x={330} y={640}>
-      <Pill text="HUJUNG KEBUN" color="green" size={46} />
+  <Scene4 {...sc('h3')} cam="none">
+    <Still img={6} k="h3" s={[1.02, 1.3]} ox={0.85} oy={0.2} />
+    <Pop3 at={6.74} x={80} y={260}>
+      <Pill text="HUJUNG KEBUN" color="green" size={50} />
     </Pop3>
   </Scene4>
 );
-
 const H4 = () => (
-  <Scene4 {...sc('h4')} cam="in" amt={0.8} punch={[10.48]}>
-    <Bilik />
+  <Scene4 {...sc('h4')} cam="none" punch={[10.48]}>
+    <Still img={23} k="h4" s={[1.22, 1.04]} oy={0.4} shake={[{at: 8.1, amp: 10}]} />
     <TimeTag text="MALAM" />
-    <Ch x={100} w={320}>
-      <Girl w={320} {...DANIEL} expr="shock" hands={[{t: 0, L: HAND.cheekL, R: HAND.cheekR}]} />
-    </Ch>
-    <Ch x={560} w={310}>
-      <Girl w={310} {...AINA} expr="happy" look={-1} hands={[{t: 8, L: HAND.downL, R: HAND.downR}, {t: 10.4, R: HAND.waveR}]} />
-    </Ch>
-    <Pop3 at={10.48} x={620} y={420}>
+    <Pop3 at={10.08} x={90} y={420}>
+      <Pill text="DANIAL" color="navy" size={50} />
+    </Pop3>
+    <Pop3 at={10.48} x={680} y={420}>
       <Pill text="AINA" color="red" size={56} />
     </Pop3>
-    <Floaters kind="heart" x={760} y={560} n={5} />
   </Scene4>
 );
-
 const H5 = () => (
-  <Scene4 {...sc('h5')} cam="out" amt={0.8} punch={[15.46]}>
-    <Bilik cartonAt={13.6} />
-    <Ch x={300} w={330}>
-      <Girl w={330} {...DANIEL} expr="grin" holdR="carton" hands={[{t: 13, L: HAND.downL, R: [330, 260]}, {t: 14.4, R: [310, 200]}, {t: 15.2, R: [330, 260]}]} />
-    </Ch>
-    <Pop3 at={15.46} x={600} y={240}>
+  <Scene4 {...sc('h5')} cam="none" punch={[15.46]}>
+    <Still img={13} k="h5" s={[1.14, 1.14]} x={[40, -40]} />
+    <Pop3 at={15.46} x={560} y={300}>
       <Pill text="KEDAP BUNYI" color="green" size={48} />
     </Pop3>
   </Scene4>
 );
-
 const H6 = () => (
-  <Scene4 {...sc('h6')} cam="in" amt={0.9}>
-    <Bilik dark={0.4} />
+  <Scene4 {...sc('h6')} cam="none">
+    <Still img={21} k="h6" s={[1.04, 1.2]} oy={0.35} />
     <TimeTag text="BILIK NENEK" />
-    <Ch x={300} w={360}>
-      <Girl w={360} {...NENEK} expr="think" look={1} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
-    </Ch>
-    <ThoughtBubbles items={[{at: 17.0, text: 'Eh?', x: 80, y: 420, pop: 999}, {at: 18.92, text: 'Mana dengkur dia?', x: 380, y: 300, pop: 999}]} />
-    <Pop3 at={20.1} x={640} y={640}>
-      <Pill text="SENYAP?!" color="red" size={54} />
+    <ThoughtBubbles items={[{at: 18.92, text: 'Mana dengkur dia?', x: 260, y: 1120, pop: 999}]} />
+    <Pop3 at={20.1} x={600} y={300}>
+      <Pill text="SENYAP?!" color="red" size={56} />
     </Pop3>
   </Scene4>
 );
-
 const H7 = () => (
-  <Scene4 {...sc('h7')} cam="in" amt={1} punch={[22.74]}>
-    <Bilik cartonAt={-99} />
-    <Ch x={40} w={300}>
-      <Girl w={300} {...DANIEL} expr="smug" holdR="phone" hands={[{t: 0, L: HAND.downL, R: HAND.phoneR}]} />
-    </Ch>
-    <G x={540} y={560}>
-      <Speaker t0={21.84} size={420} />
-    </G>
-    <Pop3 at={22.74} x={560} y={300}>
-      <Pill text="ZZZ… GROOOK" color="navy" size={46} />
+  <Scene4 {...sc('h7')} cam="none" punch={[22.74]}>
+    <Still img={4} k="h7" s={[1.02, 1.22]} ox={0.8} oy={0.4} />
+    <Pop3 at={22.74} x={120} y={330}>
+      <Pill text="ZZZ… GROOOK" color="navy" size={50} />
     </Pop3>
   </Scene4>
 );
-
 const H8 = () => (
-  <Scene4 {...sc('h8')} cam="in" amt={1.4} oy={0.4} punch={[26.14]}>
-    <Bilik cartonAt={-99} dark={0.45} />
+  <Scene4 {...sc('h8')} cam="none" punch={[26.14]}>
+    <Still img={9} k="h8" s={[1.04, 1.25]} ox={0.4} oy={0.45} glitch={26.14} shake={[{at: 26.14, dur: 0.6, amp: 18}, {at: 27.98, dur: 1.2, amp: 12}]} />
     <TimeTag text="TENGAH MALAM" />
-    <G x={300} y={480}>
-      <Speaker t0={0} stuckAt={26.14} size={480} />
-    </G>
-    <BigWord at={27.98} text="HUUUHHH…" color="#FF8F6B" y={300} size={130} />
+    <BigWord at={27.98} text="KHHH… KHHH…" color="#FF8F6B" y={300} size={120} />
   </Scene4>
 );
-
 const H9 = () => (
-  <Scene4 {...sc('h9')} cam="panL" amt={1}>
-    <Bg a="#FFE3A8" b="#F2A65A" />
-    <G x={170} y={620}>
-      <Motor size={760} />
-    </G>
-    <Pop3 at={30.06} x={250} y={330}>
-      <Pill text="PUT… PUT… PUT…" color="navy" size={52} />
-    </Pop3>
+  <Scene4 {...sc('h9')} cam="none">
+    <Still img={9} k="h9" s={[1.5, 1.6]} ox={0.35} oy={0.48} glitch={29.4} shake={[{at: 29.5, dur: 2.2, amp: 8}]} />
+    <BigWord at={29.82} text="PUT… PUT… PUT…" color="#fff" y={330} size={110} rot={-4} />
   </Scene4>
 );
-
 const H10 = () => (
-  <Scene4 {...sc('h10')} cam="in" amt={1.5} punch={[31.7, 32.04]}>
-    <Door knocks={[31.7, 32.04, 32.44]} />
-    <BigWord at={31.7} text="TOK! TOK!" y={760} size={150} />
+  <Scene4 {...sc('h10')} cam="none" punch={[31.7, 32.04]}>
+    <Still img={18} k="h10" s={[1.06, 1.2]} ox={0.6} oy={0.5} shake={[{at: 31.7}, {at: 32.04}, {at: 32.44}]} />
+    <BigWord at={31.7} text="TOK! TOK!" y={300} size={150} />
   </Scene4>
 );
-
 const H11 = () => (
-  <Scene4 {...sc('h11')} cam="out" amt={1}>
-    <Yard tod="night" ropeAt={35.0} hutAt={36.76} />
-    <Ch x={420} w={200}>
-      <Girl w={200} {...DANIEL} expr="grin" hands={[{t: 33, L: HAND.downL, R: HAND.downR}, {t: 35.2, L: [100, 300], R: [300, 280]}]} />
-    </Ch>
-    <Ch x={560} w={190}>
-      <Girl w={190} {...AINA} expr="shock" look={1} />
-    </Ch>
-    <Pop3 at={37.36} x={520} y={180}>
-      <Pill text="PONDOK ATAS POKOK" color="green" size={42} />
+  <Scene4 {...sc('h11')} cam="none">
+    <Still img={7} k="h11" s={[1.2, 1.2]} y={[-120, 140]} ox={0.6} oy={0.4} />
+    <Pop3 at={37.36} x={110} y={1160}>
+      <Pill text="PONDOK ATAS POKOK" color="green" size={46} />
     </Pop3>
   </Scene4>
 );
-
 const H12 = () => (
-  <Scene4 {...sc('h12')} cam="in" amt={1.1} ox={0.75} oy={0.3} punch={[41.26]}>
-    <Yard tod="morning" hutAt={-99} slipper line />
+  <Scene4 {...sc('h12')} cam="none" punch={[41.26]}>
+    <Still img={3} k="h12" s={[1.04, 1.45]} ox={0.78} oy={0.17} />
     <TimeTag text="PAGI" />
-    <Ch x={430} w={280}>
-      <Girl w={280} {...NENEK} expr={useSec() > 40.86 ? 'shock' : 'neutral'} look={1} hands={[{t: 38.7, L: [100, 230], R: [300, 230]}, {t: 40.86, L: HAND.downL, R: HAND.upR}]} />
-    </Ch>
-    <Pop3 at={41.26} x={520} y={260}>
-      <Pill text="SLIPPER PINK?!" color="red" size={50} />
+    <Pop3 at={41.26} x={120} y={1160}>
+      <Pill text="SELIPAR PINK?!" color="red" size={54} />
     </Pop3>
   </Scene4>
 );
-
 const H13 = () => (
-  <Scene4 {...sc('h13')} cam="in" amt={1} ox={0.75} oy={0.35}>
-    <Yard tod="day" hutAt={-99} paintAt={43.62} frondAt={44.8} />
-    <Ch x={430} w={250}>
-      <Girl w={250} {...DANIEL} expr="grin" holdR="brush" hands={[{t: 0, L: HAND.downL, R: [330, 160]}]} />
-    </Ch>
-    <Pop3 at={44.42} x={90} y={300}>
-      <Pill text="CAMOUFLAGE" color="green" size={52} />
+  <Scene4 {...sc('h13')} cam="none">
+    <Still img={10} k="h13" s={[1.25, 1.06]} ox={0.4} oy={0.35} />
+    <Pop3 at={44.42} x={600} y={1100}>
+      <Pill text="CAT HIJAU" color="green" size={52} />
+    </Pop3>
+    <Pop3 at={45.52} x={120} y={260}>
+      <Pill text="PELEPAH KELAPA" color="navy" size={46} />
     </Pop3>
   </Scene4>
 );
-
 const H14 = () => (
-  <Scene4 {...sc('h14')} cam="in" amt={0.9} ox={0.6} oy={0.35} punch={[51.0]}>
-    <Yard tod="dusk" hutAt={-99} paintAt={-99} frondAt={-99} hitAt={50.3} />
+  <Scene4 {...sc('h14')} cam="none" punch={[50.3, 51.0]}>
+    <Still img={14} k="h14" s={[1.04, 1.22]} ox={0.6} oy={0.25} shake={[{at: 50.3, amp: 20}, {at: 51.0, amp: 22}]} />
     <TimeTag text="PETANG" />
-    <Ch x={170} w={300}>
-      <Girl w={300} {...NENEK} expr="think" holdR="galah" look={1} hands={[{t: 0, L: HAND.downL, R: [300, 330]}, {t: 49.4, R: [320, 290]}, {t: 50.3, R: [300, 330]}]} />
-    </Ch>
-    <BigWord at={51.0} text="TUK!" y={420} size={170} />
+    <BigWord at={51.0} text="TUK!" y={560} size={180} />
   </Scene4>
 );
-
-const H15 = () => {
-  const t = useSec();
-  const ay = interpolate(t, [51.5, 52.9], [760, 1250], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  return (
-    <Scene4 {...sc('h15')} cam="down" amt={1}>
-      <Yard tod="dusk" hutAt={-99} paintAt={-99} frondAt={-99} house={false} />
-      <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
-        <line x1={690} y1={400} x2={690} y2={1250} stroke="#C8A060" strokeWidth={10} />
-      </svg>
-      <Ch x={560} w={200} ground={ay}>
-        <Girl w={200} {...AINA} expr="shock" hands={[{t: 0, L: [150, 120], R: [250, 120]}]} />
-      </Ch>
-      <Ch x={300} w={260}>
-        <Girl w={260} {...DANIEL} expr="pain" hands={[{t: 0, L: [330, 200], R: [360, 240]}]} />
-      </Ch>
-    </Scene4>
-  );
-};
-
+const H15 = () => (
+  <Scene4 {...sc('h15')} cam="none">
+    <Still img={16} k="h15" s={[1.2, 1.08]} y={[-160, 80]} oy={0.5} />
+  </Scene4>
+);
 const H16 = () => (
-  <Scene4 {...sc('h16')} cam="in" amt={0.8}>
-    <Shed>
-      <G x={110} y={760}>
-        <OldCar w={860} />
-      </G>
-    </Shed>
-    <Ch x={20} w={260} ground={1300}>
-      <Girl w={260} {...DANIEL} expr="smug" hands={[{t: 0, L: HAND.downL, R: HAND.waveR}]} />
-    </Ch>
-    <Pop3 at={55.22} x={300} y={430}>
-      <Pill text="KERETA ARWAH ATUK" color="navy" size={46} />
+  <Scene4 {...sc('h16')} cam="none">
+    <Still img={15} k="h16" s={[1.25, 1.05]} ox={0.3} oy={0.5} />
+    <Pop3 at={55.22} x={150} y={300}>
+      <Pill text="SAGA ARWAH ATUK" color="navy" size={50} />
     </Pop3>
   </Scene4>
 );
-
 const H17 = () => (
-  <Scene4 {...sc('h17')} cam="out" amt={0.8}>
-    <CarInside newsAt={58.9} tilamAt={57.6} />
-    <Pop3 at={58.46} x={330} y={1000}>
-      <Pill text="TILAM" color="green" size={50} />
+  <Scene4 {...sc('h17')} cam="none">
+    <Still img={15} k="h17" s={[1.35, 1.5]} x={[120, -40]} ox={0.25} oy={0.45} />
+    <Pop3 at={58.46} x={560} y={1100}>
+      <Pill text="TILAM" color="green" size={54} />
+    </Pop3>
+    <Pop3 at={59.42} x={90} y={300}>
+      <Pill text="SURAT KHABAR" color="white" size={50} />
     </Pop3>
   </Scene4>
 );
-
 const H18 = () => (
-  <Scene4 {...sc('h18')} cam="in" amt={1.2} punch={[61.84]}>
-    <Shed tod="night">
-      <G x={110} y={760}>
-        <OldCar w={860} news={1} radioAt={61.84} />
-      </G>
-    </Shed>
+  <Scene4 {...sc('h18')} cam="none" punch={[61.84]}>
+    <Still img={1} k="h18" s={[1.04, 1.2]} ox={0.75} oy={0.8} shake={[{at: 61.84, amp: 14}]} />
+    <Notes t0={61.84} x={800} y={1450} />
     <TimeTag text="MALAM" />
-    <Pop3 at={62.38} x={160} y={420}>
+    <Pop3 at={62.38} x={110} y={320}>
       <Pill text="RADIO HIDUP SENDIRI?!" color="red" size={46} />
     </Pop3>
   </Scene4>
 );
-
 const H19 = () => (
-  <Scene4 {...sc('h19')} cam="panR" amt={1}>
-    <Yard tod="night" hutAt={-99} paintAt={-99} frondAt={-99} />
-    <Ch x={150} w={380} ground={1400}>
-      <Girl w={380} {...NENEK} expr="angry" holdR="torch" look={1} hands={[{t: 0, L: HAND.downL, R: [350, 250]}]} />
-    </Ch>
-    <Pop3 at={64.52} x={560} y={300}>
-      <Pill text="LAMPU PICIT" color="navy" size={46} />
+  <Scene4 {...sc('h19')} cam="none">
+    <Still img={2} k="h19" s={[1.2, 1.04]} ox={0.75} oy={0.25} />
+    <Beam x={530} y={430} />
+    <Pop3 at={64.52} x={90} y={1180}>
+      <Pill text="LAMPU PICIT" color="navy" size={50} />
     </Pop3>
   </Scene4>
 );
-
 const H20 = () => (
-  <Scene4 {...sc('h20')} cam="in" amt={0.8}>
-    <Stor clearAt={66.9} guniAt={68.9} tikarAt={70.5} fanAt={999} jarAt={999} />
-    <Ch x={380} w={300} ground={1320}>
-      <Girl w={300} {...DANIEL} expr="grin" hands={[{t: 66.3, L: HAND.hipL, R: HAND.hipR}, {t: 66.9, L: [60, 400], R: [340, 400]}, {t: 68, L: HAND.hipL, R: HAND.hipR}]} />
-    </Ch>
-    <Pop3 at={67.96} x={180} y={260}>
-      <Pill text="STOR PADI" color="green" size={52} />
+  <Scene4 {...sc('h20')} cam="none">
+    <Still img={24} k="h20" s={[1.04, 1.2]} oy={0.55} />
+    <Pop3 at={67.96} x={320} y={300}>
+      <Pill text="STOR PADI" color="green" size={56} />
+    </Pop3>
+    <Pop3 at={69.84} x={640} y={860}>
+      <Pill text="GUNI" color="white" size={46} />
+    </Pop3>
+    <Pop3 at={70.84} x={360} y={1180}>
+      <Pill text="ALAS TIKAR" color="white" size={46} />
     </Pop3>
   </Scene4>
 );
-
 const H21 = () => (
-  <Scene4 {...sc('h21')} cam="in" amt={1}>
-    <Stor clearAt={-99} guniAt={-99} tikarAt={-99} fanAt={72.06} jarAt={72.86} />
-    <Ch x={390} w={300} ground={1320}>
-      <Girl w={300} {...AINA} expr="happy" bounce={0.4} hands={[{t: 0, L: HAND.cheekL, R: HAND.cheekR}]} />
-    </Ch>
-    <Floaters kind="sparkle" x={240} y={1000} n={6} />
+  <Scene4 {...sc('h21')} cam="none">
+    <Still img={24} k="h21" s={[1.45, 1.6]} x={[60, -60]} ox={0.5} oy={0.42} />
+    <Twinkle x={420} y={360} w={240} h={260} />
+    <Pop3 at={72.06} x={80} y={1140}>
+      <Pill text="KIPAS BATERI" color="navy" size={46} />
+    </Pop3>
+    <Pop3 at={72.86} x={520} y={260}>
+      <Pill text="LAMPU KELIP" color="red" size={46} />
+    </Pop3>
   </Scene4>
 );
-
 const H22 = () => (
-  <Scene4 {...sc('h22')} cam="out" amt={1} punch={[77.52]}>
-    <StorDoor tod="dusk" pileAt={75.9} />
-    <Pop3 at={77.52} x={260} y={380}>
+  <Scene4 {...sc('h22')} cam="none" punch={[77.52]}>
+    <Still img={19} k="h22" s={[1.2, 1.04]} ox={0.35} oy={0.5} />
+    <Pop3 at={77.52} x={280} y={300}>
       <Pill text="BILIK RAHSIA" color="red" size={58} />
     </Pop3>
   </Scene4>
 );
-
-const H23 = () => {
-  const t = useSec();
-  const nx = interpolate(t, [79.1, 82.0], [-300, 40], {extrapolateRight: 'clamp'});
-  return (
-    <Scene4 {...sc('h23')} cam="in" amt={0.7}>
-      <StorDoor tod="morning" />
-      <TimeTag text="PAGI ESOK" />
-      <Ch x={nx} w={300} ground={1300}>
-        <Girl w={300} {...NENEK} expr={t > 82.16 ? 'think' : 'neutral'} look={1} bounce={t < 82 ? 0.4 : 0} sniff={t > 82.16} />
-      </Ch>
-    </Scene4>
-  );
-};
-
+const H23 = () => (
+  <Scene4 {...sc('h23')} cam="none">
+    <Still img={17} k="h23" s={[1.02, 1.14]} x={[-40, 20]} oy={0.35} />
+    <TimeTag text="PAGI ESOK" />
+  </Scene4>
+);
 const H24 = () => (
-  <Scene4 {...sc('h24')} cam="in" amt={1.6} oy={0.3}>
-    <Bg a="#FFF1D6" b="#FFC98F" />
-    <G x={40} y={250}>
-      <Girl w={1000} {...NENEK} expr="think" sniff />
-    </G>
-    <Pop3 at={83.7} x={560} y={1180}>
-      <Pill text="SNIFF… SNIFF…" color="green" size={50} />
+  <Scene4 {...sc('h24')} cam="none">
+    <Still img={17} k="h24" s={[1.7, 2.1]} ox={0.4} oy={0.27} shake={[{at: 83.7, amp: 6, dur: 0.3}, {at: 84.3, amp: 6, dur: 0.3}]} />
+    <Pop3 at={83.7} x={330} y={1160}>
+      <Pill text="SNIFF… SNIFF…" color="green" size={52} />
     </Pop3>
   </Scene4>
 );
-
 const H25 = () => (
-  <Scene4 {...sc('h25')} cam="in" amt={0.8}>
-    <StorDoor tod="morning" removeAt={85.6} openAt={87.9} />
-    <Ch x={20} w={300} ground={1320}>
-      <Girl w={300} {...NENEK} expr="angry" hands={[{t: 85.2, L: HAND.downL, R: [330, 380]}, {t: 85.9, R: [300, 300]}, {t: 86.4, R: [340, 380]}, {t: 86.9, R: [300, 300]}, {t: 87.9, R: [380, 320]}]} />
-    </Ch>
+  <Scene4 {...sc('h25')} cam="none">
+    <Still img={22} k="h25" s={[1.06, 1.22]} ox={0.7} oy={0.5} shake={[{at: 85.94, amp: 10}, {at: 86.42, amp: 10}, {at: 86.9, amp: 10}, {at: 87.9, amp: 18}]} />
   </Scene4>
 );
-
 const H26 = () => (
-  <Scene4 {...sc('h26')} cam="in" amt={1.4} punch={[88.7]}>
-    <Stor clearAt={-99} guniAt={-99} tikarAt={-99} fanAt={-99} jarAt={-99} />
-    <Ch x={130} w={320} ground={1320}>
-      <Girl w={320} {...DANIEL} expr="shock" hands={[{t: 0, L: HAND.cheekL, R: HAND.cheekR}]} />
-    </Ch>
-    <Ch x={560} w={310} ground={1320}>
-      <Girl w={310} {...AINA} expr="shock" hands={[{t: 0, L: HAND.cheekL, R: HAND.mouthR}]} />
-    </Ch>
-    <BigWord at={88.75} text="KANTOI!" color="#FF5446" y={300} size={190} />
+  <Scene4 {...sc('h26')} cam="none" punch={[88.7]}>
+    <Still img={8} k="h26" s={[1.15, 1.25]} oy={0.3} shake={[{at: 88.7, amp: 24}]} />
+    <BigWord at={88.75} text="KANTOI!" color="#FF5446" y={1060} size={190} />
   </Scene4>
 );
-
 const H27 = () => (
-  <Scene4 {...sc('h27')} cam="in" amt={0.7}>
-    <Stor clearAt={-99} guniAt={-99} tikarAt={-99} fanAt={-99} jarAt={-99} />
-    <Ch x={20} w={330} ground={1320}>
-      <Girl w={330} {...NENEK} expr="smug" talk={useSec() < 91.6} hands={[{t: 0, L: HAND.hipL, R: HAND.hipR}]} />
-    </Ch>
-    <Ch x={600} w={300} ground={1320}>
-      <Girl w={300} {...DANIEL} expr="think" talk={useSec() > 91.9} look={-1} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
-    </Ch>
-    <Pop3 at={90.38} x={60} y={260} until={91.8}>
-      <Speech text="Ingat durian gugur?" w={520} size={44} />
-    </Pop3>
-    <Pop3 at={92.28} x={420} y={300}>
-      <Speech text="Macam mana Nenek tahu?" tail="R" w={580} size={44} />
+  <Scene4 {...sc('h27')} cam="none">
+    <Still img={20} k="h27" s={[1.04, 1.14]} oy={0.35} />
+    <Pop3 at={90.38} x={420} y={260}>
+      <Speech text="Ingat durian gugur?" w={560} size={44} />
     </Pop3>
   </Scene4>
 );
-
-const H28 = () => (
-  <Scene4 {...sc('h28')} cam="in" amt={0.9} punch={[96.82]}>
-    <Yard tod="day" tree={false} />
-    <Ch x={60} w={360} ground={1290}>
-      <Girl w={360} {...NENEK} expr="smug" talk sniff={useSec() > 96.2} hands={[{t: 94.2, L: HAND.hipL, R: HAND.chinR}, {t: 97.5, R: HAND.waveR}]} />
-    </Ch>
-    <Ch x={640} w={290} ground={1290}>
-      <Girl w={290} {...AINA} expr={useSec() > 96.82 ? 'down' : 'neutral'} blush={useSec() > 96.82} hands={[{t: 96.8, L: HAND.cheekL, R: HAND.cheekR}]} />
-    </Ch>
-    <Pop3 at={94.8} x={110} y={260} until={96.7}>
-      <Pill text="HUJUNG KEBUN ✓" color="green" size={46} />
+const H27b = () => (
+  <Scene4 {...sc('h27b')} cam="none">
+    <Still img={12} k="h27b" s={[1.12, 1.02]} oy={0.35} />
+    <Pop3 at={92.28} x={300} y={240}>
+      <Speech text="Macam mana Nenek tahu?" tail="R" w={640} size={46} />
     </Pop3>
-    <Pop3 at={98.56} x={160} y={260}>
-      <Pill text="DARI DAPUR LAGI" color="red" size={50} />
+  </Scene4>
+);
+const H28 = () => (
+  <Scene4 {...sc('h28')} cam="none">
+    <Still img={6} k="h28" s={[1.3, 1.1]} ox={0.4} oy={0.3} />
+    <Pop3 at={94.8} x={110} y={1170}>
+      <Pill text="HUJUNG KEBUN ✓" color="green" size={48} />
+    </Pop3>
+  </Scene4>
+);
+const H28b = () => (
+  <Scene4 {...sc('h28b')} cam="none" punch={[97.16]}>
+    <Still img={5} k="h28b" s={[1.04, 1.2]} ox={0.35} oy={0.3} />
+    <Pop3 at={98.56} x={150} y={1170}>
+      <Pill text="DARI DAPUR LAGI" color="red" size={52} />
     </Pop3>
   </Scene4>
 );
@@ -818,7 +772,7 @@ const SFX: [string, number, number?][] = [
 ];
 
 export const HanaVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
-  const scenes = [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17, H18, H19, H20, H21, H22, H23, H24, H25, H26, H27, H28, H29, H30, H31, H32, H33, H34, H35, H36, H37, H38, H39, H40, H41];
+  const scenes = [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10, H11, H12, H13, H14, H15, H16, H17, H18, H19, H20, H21, H22, H23, H24, H25, H26, H27, H27b, H28, H28b, H29, H30, H31, H32, H33, H34, H35, H36, H37, H38, H39, H40, H41];
   return (
     <AbsoluteFill style={{background: '#000'}}>
       {scenes.map((C, i) => (
