@@ -2,6 +2,7 @@ import {MAGNESIUM3_S, Magnesium3Video} from './Magnesium3';
 import {MAGNESIUM4_S, Magnesium4Video} from './Magnesium4';
 import {UBUR_S, UburVideo} from './Ubur';
 import {GOSMELL_S, GoSmellVideo} from './GoSmell';
+import {HANA_S, HanaVideo} from './Hana';
 import {ACNE_S, AcneVideo} from './Acne';
 import {TOKEK_S, TokekVideo} from './Tokek';
 import {MAGNESIUM2_S, Magnesium2Video} from './Magnesium2';
@@ -87,5 +88,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Ubur" component={UburVideo} durationInFrames={Math.round(UBUR_S * 30)} {...common} defaultProps={{watermark: '@pelikwehhh', watermarkOpacity: 0.92}} />
     <Composition id="Acne" component={AcneVideo} durationInFrames={Math.round(ACNE_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="GoSmell" component={GoSmellVideo} durationInFrames={Math.round(GOSMELL_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Hana" component={HanaVideo} durationInFrames={Math.round(HANA_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
