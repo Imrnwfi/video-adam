@@ -40,6 +40,7 @@ import {
   Yard,
 } from './s4/art-hana';
 import captions from './captions-hana.json';
+import boxes from './s4/live-boxes.json';
 
 export const HANA_S = 156.4;
 const words = captions as W3[];
@@ -166,10 +167,34 @@ const ease = (x: number) => {
   return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 };
 type Shake = {at: number; dur?: number; amp?: number};
-const Still: React.FC<{img: number; k: string; s?: [number, number]; x?: [number, number]; y?: [number, number]; ox?: number; oy?: number; shake?: Shake[]; glitch?: number}> = ({img, k, s = [1.04, 1.16], x = [0, 0], y = [0, 0], ox = 0.5, oy = 0.45, shake = [], glitch}) => {
+type Pulse = {at: number[]; dx?: number; dy?: number; rot?: number; dur?: number};
+const BOX = boxes as unknown as Record<string, [number, number, number, number]>;
+const bump = (d: number, dur: number) => (d < 0 || d > dur ? 0 : d < dur * 0.3 ? d / (dur * 0.3) : Math.pow(1 - (d - dur * 0.3) / (dur * 0.7), 2));
+/** "living photo": inpainted background plate + cut-out character layer that breathes, sways,
+ *  nods (head split at `head` = neck as fraction of the character box) and acts on cue (pulses). */
+const Still: React.FC<{
+  img: number;
+  k: string;
+  s?: [number, number];
+  x?: [number, number];
+  y?: [number, number];
+  ox?: number;
+  oy?: number;
+  shake?: Shake[];
+  glitch?: number;
+  head?: number;
+  talk?: boolean;
+  walk?: boolean;
+  pulse?: Pulse;
+  move?: {x?: [number, number]; y?: [number, number]};
+  sway?: number;
+  beat?: boolean;
+  still?: boolean;
+}> = ({img, k, s = [1.04, 1.16], x = [0, 0], y = [0, 0], ox = 0.5, oy = 0.45, shake = [], glitch, head, talk, walk, pulse, move, sway = 1, beat, still}) => {
   const t = useSec();
   const {from, to} = SC[k];
   const p = ease((t - from) / (to - from));
+  const n = String(img).padStart(2, '0');
   let sx = 0;
   let sy = 0;
   for (const sh of shake) {
@@ -183,17 +208,78 @@ const Still: React.FC<{img: number; k: string; s?: [number, number]; x?: [number
   }
   const g = glitch !== undefined && t >= glitch && Math.floor(t * 12) % 3 === 0;
   const tf = `translate(${x[0] + (x[1] - x[0]) * p + sx}px, ${y[0] + (y[1] - y[0]) * p + sy}px) scale(${s[0] + (s[1] - s[0]) * p})`;
-  const src = staticFile(`hana/s${String(img).padStart(2, '0')}.jpg`);
+  // character layer motion
+  const [x0, y0, x1, y1] = BOX[n];
+  const px = (x0 + x1) / 2;
+  const py = y1;
+  const ph = img * 1.7;
+  const br = still ? 0 : Math.sin(t * 2.4 + ph);
+  let cx = 0;
+  let cy = 0;
+  let rot = still ? 0 : Math.sin(t * 1.1 + ph) * 0.7 * sway;
+  if (walk) {
+    cy -= Math.abs(Math.sin(t * 5.5)) * 12;
+    rot += Math.sin(t * 5.5) * 1.3;
+  }
+  if (move) {
+    if (move.x) cx += move.x[0] + (move.x[1] - move.x[0]) * p;
+    if (move.y) cy += move.y[0] + (move.y[1] - move.y[0]) * p;
+  }
+  if (pulse) {
+    for (const at of pulse.at) {
+      const b = bump(t - at, pulse.dur ?? 0.4);
+      cx += (pulse.dx ?? 0) * b;
+      cy += (pulse.dy ?? 0) * b;
+      rot += (pulse.rot ?? 0) * b;
+    }
+  }
+  let sc = 1 + 0.035 * p; // parallax: character grows a touch faster than the plate
+  if (beat) sc *= 1 + Math.pow(Math.abs(Math.sin(t * 6)), 6) * 0.035;
+  const ctf = `translate(${cx}px, ${cy}px) rotate(${rot}deg) scale(${sc * (1 - 0.004 * br)}, ${sc * (1 + 0.012 * br)})`;
+  const cSrc = staticFile(`hana/live/c${n}.webp`);
+  const IMG = {position: 'absolute' as const, left: 0, top: 0, width: 1080, height: 1920};
+  let layer: React.ReactNode;
+  if (head !== undefined) {
+    const ny = y0 + head * (y1 - y0);
+    const nod = talk ? Math.sin(t * 7.5) * 1.4 + Math.sin(t * 2.1) * 1.2 : Math.sin(t * 1.35 + ph) * 1.8;
+    const nodY = talk ? Math.abs(Math.sin(t * 7.5)) * 3 : 0;
+    const mBody = `linear-gradient(to bottom, transparent ${ny - 50}px, black ${ny + 30}px)`;
+    const mHead = `linear-gradient(to bottom, black ${ny - 50}px, transparent ${ny + 30}px)`;
+    layer = (
+      <>
+        <Img src={cSrc} style={{...IMG, WebkitMaskImage: mBody, maskImage: mBody}} />
+        <Img src={cSrc} style={{...IMG, WebkitMaskImage: mHead, maskImage: mHead, transform: `translateY(${nodY}px) rotate(${nod}deg)`, transformOrigin: `${px}px ${ny}px`}} />
+      </>
+    );
+  } else layer = <Img src={cSrc} style={IMG} />;
   return (
     <AbsoluteFill style={{overflow: 'hidden', background: '#000'}}>
-      <Img src={src} style={{position: 'absolute', width: 1080, height: 1920, transform: tf, transformOrigin: `${ox * 100}% ${oy * 100}%`}} />
-      {g && (
-        <>
-          <Img src={src} style={{position: 'absolute', width: 1080, height: 1920, transform: `${tf} translateX(14px)`, transformOrigin: `${ox * 100}% ${oy * 100}%`, mixBlendMode: 'screen', opacity: 0.5, filter: 'hue-rotate(120deg)'}} />
-          <AbsoluteFill style={{background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 3px, transparent 3px 7px)'}} />
-        </>
-      )}
+      <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, transform: tf, transformOrigin: `${ox * 100}% ${oy * 100}%`, filter: g ? 'hue-rotate(60deg) saturate(1.6)' : undefined}}>
+        <Img src={staticFile(`hana/live/b${n}.jpg`)} style={IMG} />
+        <div style={{...IMG, transform: ctf, transformOrigin: `${px}px ${py}px`}}>{layer}</div>
+      </div>
+      {g && <AbsoluteFill style={{background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 3px, transparent 3px 7px)'}} />}
     </AbsoluteFill>
+  );
+};
+/** floating particles: leaves / dust / fireflies */
+const Motes: React.FC<{kind: 'leaf' | 'dust' | 'fly'; n?: number}> = ({kind, n = 14}) => {
+  const t = useSec();
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
+      {Array.from({length: n}, (_, i) => {
+        const r = (q: number) => {
+          const v = Math.sin(i * 127.1 + q * 311.7) * 43758.5453;
+          return v - Math.floor(v);
+        };
+        if (kind === 'leaf') {
+          const d = (t * (0.05 + r(1) * 0.05) + r(2)) % 1;
+          return <ellipse key={i} cx={r(3) * 1080 + Math.sin(t * 1.5 + i) * 70} cy={-40 + d * 2000} rx={14} ry={7} fill={i % 3 ? '#6FA83A' : '#C9A040'} opacity={0.8} transform={`rotate(${t * 120 + i * 40} ${r(3) * 1080 + Math.sin(t * 1.5 + i) * 70} ${-40 + d * 2000})`} />;
+        }
+        if (kind === 'fly') return <circle key={i} cx={r(1) * 1080 + Math.sin(t * 0.7 + i) * 50} cy={300 + r(2) * 1200 + Math.cos(t * 0.6 + i) * 40} r={6} fill="#FFF3A0" opacity={0.3 + 0.7 * Math.abs(Math.sin(t * 2 + i))} />;
+        return <circle key={i} cx={r(1) * 1080 + Math.sin(t * 0.3 + i) * 40} cy={(r(2) * 1920 - t * 12 * (0.5 + r(4))) % 1920 + (r(2) * 1920 - t * 12 < 0 ? 1920 : 0)} r={2 + r(3) * 4} fill="#FFE9C0" opacity={0.25 + 0.4 * Math.abs(Math.sin(t + i))} />;
+      })}
+    </svg>
   );
 };
 const Notes: React.FC<{t0: number; x: number; y: number}> = ({t0, x, y}) => {
@@ -242,7 +328,8 @@ const Beam: React.FC<{x: number; y: number}> = ({x, y}) => {
 
 const H1 = () => (
   <Scene4 {...sc('h1')} cam="none">
-    <Still img={11} k="h1" s={[1.0, 1.12]} oy={0.4} />
+    <Still img={11} k="h1" s={[1.0, 1.12]} oy={0.4} walk head={0.24} />
+    <Motes kind="leaf" n={8} />
     <Pop3 at={0.1} x={70} y={300}>
       <Pill text="NENEK" color="navy" size={58} />
     </Pop3>
@@ -253,7 +340,7 @@ const H1 = () => (
 );
 const H2 = () => (
   <Scene4 {...sc('h2')} cam="none" punch={[3.46]}>
-    <Still img={5} k="h2" s={[1.18, 1.04]} oy={0.3} />
+    <Still img={5} k="h2" s={[1.18, 1.04]} oy={0.3} head={0.42} talk pulse={{at: [3.46], dy: -16, rot: -1.5}} />
     <Floaters kind="sparkle" x={760} y={420} n={8} />
     <Pop3 at={3.46} x={230} y={1140}>
       <Pill text="HIDUNG PALING TAJAM" color="navy" size={48} />
@@ -262,7 +349,8 @@ const H2 = () => (
 );
 const H3 = () => (
   <Scene4 {...sc('h3')} cam="none">
-    <Still img={6} k="h3" s={[1.02, 1.3]} ox={0.85} oy={0.2} />
+    <Still img={6} k="h3" s={[1.02, 1.3]} ox={0.85} oy={0.2} head={0.4} pulse={{at: [5.6, 6.4, 7.2], dy: -8, rot: 1.2, dur: 0.5}} />
+    <Motes kind="leaf" n={8} />
     <Pop3 at={6.74} x={80} y={260}>
       <Pill text="HUJUNG KEBUN" color="green" size={50} />
     </Pop3>
@@ -270,7 +358,7 @@ const H3 = () => (
 );
 const H4 = () => (
   <Scene4 {...sc('h4')} cam="none" punch={[10.48]}>
-    <Still img={23} k="h4" s={[1.22, 1.04]} oy={0.4} shake={[{at: 8.1, amp: 10}]} />
+    <Still img={23} k="h4" s={[1.22, 1.04]} oy={0.4} shake={[{at: 8.1, amp: 10}]} pulse={{at: [8.1, 11.6], dy: -18}} />
     <TimeTag text="MALAM" />
     <Pop3 at={10.08} x={90} y={420}>
       <Pill text="DANIAL" color="navy" size={50} />
@@ -282,7 +370,7 @@ const H4 = () => (
 );
 const H5 = () => (
   <Scene4 {...sc('h5')} cam="none" punch={[15.46]}>
-    <Still img={13} k="h5" s={[1.14, 1.14]} x={[40, -40]} />
+    <Still img={13} k="h5" s={[1.14, 1.14]} x={[40, -40]} pulse={{at: [13.4, 14.1, 14.8, 15.5, 16.1], dx: 16, dy: -6, rot: 1.2, dur: 0.45}} />
     <Pop3 at={15.46} x={560} y={300}>
       <Pill text="KEDAP BUNYI" color="green" size={48} />
     </Pop3>
@@ -290,7 +378,7 @@ const H5 = () => (
 );
 const H6 = () => (
   <Scene4 {...sc('h6')} cam="none">
-    <Still img={21} k="h6" s={[1.04, 1.2]} oy={0.35} />
+    <Still img={21} k="h6" s={[1.04, 1.2]} oy={0.35} head={0.34} />
     <TimeTag text="BILIK NENEK" />
     <ThoughtBubbles items={[{at: 18.92, text: 'Mana dengkur dia?', x: 260, y: 1120, pop: 999}]} />
     <Pop3 at={20.1} x={600} y={300}>
@@ -300,7 +388,7 @@ const H6 = () => (
 );
 const H7 = () => (
   <Scene4 {...sc('h7')} cam="none" punch={[22.74]}>
-    <Still img={4} k="h7" s={[1.02, 1.22]} ox={0.8} oy={0.4} />
+    <Still img={4} k="h7" s={[1.02, 1.22]} ox={0.8} oy={0.4} pulse={{at: [21.9, 22.6], dx: 10, dy: 4}} />
     <Pop3 at={22.74} x={120} y={330}>
       <Pill text="ZZZ… GROOOK" color="navy" size={50} />
     </Pop3>
@@ -308,26 +396,27 @@ const H7 = () => (
 );
 const H8 = () => (
   <Scene4 {...sc('h8')} cam="none" punch={[26.14]}>
-    <Still img={9} k="h8" s={[1.04, 1.25]} ox={0.4} oy={0.45} glitch={26.14} shake={[{at: 26.14, dur: 0.6, amp: 18}, {at: 27.98, dur: 1.2, amp: 12}]} />
+    <Still img={9} k="h8" s={[1.04, 1.25]} ox={0.4} oy={0.45} glitch={26.14} beat shake={[{at: 26.14, dur: 0.6, amp: 18}, {at: 27.98, dur: 1.2, amp: 12}]} />
     <TimeTag text="TENGAH MALAM" />
     <BigWord at={27.98} text="KHHH… KHHH…" color="#FF8F6B" y={300} size={120} />
   </Scene4>
 );
 const H9 = () => (
   <Scene4 {...sc('h9')} cam="none">
-    <Still img={9} k="h9" s={[1.5, 1.6]} ox={0.35} oy={0.48} glitch={29.4} shake={[{at: 29.5, dur: 2.2, amp: 8}]} />
+    <Still img={9} k="h9" s={[1.5, 1.6]} ox={0.35} oy={0.48} glitch={29.4} beat shake={[{at: 29.5, dur: 2.2, amp: 8}]} />
     <BigWord at={29.82} text="PUT… PUT… PUT…" color="#fff" y={330} size={110} rot={-4} />
   </Scene4>
 );
 const H10 = () => (
   <Scene4 {...sc('h10')} cam="none" punch={[31.7, 32.04]}>
-    <Still img={18} k="h10" s={[1.06, 1.2]} ox={0.6} oy={0.5} shake={[{at: 31.7}, {at: 32.04}, {at: 32.44}]} />
+    <Still img={18} k="h10" s={[1.06, 1.2]} ox={0.6} oy={0.5} shake={[{at: 31.7}, {at: 32.04}, {at: 32.44}]} pulse={{at: [31.62, 31.96, 32.36], dx: 26, dy: -8, rot: 1.5, dur: 0.3}} />
     <BigWord at={31.7} text="TOK! TOK!" y={300} size={150} />
   </Scene4>
 );
 const H11 = () => (
   <Scene4 {...sc('h11')} cam="none">
-    <Still img={7} k="h11" s={[1.2, 1.2]} y={[-120, 140]} ox={0.6} oy={0.4} />
+    <Still img={7} k="h11" s={[1.2, 1.2]} y={[-120, 140]} ox={0.6} oy={0.4} move={{y: [-20, 25]}} sway={2} />
+    <Motes kind="fly" n={10} />
     <Pop3 at={37.36} x={110} y={1160}>
       <Pill text="PONDOK ATAS POKOK" color="green" size={46} />
     </Pop3>
@@ -335,7 +424,8 @@ const H11 = () => (
 );
 const H12 = () => (
   <Scene4 {...sc('h12')} cam="none" punch={[41.26]}>
-    <Still img={3} k="h12" s={[1.04, 1.45]} ox={0.78} oy={0.17} />
+    <Still img={3} k="h12" s={[1.04, 1.45]} ox={0.78} oy={0.17} pulse={{at: [40.86], dy: -22, dur: 0.5}} />
+    <Motes kind="leaf" n={8} />
     <TimeTag text="PAGI" />
     <Pop3 at={41.26} x={120} y={1160}>
       <Pill text="SELIPAR PINK?!" color="red" size={54} />
@@ -344,7 +434,8 @@ const H12 = () => (
 );
 const H13 = () => (
   <Scene4 {...sc('h13')} cam="none">
-    <Still img={10} k="h13" s={[1.25, 1.06]} ox={0.4} oy={0.35} />
+    <Still img={10} k="h13" s={[1.25, 1.06]} ox={0.4} oy={0.35} pulse={{at: [43.6, 44.2, 44.8, 45.4, 46.0], dy: -16, dx: 6, dur: 0.5}} />
+    <Motes kind="leaf" n={8} />
     <Pop3 at={44.42} x={600} y={1100}>
       <Pill text="CAT HIJAU" color="green" size={52} />
     </Pop3>
@@ -355,19 +446,21 @@ const H13 = () => (
 );
 const H14 = () => (
   <Scene4 {...sc('h14')} cam="none" punch={[50.3, 51.0]}>
-    <Still img={14} k="h14" s={[1.04, 1.22]} ox={0.6} oy={0.25} shake={[{at: 50.3, amp: 20}, {at: 51.0, amp: 22}]} />
+    <Still img={14} k="h14" s={[1.04, 1.22]} ox={0.6} oy={0.25} shake={[{at: 50.3, amp: 20}, {at: 51.0, amp: 22}]} pulse={{at: [47.8, 48.6, 49.4, 50.2, 50.9], dx: 12, dy: -26, rot: 2, dur: 0.45}} />
+    <Motes kind="leaf" n={8} />
     <TimeTag text="PETANG" />
     <BigWord at={51.0} text="TUK!" y={560} size={180} />
   </Scene4>
 );
 const H15 = () => (
   <Scene4 {...sc('h15')} cam="none">
-    <Still img={16} k="h15" s={[1.2, 1.08]} y={[-160, 80]} oy={0.5} />
+    <Still img={16} k="h15" s={[1.2, 1.08]} y={[-160, 80]} oy={0.5} move={{y: [-30, 40]}} pulse={{at: [51.7, 52.3, 52.9], dy: 14, dur: 0.4}} />
   </Scene4>
 );
 const H16 = () => (
   <Scene4 {...sc('h16')} cam="none">
-    <Still img={15} k="h16" s={[1.25, 1.05]} ox={0.3} oy={0.5} />
+    <Still img={15} k="h16" s={[1.25, 1.05]} ox={0.3} oy={0.5} pulse={{at: [54.0, 55.0, 56.0], dx: -18, dy: -4, rot: -1.5, dur: 0.6}} />
+    <Motes kind="dust" />
     <Pop3 at={55.22} x={150} y={300}>
       <Pill text="SAGA ARWAH ATUK" color="navy" size={50} />
     </Pop3>
@@ -375,7 +468,8 @@ const H16 = () => (
 );
 const H17 = () => (
   <Scene4 {...sc('h17')} cam="none">
-    <Still img={15} k="h17" s={[1.35, 1.5]} x={[120, -40]} ox={0.25} oy={0.45} />
+    <Still img={15} k="h17" s={[1.35, 1.5]} x={[120, -40]} ox={0.25} oy={0.45} pulse={{at: [57.3, 58.3, 59.3], dx: -18, rot: -1.5, dur: 0.6}} />
+    <Motes kind="dust" />
     <Pop3 at={58.46} x={560} y={1100}>
       <Pill text="TILAM" color="green" size={54} />
     </Pop3>
@@ -386,7 +480,7 @@ const H17 = () => (
 );
 const H18 = () => (
   <Scene4 {...sc('h18')} cam="none" punch={[61.84]}>
-    <Still img={1} k="h18" s={[1.04, 1.2]} ox={0.75} oy={0.8} shake={[{at: 61.84, amp: 14}]} />
+    <Still img={1} k="h18" s={[1.04, 1.2]} ox={0.75} oy={0.8} shake={[{at: 61.84, amp: 14}]} sway={0.4} pulse={{at: [61.9], dy: -14}} />
     <Notes t0={61.84} x={800} y={1450} />
     <TimeTag text="MALAM" />
     <Pop3 at={62.38} x={110} y={320}>
@@ -396,7 +490,8 @@ const H18 = () => (
 );
 const H19 = () => (
   <Scene4 {...sc('h19')} cam="none">
-    <Still img={2} k="h19" s={[1.2, 1.04]} ox={0.75} oy={0.25} />
+    <Still img={2} k="h19" s={[1.2, 1.04]} ox={0.75} oy={0.25} sway={2.5} />
+    <Motes kind="fly" n={10} />
     <Beam x={530} y={430} />
     <Pop3 at={64.52} x={90} y={1180}>
       <Pill text="LAMPU PICIT" color="navy" size={50} />
@@ -405,7 +500,8 @@ const H19 = () => (
 );
 const H20 = () => (
   <Scene4 {...sc('h20')} cam="none">
-    <Still img={24} k="h20" s={[1.04, 1.2]} oy={0.55} />
+    <Still img={24} k="h20" s={[1.04, 1.2]} oy={0.55} still />
+    <Motes kind="dust" n={22} />
     <Pop3 at={67.96} x={320} y={300}>
       <Pill text="STOR PADI" color="green" size={56} />
     </Pop3>
@@ -419,7 +515,8 @@ const H20 = () => (
 );
 const H21 = () => (
   <Scene4 {...sc('h21')} cam="none">
-    <Still img={24} k="h21" s={[1.45, 1.6]} x={[60, -60]} ox={0.5} oy={0.42} />
+    <Still img={24} k="h21" s={[1.45, 1.6]} x={[60, -60]} ox={0.5} oy={0.42} still />
+    <Motes kind="dust" n={22} />
     <Twinkle x={420} y={360} w={240} h={260} />
     <Pop3 at={72.06} x={80} y={1140}>
       <Pill text="KIPAS BATERI" color="navy" size={46} />
@@ -431,7 +528,7 @@ const H21 = () => (
 );
 const H22 = () => (
   <Scene4 {...sc('h22')} cam="none" punch={[77.52]}>
-    <Still img={19} k="h22" s={[1.2, 1.04]} ox={0.35} oy={0.5} />
+    <Still img={19} k="h22" s={[1.2, 1.04]} ox={0.35} oy={0.5} pulse={{at: [75.4, 76.2, 77.0, 77.8], dx: -20, dy: 4, rot: -1.5, dur: 0.6}} />
     <Pop3 at={77.52} x={280} y={300}>
       <Pill text="BILIK RAHSIA" color="red" size={58} />
     </Pop3>
@@ -439,13 +536,14 @@ const H22 = () => (
 );
 const H23 = () => (
   <Scene4 {...sc('h23')} cam="none">
-    <Still img={17} k="h23" s={[1.02, 1.14]} x={[-40, 20]} oy={0.35} />
+    <Still img={17} k="h23" s={[1.02, 1.14]} x={[-40, 20]} oy={0.35} walk={useSec() < 81.8} head={0.36} move={{x: [-60, 0]}} />
+    <Motes kind="leaf" n={6} />
     <TimeTag text="PAGI ESOK" />
   </Scene4>
 );
 const H24 = () => (
   <Scene4 {...sc('h24')} cam="none">
-    <Still img={17} k="h24" s={[1.7, 2.1]} ox={0.4} oy={0.27} shake={[{at: 83.7, amp: 6, dur: 0.3}, {at: 84.3, amp: 6, dur: 0.3}]} />
+    <Still img={17} k="h24" s={[1.7, 2.1]} ox={0.4} oy={0.27} shake={[{at: 83.7, amp: 6, dur: 0.3}, {at: 84.3, amp: 6, dur: 0.3}]} head={0.36} pulse={{at: [83.5, 83.9, 84.3, 84.7], dy: -8, rot: 1.5, dur: 0.3}} />
     <Pop3 at={83.7} x={330} y={1160}>
       <Pill text="SNIFF… SNIFF…" color="green" size={52} />
     </Pop3>
@@ -453,18 +551,18 @@ const H24 = () => (
 );
 const H25 = () => (
   <Scene4 {...sc('h25')} cam="none">
-    <Still img={22} k="h25" s={[1.06, 1.22]} ox={0.7} oy={0.5} shake={[{at: 85.94, amp: 10}, {at: 86.42, amp: 10}, {at: 86.9, amp: 10}, {at: 87.9, amp: 18}]} />
+    <Still img={22} k="h25" s={[1.06, 1.22]} ox={0.7} oy={0.5} shake={[{at: 85.94, amp: 10}, {at: 86.42, amp: 10}, {at: 86.9, amp: 10}, {at: 87.9, amp: 18}]} pulse={{at: [85.6, 86.1, 86.6, 87.1, 87.8], dx: 22, dy: -6, rot: 1.5, dur: 0.4}} />
   </Scene4>
 );
 const H26 = () => (
   <Scene4 {...sc('h26')} cam="none" punch={[88.7]}>
-    <Still img={8} k="h26" s={[1.15, 1.25]} oy={0.3} shake={[{at: 88.7, amp: 24}]} />
+    <Still img={8} k="h26" s={[1.15, 1.25]} oy={0.3} shake={[{at: 88.7, amp: 24}]} pulse={{at: [88.7], dy: -24, dur: 0.5}} />
     <BigWord at={88.75} text="KANTOI!" color="#FF5446" y={1060} size={190} />
   </Scene4>
 );
 const H27 = () => (
   <Scene4 {...sc('h27')} cam="none">
-    <Still img={20} k="h27" s={[1.04, 1.14]} oy={0.35} />
+    <Still img={20} k="h27" s={[1.04, 1.14]} oy={0.35} head={0.36} talk pulse={{at: [90.6, 91.2], dx: 8, rot: 1, dur: 0.5}} />
     <Pop3 at={90.38} x={420} y={260}>
       <Speech text="Ingat durian gugur?" w={560} size={44} />
     </Pop3>
@@ -472,7 +570,7 @@ const H27 = () => (
 );
 const H27b = () => (
   <Scene4 {...sc('h27b')} cam="none">
-    <Still img={12} k="h27b" s={[1.12, 1.02]} oy={0.35} />
+    <Still img={12} k="h27b" s={[1.12, 1.02]} oy={0.35} head={0.33} talk pulse={{at: [92.3, 93.2], dy: -10, dur: 0.5}} />
     <Pop3 at={92.28} x={300} y={240}>
       <Speech text="Macam mana Nenek tahu?" tail="R" w={640} size={46} />
     </Pop3>
@@ -480,7 +578,8 @@ const H27b = () => (
 );
 const H28 = () => (
   <Scene4 {...sc('h28')} cam="none">
-    <Still img={6} k="h28" s={[1.3, 1.1]} ox={0.4} oy={0.3} />
+    <Still img={6} k="h28" s={[1.3, 1.1]} ox={0.4} oy={0.3} head={0.4} talk />
+    <Motes kind="leaf" n={6} />
     <Pop3 at={94.8} x={110} y={1170}>
       <Pill text="HUJUNG KEBUN ✓" color="green" size={48} />
     </Pop3>
@@ -488,7 +587,7 @@ const H28 = () => (
 );
 const H28b = () => (
   <Scene4 {...sc('h28b')} cam="none" punch={[97.16]}>
-    <Still img={5} k="h28b" s={[1.04, 1.2]} ox={0.35} oy={0.3} />
+    <Still img={5} k="h28b" s={[1.04, 1.2]} ox={0.35} oy={0.3} head={0.42} talk pulse={{at: [97.2, 98.6], dy: -12, rot: -1.5, dur: 0.5}} />
     <Pop3 at={98.56} x={150} y={1170}>
       <Pill text="DARI DAPUR LAGI" color="red" size={52} />
     </Pop3>
