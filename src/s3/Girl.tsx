@@ -226,8 +226,8 @@ export const Girl: React.FC<{
   old?: boolean; // nenek: glasses, wrinkles, grey brows
   sniff?: boolean; // nostrils flare + scent lines into the nose
   blush?: boolean; // embarrassed red cheeks
-  facial?: {misai?: number; janggut?: number; jambang?: number; dada?: number}; // guy facial/chest hair opacity 0..1
-}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400, guy, glam, sweat = 0, stink, product = 'acne/produk.png', productAsp = 628 / 2043, sprayAt, old, sniff, blush, facial}) => {
+  facial?: {misai?: number; janggut?: number; jambang?: number; dada?: number; kaki?: number; ketiak?: number}; shorts?: boolean; // guy facial/chest hair opacity 0..1
+}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400, guy, glam, sweat = 0, stink, product = 'acne/produk.png', productAsp = 628 / 2043, sprayAt, old, sniff, blush, facial, shorts}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -351,7 +351,24 @@ export const Girl: React.FC<{
         {/* body */}
         <g transform={bodyTf}>
           <g transform={`translate(0 ${breathe * 0.3})`}>
-            {guy ? (
+            {guy && shorts ? (
+              <>
+                <path d="M128 630 L186 630 L184 775 L136 775 Z" fill={SKIN} {...L} />
+                <path d="M214 630 L272 630 L264 775 L216 775 Z" fill={SKIN} {...L} />
+                {(facial?.kaki ?? 0) > 0 && (
+                  <g opacity={facial!.kaki} stroke="#2A1E1A" strokeWidth={2.6} strokeLinecap="round">
+                    {Array.from({length: 26}, (_, i) => {
+                      const leg = i % 2;
+                      const x = (leg ? 222 : 140) + ((i * 37) % 40);
+                      const y = 650 + ((i * 53) % 110);
+                      return <line key={i} x1={x} y1={y} x2={x + (leg ? 5 : -5)} y2={y + 10} />;
+                    })}
+                  </g>
+                )}
+                <path d="M108 555 L196 555 L192 640 L124 640 Z" fill={o.skirt} {...L} />
+                <path d="M204 555 L292 555 L282 640 L208 640 Z" fill={o.skirt} {...L} />
+              </>
+            ) : guy ? (
               <>
                 <path d="M108 555 L196 555 L190 775 L122 775 Z" fill={o.skirt} {...L} />
                 <path d="M204 555 L292 555 L278 775 L210 775 Z" fill={o.skirt} {...L} />

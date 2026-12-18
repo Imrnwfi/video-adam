@@ -10,7 +10,7 @@ import {Caption3, F_SANS, GREEN, Handle3, INK, Pill, Pop3, RED, Room, W3, useSec
 import {Enter, Scene4, Vignette} from './s3/cam';
 import {Floaters, ThoughtBubbles, WallClock} from './s3/broll';
 import {Magnifier} from './s3/art-acne';
-import {AT_ASP, AT_COLORS, BackReach, BladeTech, BodyMap, Clipper, DreamSky, HeadIcon, Invite, Legs, Rays, Regrow, RpmBars, Splash, ToolIcon, ToolStorm, Wardrobe} from './s3/art-alltou';
+import {AT_ASP, AT_COLORS, BackReach, Bulb, Glare, LivingRoom, Scribble, Sofa, VanishRazor, BladeTech, BodyMap, Clipper, DreamSky, HeadIcon, Invite, Legs, Rays, Regrow, RpmBars, Splash, ToolIcon, ToolStorm, Wardrobe} from './s3/art-alltou';
 import captions from './captions-alltou.json';
 
 export const ALLTOU_S = 183.8;
@@ -33,7 +33,8 @@ type S = {from: number; to: number; enter?: Enter};
 const SC: Record<string, S> = {
   a1: {from: 0, to: 5.02, enter: 'iris'},
   a2: {from: 5.02, to: 11.22, enter: 'zoom'},
-  a3: {from: 11.22, to: 17.14, enter: 'whip'},
+  a3: {from: 11.22, to: 14.46, enter: 'whip'},
+  a3b: {from: 14.46, to: 17.14, enter: 'whipL'},
   a4: {from: 17.14, to: 21.66, enter: 'zoom'},
   a5: {from: 21.66, to: 27.02, enter: 'flash'},
   a6: {from: 27.02, to: 36.44, enter: 'slide'},
@@ -66,16 +67,14 @@ const sc = (k: string) => SC[k];
 const GIRL = {glam: true, outfit: 'casual' as const};
 
 /* ---------- 0:00 a world without hair ---------- */
+// a man with moustache, beard, sideburns, leg hair
 const A1 = () => (
   <Scene4 {...sc('a1')} cam="in" amt={0.8}>
     <DreamSky />
-    <Ch x={280} w={260}>
-      <Girl w={260} guy outfit="tshirt" expr="think" look={-1} facial={{misai: 1, janggut: 1, jambang: 1}} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
+    <Ch x={300} w={480} ground={1370}>
+      <Girl w={480} guy shorts outfit="tshirt" expr="think" look={-1} facial={{misai: 1, janggut: 1, jambang: 1, dada: 1, kaki: 1}} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
     </Ch>
-    <Ch x={560} w={250}>
-      <Girl w={250} {...GIRL} expr="think" look={-1} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
-    </Ch>
-    <ThoughtBubbles items={[{at: 1.4, text: 'Dunia tanpa bulu?', x: 260, y: 420, pop: 999}]} />
+    <ThoughtBubbles items={[{at: 1.4, text: 'Dunia tanpa bulu?', x: 120, y: 250, pop: 999}]} />
   </Scene4>
 );
 
@@ -86,14 +85,14 @@ const A2 = () => {
     <Scene4 {...sc('a2')} cam="in" amt={0.7} punch={[5.02, 6.02, 6.88, 7.76, 8.76]}>
       <DreamSky a="#CFE3FF" b="#FFF0F6" />
       <G x={120} y={130}>
-        <Girl w={600} guy outfit="tshirt" expr={t > 9.9 ? 'happy' : 'shock'} facial={{misai: fadeOut(t, 5.02), janggut: fadeOut(t, 6.02), jambang: fadeOut(t, 6.88), dada: fadeOut(t, 7.76)}} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 9.9, L: HAND.hipL, R: HAND.waveR}]} />
+        <Girl w={600} guy shorts outfit="tshirt" expr={t > 9.9 ? 'happy' : 'shock'} facial={{misai: fadeOut(t, 5.02), janggut: fadeOut(t, 6.02), jambang: fadeOut(t, 6.88), dada: fadeOut(t, 7.76), kaki: fadeOut(t, 8.76)}} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 9.9, L: HAND.hipL, R: HAND.waveR}]} />
       </G>
       {[
         ['MISAI', 5.02, 60, 260],
         ['JANGGUT', 6.02, 700, 330],
         ['JAMBANG', 6.88, 40, 470],
         ['BULU DADA', 7.76, 690, 560],
-        ['BULU KAKI', 8.76, 60, 720],
+        ['BULU KAKI', 8.76, 640, 1020],
       ].map(([txt, at, x, y]) => (
         <Pop3 key={txt as string} at={at as number} x={x as number} y={y as number}>
           <div style={{position: 'relative'}}>
@@ -109,47 +108,56 @@ const A2 = () => {
   );
 };
 
-// no weekly shaving: misai, ketiak
-const WeekRow: React.FC<{t0: number; label: string}> = ({t0, label}) => {
+// shaving the moustache in the mirror — the razor vanishes
+const A3 = () => {
   const t = useSec();
-  const d = ['I', 'S', 'R', 'K', 'J', 'S', 'A'];
   return (
-    <div style={{display: 'flex', alignItems: 'center', gap: 14}}>
-      <div style={{width: 210, fontFamily: F_SANS, fontWeight: 900, fontSize: 40, color: INK}}>{label}</div>
-      {d.map((x, i) => {
-        const cross = t > t0 + 0.4 + i * 0.12;
-        return (
-          <div key={i} style={{position: 'relative', width: 96, height: 110, background: '#fff', border: `5px solid ${INK}`, borderRadius: 16, textAlign: 'center', fontFamily: F_SANS, fontWeight: 900, fontSize: 30, color: INK}}>
-            {x}
-            {(i === 0 || i === 3) && (
-              <div style={{position: 'absolute', left: 10, top: 30}}>
-                <ToolIcon k="razor" size={72} />
-              </div>
-            )}
-            {cross && (i === 0 || i === 3) && <div style={{position: 'absolute', left: 0, right: 0, top: 18, fontSize: 80, color: RED, fontWeight: 900}}>✕</div>}
-          </div>
-        );
-      })}
-    </div>
+    <Scene4 {...sc('a3')} cam="in" amt={0.7} ox={0.5} oy={0.35}>
+      <Room kind="bath" />
+      <Ch x={320} w={440}>
+        <Girl w={440} guy outfit="tshirt" expr={t > 13.35 ? 'shock' : 'neutral'} facial={{misai: 1 - lin(t, 13.3, 13.9)}} hands={[{t: 0, L: HAND.downL, R: HAND.mouthR}, {t: 13.6, L: HAND.downL, R: HAND.downR}]} />
+      </Ch>
+      <G x={500} y={500}>
+        <VanishRazor gone={13.3} size={180} rot={-20} />
+      </G>
+      <Glare />
+      <Pop3 at={13.5} x={600} y={360}>
+        <QMark size={150} />
+      </Pop3>
+      <Pop3 at={12.2} x={140} y={1200}>
+        <Pill text="TAK PERLU CUKUR MISAI" color="navy" size={46} />
+      </Pop3>
+    </Scene4>
   );
 };
-const A3 = () => (
-  <Scene4 {...sc('a3')} cam="out" amt={0.8}>
-    <Bg a="#FFFFFF" b="#E3EEF8" />
-    <Pop3 at={11.3} x={240} y={260}>
-      <Pill text="TAK PERLU CUKUR" color="navy" size={52} />
-    </Pop3>
-    <Pop3 at={12.8} x={20} y={500}>
-      <WeekRow t0={13.08} label="MISAI" />
-    </Pop3>
-    <Pop3 at={15.2} x={20} y={720}>
-      <WeekRow t0={15.72} label="KETIAK" />
-    </Pop3>
-    <Ch x={390} w={200} ground={1300}>
-      <Girl w={200} guy outfit="tshirt" expr="happy" bounce={0.4} hands={[{t: 0, L: HAND.hipL, R: HAND.waveR}]} />
-    </Ch>
-  </Scene4>
-);
+
+// shaving the armpit — the razor vanishes
+const A3b = () => {
+  const t = useSec();
+  const hair = 1 - lin(t, 16.2, 16.7);
+  return (
+    <Scene4 {...sc('a3b')} cam="in" amt={0.7} ox={0.55} oy={0.35}>
+      <Room kind="bath" />
+      <Ch x={300} w={440}>
+        <Girl w={440} guy outfit="tshirt" expr={t > 16.25 ? 'happy' : 'neutral'} hands={[{t: 0, L: [255, 330], R: HAND.waveR}]} />
+      </Ch>
+      <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
+        <g opacity={hair} stroke="#2A1E1A" strokeWidth={4} strokeLinecap="round">
+          {Array.from({length: 9}, (_, i) => (
+            <line key={i} x1={592 + (i % 3) * 12} y1={705 + Math.floor(i / 3) * 14} x2={598 + (i % 3) * 12} y2={716 + Math.floor(i / 3) * 14} />
+          ))}
+        </g>
+      </svg>
+      <G x={560} y={600}>
+        <VanishRazor gone={16.2} size={170} rot={40} />
+      </G>
+      <Glare />
+      <Pop3 at={15.0} x={120} y={1200}>
+        <Pill text="TAK PERLU CUKUR KETIAK" color="navy" size={46} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 const A4 = () => (
   <Scene4 {...sc('a4')} cam="in" amt={0.9} punch={[17.88]}>
@@ -214,17 +222,20 @@ const A6 = () => (
 );
 
 /* ---------- 0:36 the invitation ---------- */
-const A7 = () => (
-  <Scene4 {...sc('a7')} cam="in" amt={0.8} punch={[38.94]}>
-    <Room kind="bedroomDay" />
-    <Ch x={80} w={330}>
-      <Girl w={330} {...GIRL} expr={useSec() > 38.9 ? 'happy' : 'neutral'} holdR="phone" bounce={useSec() > 38.9 ? 0.5 : 0} hands={[{t: 0, L: HAND.downL, R: HAND.phoneR}]} />
-    </Ch>
-    <G x={590} y={330}>
-      <Invite t0={38.94} />
-    </G>
-  </Scene4>
-);
+const A7 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a7')} cam="in" amt={0.8} punch={[38.94]}>
+      <Room kind="bedroomDay" />
+      <Ch x={80} w={330}>
+        <Girl w={330} guy outfit="tshirt" facial={{misai: 1}} expr={t > 38.9 ? 'happy' : 'neutral'} holdR="phone" bounce={t > 38.9 ? 0.5 : 0} hands={[{t: 0, L: HAND.downL, R: HAND.phoneR}]} />
+      </Ch>
+      <G x={590} y={330}>
+        <Invite t0={38.94} />
+      </G>
+    </Scene4>
+  );
+};
 
 const A8 = () => {
   const t = useSec();
@@ -235,84 +246,83 @@ const A8 = () => {
         <Wardrobe t0={41.26} />
       </G>
       <Ch x={40} w={300}>
-        <Girl w={300} {...GIRL} outfit={t > 43.46 ? 'dress' : 'casual'} expr="happy" bounce={t > 43.46 ? 0.5 : 0} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}, {t: 43.4, L: HAND.hipL, R: HAND.waveR}]} />
+        <Girl w={300} guy outfit={t > 43.46 ? 'kemeja' : 'tshirt'} facial={{misai: 1}} expr="happy" bounce={t > 43.46 ? 0.5 : 0} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}, {t: 43.4, L: HAND.hipL, R: HAND.waveR}]} />
       </Ch>
       <Pop3 at={43.46} x={500} y={1000}>
-        <Pill text="DRESS CANTIK ✓" color="green" size={46} />
+        <Pill text="DAH PILIH BAJU ✓" color="green" size={44} />
       </Pop3>
       <Floaters kind="sparkle" x={180} y={700} n={6} />
     </Scene4>
   );
 };
 
-// legs: hair already long
-const A9 = () => (
-  <Scene4 {...sc('a9')} cam="in" amt={1.1} oy={0.5} punch={[47.82]}>
-    <Bg a="#FFF0F4" b="#F2C6D3" />
-    <G x={150} y={300}>
-      <Legs grow={[0.1, 1.5]} growT={[46.4, 47.9]} />
-    </G>
-    <Pop3 at={47.08} x={600} y={260}>
-      <Magnifier size={330}>
-        <svg width={1000} height={900} viewBox="0 0 1000 900">
-          <rect width={1000} height={900} fill="#F6C9A6" />
-          {Array.from({length: 40}, (_, i) => (
-            <line key={i} x1={80 + (i % 8) * 110} y1={120 + Math.floor(i / 8) * 150} x2={110 + (i % 8) * 110} y2={190 + Math.floor(i / 8) * 150} stroke="#3A2A22" strokeWidth={14} strokeLinecap="round" />
-          ))}
-        </svg>
-      </Magnifier>
-    </Pop3>
-    <Pop3 at={47.82} x={100} y={200}>
-      <Pill text="PANJANG!" color="red" size={60} />
-    </Pop3>
-  </Scene4>
-);
+// getting ready at the mirror: moustache not shaved, leg hair long — stressed
+const A9 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a9')} cam="in" amt={1.0} oy={0.4} punch={[47.82]}>
+      <Room kind="bath" />
+      <Ch x={300} w={430} ground={1300}>
+        <Girl w={430} guy shorts outfit="kemeja" facial={{misai: 1, janggut: 0.6, kaki: 1}} sweat={lin(t, 45.5, 46.5)} expr={t > 46.3 ? 'shock' : 'happy'} hands={[{t: 0, L: HAND.downL, R: HAND.downR}, {t: 46.3, L: HAND.cheekL, R: HAND.cheekR}]} />
+      </Ch>
+      <Glare />
+      <Pop3 at={46.34} x={60} y={260}>
+        <Pill text="MISAI BELUM CUKUR!" color="red" size={46} />
+      </Pop3>
+      <Pop3 at={47.82} x={520} y={960}>
+        <Pill text="BULU KAKI PANJANG!" color="red" size={40} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
-const A10 = () => (
-  <Scene4 {...sc('a10')} cam="in" amt={1.3}>
-    <Bg a="#C9CFE0" b="#8E98B4" />
-    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
-      <g transform="translate(540 300)">
-        <ellipse cx={-80} cy={0} rx={130} ry={80} fill="#6E7891" />
-        <ellipse cx={60} cy={-20} rx={150} ry={95} fill="#6E7891" />
-        {Array.from({length: 10}, (_, i) => {
-          const d = ((useSec() * 1.5 + i / 10) % 1);
-          return <line key={i} x1={-180 + i * 38} y1={80 + d * 700} x2={-188 + i * 38} y2={110 + d * 700} stroke="#8FD3F4" strokeWidth={6} strokeLinecap="round" />;
-        })}
-      </g>
-    </svg>
-    <Ch x={360} w={300}>
-      <Girl w={300} {...GIRL} outfit="dress" expr="sad" hands={[{t: 0, L: HAND.downL, R: HAND.downR}]} />
-    </Ch>
-    <Pop3 at={49.08} x={350} y={760}>
-      <Pill text="MOOD ↓" color="navy" size={52} />
-    </Pop3>
-  </Scene4>
-);
+// mood: happy → frazzled
+const A10 = () => {
+  const t = useSec();
+  const k = lin(t, 49.0, 49.4);
+  return (
+    <Scene4 {...sc('a10')} cam="in" amt={1.3}>
+      <Bg a="#FFE9A8" b="#FFC2D4" />
+      <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 42%, #C9CFE0 0%, #7E89A8 100%)', opacity: k}} />
+      {k < 0.5 && <Floaters kind="sparkle" x={540} y={600} n={8} />}
+      <Ch x={330} w={420}>
+        <Girl w={420} guy outfit="kemeja" facial={{misai: 1}} sweat={k} expr={k > 0.5 ? 'angry' : 'happy'} bounce={k > 0.5 ? 0 : 0.5} hands={[{t: 0, L: HAND.hipL, R: HAND.waveR}, {t: 49.1, L: HAND.cheekL, R: HAND.cheekR}]} />
+      </Ch>
+      <G x={440} y={260}>
+        <Scribble at={49.1} size={220} />
+      </G>
+      <Pop3 at={49.08} x={90} y={330}>
+        <Pill text="MOOD ↓" color="navy" size={52} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 /* ---------- 0:50 shaving is a hassle ---------- */
-const A11 = () => (
-  <Scene4 {...sc('a11')} cam="in" amt={0.7} punch={[55.16]}>
-    <Room kind="bath" />
-    <G x={620} y={240}>
-      <WallClock size={340} speed={6} t0={50.26} />
-    </G>
-    <Ch x={110} w={330}>
-      <Girl w={330} {...GIRL} expr={useSec() > 54.9 ? 'pain' : 'think'} holdR="none" hands={[{t: 50, L: HAND.downL, R: HAND.chinR}, {t: 52.5, L: [120, 420], R: [330, 420]}]} />
-    </Ch>
-    <Pop3 at={52.76} x={500} y={700}>
-      <div style={{transform: `rotate(${Math.sin(useSec() * 14) * 8}deg)`}}>
-        <ToolIcon k="razor" size={240} />
-      </div>
-    </Pop3>
-    <Pop3 at={53.96} x={600} y={1000}>
-      <Pill text="HATI-HATI…" color="white" size={42} />
-    </Pop3>
-    <Pop3 at={55.16} x={260} y={240}>
-      <Pill text="ADUH! LUKA" color="red" size={50} />
-    </Pop3>
-  </Scene4>
-);
+// woman shaving her legs: takes time, careful… cut
+const A11 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a11')} cam="in" amt={0.7} punch={[55.16]}>
+      <Room kind="bath" />
+      <G x={800} y={240}>
+        <WallClock size={220} speed={6} t0={50.26} />
+      </G>
+      <Ch x={20} w={300}>
+        <Girl w={300} glam outfit="towel" expr={t > 55.1 ? 'pain' : 'think'} look={1} hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
+      </Ch>
+      <G x={360} y={420}>
+        <Legs w={580} grow={[1.1, 1.1]} shaveAt={50.5} shaveDur={5.4} razor bleedAt={55.16} />
+      </G>
+      <Pop3 at={53.96} x={560} y={1150}>
+        <Pill text="HATI-HATI…" color="white" size={42} />
+      </Pop3>
+      <Pop3 at={55.16} x={340} y={300}>
+        <Pill text="ADUH! LUKA" color="red" size={50} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 const A12 = () => (
   <Scene4 {...sc('a12')} cam="in" amt={0.8}>
@@ -359,30 +369,53 @@ const A14 = () => (
   </Scene4>
 );
 
-const A15 = () => (
-  <Scene4 {...sc('a15')} cam="in" amt={0.7}>
-    <Room kind="bath" />
-    <ToolStorm t0={73.68} />
-    <Ch x={360} w={300}>
-      <Girl w={300} {...GIRL} expr={useSec() > 76.5 ? 'angry' : 'think'} hands={[{t: 70.8, L: HAND.downL, R: HAND.chinR}, {t: 76.4, L: HAND.cheekL, R: HAND.cheekR}]} />
-    </Ch>
-    <Pop3 at={77.3} x={230} y={230}>
-      <Pill text="ALAT BERLAINAN?!" color="red" size={50} />
-    </Pop3>
-  </Scene4>
-);
+// both on the sofa, thinking: a different tool every time?
+const A15 = () => {
+  const t = useSec();
+  return (
+    <Scene4 {...sc('a15')} cam="in" amt={0.7}>
+      <LivingRoom />
+      <ToolStorm t0={73.68} />
+      <Ch x={190} w={300} ground={1284}>
+        <Girl w={300} guy outfit="tshirt" expr="think" hands={[{t: 0, L: HAND.downL, R: HAND.chinR}]} />
+      </Ch>
+      <Ch x={590} w={300} ground={1284}>
+        <Girl w={300} {...GIRL} expr={t > 76.5 ? 'angry' : 'think'} look={-1} hands={[{t: 70.8, L: HAND.downL, R: HAND.chinR}, {t: 76.4, L: HAND.cheekL, R: HAND.cheekR}]} />
+      </Ch>
+      <Sofa y={1080} />
+      <Pop3 at={72.28} x={270} y={500}>
+        <QMark size={130} />
+      </Pop3>
+      <Pop3 at={72.6} x={680} y={500}>
+        <QMark size={130} />
+      </Pop3>
+      <Pop3 at={77.3} x={230} y={230}>
+        <Pill text="ALAT BERLAINAN?!" color="red" size={50} />
+      </Pop3>
+    </Scene4>
+  );
+};
 
 /* ---------- 1:18 the product ---------- */
+// …then they get the idea
 const A16 = () => (
   <Scene4 {...sc('a16')} cam="in" amt={1}>
-    <Bg a="#FFF3F7" b="#F7B6C8" />
-    <Rays />
-    <ToolStorm t0={-99} out={78.6} />
+    <LivingRoom />
     <Floaters kind="sparkle" x={540} y={760} n={10} />
-    <Ch x={390} w={300} ground={1230}>
-      <Girl w={300} {...GIRL} expr="happy" bounce={0.5} hands={[{t: 0, L: HAND.hipL, R: HAND.waveR}]} />
+    <Ch x={190} w={300} ground={1284}>
+      <Girl w={300} guy outfit="tshirt" expr="happy" bounce={0.5} hands={[{t: 0, L: HAND.downL, R: HAND.upR}]} />
     </Ch>
-    <Pop3 at={80.54} x={300} y={1100}>
+    <Ch x={590} w={300} ground={1284}>
+      <Girl w={300} {...GIRL} expr="happy" bounce={0.5} hands={[{t: 0, L: HAND.downL, R: HAND.upR}]} />
+    </Ch>
+    <Sofa y={1080} />
+    <G x={260} y={420}>
+      <Bulb at={78.5} size={150} />
+    </G>
+    <G x={660} y={420}>
+      <Bulb at={78.7} size={150} />
+    </G>
+    <Pop3 at={80.54} x={300} y={230}>
       <Pill text="MUDAHKAN KERJA" color="green" size={50} />
     </Pop3>
   </Scene4>
@@ -666,7 +699,7 @@ const SFX: [string, number, number?][] = [
 ];
 
 export const AlltouVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
-  const scenes = [A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29];
+  const scenes = [A1, A2, A3, A3b, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29];
   return (
     <AbsoluteFill style={{background: '#000'}}>
       {scenes.map((C, i) => (

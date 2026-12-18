@@ -195,7 +195,7 @@ export const Regrow: React.FC<{cutAt: number; w?: number; dayAt?: number}> = ({c
 };
 
 /* ---------- legs (knee down) with hair growing, optional trimmer pass ---------- */
-export const Legs: React.FC<{grow?: [number, number]; growT?: [number, number]; shaveAt?: number; shaveDur?: number; clipper?: string; w?: number}> = ({grow = [1, 1], growT = [0, 1], shaveAt, shaveDur = 2.4, clipper = 'alltou/c3.png', w = 760}) => {
+export const Legs: React.FC<{grow?: [number, number]; growT?: [number, number]; shaveAt?: number; shaveDur?: number; clipper?: string; w?: number; razor?: boolean; bleedAt?: number}> = ({grow = [1, 1], growT = [0, 1], shaveAt, shaveDur = 2.4, clipper = 'alltou/c3.png', w = 760, razor, bleedAt}) => {
   const [t] = useT();
   const g = grow[0] + (grow[1] - grow[0]) * cl((t - growT[0]) / (growT[1] - growT[0]));
   const sx = shaveAt === undefined ? -1 : cl((t - shaveAt) / shaveDur); // 0..1 down the leg
@@ -230,7 +230,26 @@ export const Legs: React.FC<{grow?: [number, number]; growT?: [number, number]; 
             <circle key={`p${i}`} cx={260 + (rnd(i + Math.floor(t * 10)) - 0.5) * 260} cy={shavedY + 40 + rnd(i * 3 + Math.floor(t * 10)) * 50} r={4} fill={HAIR} opacity={0.6} />
           ))}
       </svg>
-      {shaveAt !== undefined && sx > 0 && sx < 1 && (
+      {bleedAt !== undefined && t > bleedAt && shaveAt !== undefined && (() => {
+        const cy = cl((bleedAt - shaveAt) / shaveDur) * 700 + 20;
+        const a = t - bleedAt;
+        return (
+          <svg width={w} height={w * 1.15} viewBox="0 0 780 900" style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
+            <path d={`M215 ${cy} L${215 + 70 * cl(a / 0.15)} ${cy + 8}`} stroke="#C8102E" strokeWidth={7} strokeLinecap="round" />
+            {[0, 1, 2].map((i) => {
+              const d = cl((a - 0.15 - i * 0.25) / 1.2);
+              if (d <= 0) return null;
+              return <path key={i} d={`M${232 + i * 20} ${cy + 6} L${232 + i * 20} ${cy + 6 + d * (60 + i * 30)}`} stroke="#C8102E" strokeWidth={9 - i} strokeLinecap="round" />;
+            })}
+          </svg>
+        );
+      })()}
+      {razor && shaveAt !== undefined && sx > 0 && sx < 1 && (
+        <div style={{position: 'absolute', left: (w * 250) / 780 - 40 + Math.sin(t * 7) * 6, top: ((shavedY + 10) / 900) * w * 1.15 - 120, transform: 'rotate(150deg)'}}>
+          <Razor size={200} />
+        </div>
+      )}
+      {!razor && shaveAt !== undefined && sx > 0 && sx < 1 && (
         <div style={{position: 'absolute', left: w * 0.3 + Math.sin(t * 9) * 8, top: ((shavedY + 30) / 900) * w * 1.15 - 840, transform: 'rotate(180deg)', transformOrigin: '50% 100%'}}>
           <Img src={staticFile(clipper)} style={{width: 420 * AT_ASP, height: 420}} />
         </div>
@@ -481,6 +500,103 @@ export const BackReach: React.FC<{size?: number}> = ({size = 560}) => {
         <circle r={46} fill="none" stroke={RED} strokeWidth={8} strokeDasharray="14 10" />
         <path d="M-18 -18 L18 18 M18 -18 L-18 18" stroke={RED} strokeWidth={9} strokeLinecap="round" />
       </g>
+    </svg>
+  );
+};
+
+/* ---------- bare razor (no badge) ---------- */
+export const Razor: React.FC<{size?: number}> = ({size = 200}) => (
+  <svg width={size} height={size} viewBox="-100 -100 200 200" style={{overflow: 'visible'}}>
+    <rect x={-12} y={-20} width={24} height={110} rx={9} fill="#7C9CE0" {...L} />
+    <rect x={-58} y={-56} width={116} height={40} rx={9} fill="#DDE2EA" {...L} />
+    <line x1={-46} y1={-36} x2={46} y2={-36} stroke={INK} strokeWidth={3} />
+  </svg>
+);
+
+/* razor that vanishes in a poof at `gone` */
+export const VanishRazor: React.FC<{gone: number; size?: number; rot?: number; jig?: number}> = ({gone, size = 200, rot = 0, jig = 1}) => {
+  const [t] = useT();
+  const k = 1 - cl((t - gone) / 0.25);
+  const p = cl((t - gone) / 0.6);
+  return (
+    <div style={{position: 'relative', width: size, height: size}}>
+      {k > 0 && (
+        <div style={{transform: `rotate(${rot + Math.sin(t * 12) * 10 * jig}deg) scale(${k})`, opacity: k}}>
+          <Razor size={size} />
+        </div>
+      )}
+      {p > 0 && p < 1 && (
+        <svg width={size * 2} height={size * 2} viewBox="-100 -100 200 200" style={{position: 'absolute', left: -size / 2, top: -size / 2, overflow: 'visible'}}>
+          <circle r={20 + p * 70} fill="none" stroke="#fff" strokeWidth={10 * (1 - p)} />
+          {Array.from({length: 8}, (_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return <path key={i} d="M0 -12 L4 -4 L12 0 L4 4 L0 12 L-4 4 L-12 0 L-4 -4 Z" fill="#FFD34A" stroke={INK} strokeWidth={2} transform={`translate(${Math.cos(a) * p * 90} ${Math.sin(a) * p * 90}) scale(${1 - p * 0.6})`} />;
+          })}
+        </svg>
+      )}
+    </div>
+  );
+};
+
+/* mirror glare overlay */
+export const Glare: React.FC = () => {
+  const [t] = useT();
+  const x = ((t * 120) % 1600) - 400;
+  return (
+    <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
+      <path d={`M${x} 200 L${x + 90} 200 L${x - 260} 1100 L${x - 350} 1100 Z`} fill="#fff" opacity={0.25} />
+      <path d={`M${x + 140} 200 L${x + 170} 200 L${x - 180} 1100 L${x - 210} 1100 Z`} fill="#fff" opacity={0.3} />
+    </svg>
+  );
+};
+
+/* light bulb idea */
+export const Bulb: React.FC<{at: number; size?: number}> = ({at, size = 160}) => {
+  const [t, f] = useT();
+  const k = back((t - at) / 0.35);
+  if (k <= 0) return null;
+  const glow = 0.5 + Math.sin(f * 0.4) * 0.2;
+  return (
+    <svg width={size} height={size * 1.4} viewBox="-70 -80 140 200" style={{overflow: 'visible', transform: `scale(${k})`}}>
+      <circle r={70} fill="#FFE680" opacity={glow} />
+      {Array.from({length: 8}, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return <line key={i} x1={Math.cos(a) * 62} y1={Math.sin(a) * 62} x2={Math.cos(a) * 82} y2={Math.sin(a) * 82} stroke={INK} strokeWidth={5} strokeLinecap="round" />;
+      })}
+      <path d="M-40 -10 A44 44 0 1 1 40 -10 Q30 20 22 40 L-22 40 Q-30 20 -40 -10 Z" fill="#FFD34A" {...L} />
+      <rect x={-22} y={40} width={44} height={30} rx={6} fill="#B8BCC8" {...L} />
+      <path d="M-10 30 L-10 0 L0 10 L10 0 L10 30" fill="none" stroke={INK} strokeWidth={4} />
+    </svg>
+  );
+};
+
+/* living-room sofa (front layer — characters stand behind it so they read as seated) */
+export const Sofa: React.FC<{y: number}> = ({y}) => (
+  <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position: 'absolute', left: 0, top: 0}}>
+    <rect x={60} y={y} width={960} height={250} rx={40} fill="#E07A5F" {...L} />
+    <rect x={20} y={y - 60} width={130} height={370} rx={50} fill="#C9644C" {...L} />
+    <rect x={930} y={y - 60} width={130} height={370} rx={50} fill="#C9644C" {...L} />
+    <line x1={540} y1={y + 20} x2={540} y2={y + 200} stroke={INK} strokeWidth={5} />
+    <rect x={110} y={y + 300} width={40} height={60} fill="#5A3A28" {...L} />
+    <rect x={930} y={y + 300} width={40} height={60} fill="#5A3A28" {...L} />
+  </svg>
+);
+export const LivingRoom: React.FC = () => (
+  <AbsoluteFill style={{background: 'repeating-linear-gradient(90deg, #F4E7D3 0 70px, #EEDDC4 70px 140px)'}}>
+    <div style={{position: 'absolute', left: 140, top: 250, width: 300, height: 220, background: '#BFE3F2', border: `14px solid #8A5A36`, boxShadow: `0 0 0 5px ${INK}`}} />
+    <div style={{position: 'absolute', left: 640, top: 290, width: 260, height: 180, background: '#F6B8CC', border: `10px solid #fff`, boxShadow: `0 0 0 5px ${INK}`}} />
+    <div style={{position: 'absolute', left: 0, right: 0, top: 1330, bottom: 0, background: '#B9845A', borderTop: `5px solid ${INK}`}} />
+  </AbsoluteFill>
+);
+
+/* stress scribble above head */
+export const Scribble: React.FC<{at: number; size?: number}> = ({at, size = 200}) => {
+  const [t, f] = useT();
+  const k = cl((t - at) / 0.3);
+  if (k <= 0) return null;
+  return (
+    <svg width={size} height={size * 0.7} viewBox="0 0 200 140" style={{overflow: 'visible', transform: `rotate(${Math.sin(f * 0.8) * 6}deg)`}}>
+      <path d="M20 70 C40 10 80 130 100 60 C120 0 160 120 180 60 C170 20 120 30 110 80 C90 130 50 40 40 90 C30 120 90 120 150 100" fill="none" stroke={INK} strokeWidth={7} strokeLinecap="round" strokeDasharray={900} strokeDashoffset={900 * (1 - k)} />
     </svg>
   );
 };
