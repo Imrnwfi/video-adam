@@ -226,7 +226,8 @@ export const Girl: React.FC<{
   old?: boolean; // nenek: glasses, wrinkles, grey brows
   sniff?: boolean; // nostrils flare + scent lines into the nose
   blush?: boolean; // embarrassed red cheeks
-}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400, guy, glam, sweat = 0, stink, product = 'acne/produk.png', productAsp = 628 / 2043, sprayAt, old, sniff, blush}) => {
+  facial?: {misai?: number; janggut?: number; jambang?: number; dada?: number}; // guy facial/chest hair opacity 0..1
+}> = ({expr = 'neutral', outfit = 'casual', hands, holdR = 'none', bag, oily = 0, pimples, swell = 0, clearAt, age = 1, look = 0, talk, bounce = 0, w = 400, guy, glam, sweat = 0, stink, product = 'acne/produk.png', productAsp = 628 / 2043, sprayAt, old, sniff, blush, facial}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -383,6 +384,11 @@ export const Girl: React.FC<{
                 <path d="M104 548 L296 548" stroke="#2A2A2A" strokeWidth={14} />
               </g>
             )}
+            {facial && (facial.dada ?? 0) > 0 && (
+              <g opacity={facial.dada} stroke="#2A1E1A" strokeWidth={3} fill="none" strokeLinecap="round">
+                {Array.from({length: 12}, (_, i) => <path key={i} d={`M${172 + (i % 6) * 11} ${312 + Math.floor(i / 6) * 12} q3 -6 6 0`} />)}
+              </g>
+            )}
             {sweat > 0 && (
               <g opacity={sweat}>
                 <ellipse cx={134} cy={378} rx={26} ry={44} fill="#3E7CC4" opacity={0.55} />
@@ -457,6 +463,18 @@ export const Girl: React.FC<{
                 <circle cx={171} cy={166} r={24} fill="rgba(255,255,255,0.18)" stroke="#6B4A2E" strokeWidth={5} />
                 <circle cx={229} cy={166} r={24} fill="rgba(255,255,255,0.18)" stroke="#6B4A2E" strokeWidth={5} />
                 <path d="M195 164 Q200 158 205 164" fill="none" stroke="#6B4A2E" strokeWidth={5} />
+              </g>
+            )}
+            {facial && (
+              <g fill="#2A1E1A">
+                {(facial.jambang ?? 0) > 0 && (
+                  <g opacity={facial.jambang}>
+                    <path d="M132 150 Q128 210 160 246 L170 236 Q146 204 146 150 Z" />
+                    <path d="M268 150 Q272 210 240 246 L230 236 Q254 204 254 150 Z" />
+                  </g>
+                )}
+                {(facial.janggut ?? 0) > 0 && <path opacity={facial.janggut} d="M160 236 Q200 290 240 236 Q232 262 200 266 Q168 262 160 236 Z" />}
+                {(facial.misai ?? 0) > 0 && <path opacity={facial.misai} d="M176 206 Q190 196 200 204 Q210 196 224 206 Q212 214 200 208 Q188 214 176 206 Z" />}
               </g>
             )}
             {mouth}
