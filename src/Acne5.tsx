@@ -11,7 +11,7 @@ import {Floaters, WallClock} from './s3/broll';
 import {FiveCards, Hits, Magnifier, NoWash, OilMeter, PhoneScroll, Pore, ProductTilt, RoutineWeek} from './s3/art-acne';
 import {CityDay, DayCal, MirrorRoom} from './s3/art-gosmell';
 import {Splash} from './s3/art-alltou';
-import {ActionWheel, BathShelf, BedRoom, Bottle, CarInside, ClinicMonitor, IngChip5, Laundry, NumHead, Pillow, VanityRoom, Whitehead} from './s3/art-acne5';
+import {ActionWheel, BathShelf, BedRoom, Blanket, OnBed, Bottle, CarInside, ClinicMonitor, IngChip5, Laundry, NumHead, Pillow, VanityRoom, Whitehead} from './s3/art-acne5';
 import captions from './captions-acne5.json';
 
 export const ACNE5_S = 158.9;
@@ -53,20 +53,6 @@ const SC: Record<string, S> = {
 };
 const sc = (k: string) => SC[k];
 const GIRL = {glam: true, outfit: 'casual' as const};
-
-/* person lying on the bed (head on the pillow), or falling onto it from standing (fall 0..1) */
-const OnBed: React.FC<{fall?: number; children: React.ReactNode}> = ({fall = 1, children}) => {
-  const L0 = 420,
-    T0 = 1290 - 615; // standing beside the bed
-  const L = L0 + (443 - L0) * fall,
-    T = T0 + (573 - T0) * fall;
-  return <div style={{position: 'absolute', left: L, top: T, width: 300, height: 615, transform: `rotate(${-90 * fall}deg)`, transformOrigin: '50% 50%'}}>{children}</div>;
-};
-const Blanket: React.FC<{up?: number}> = ({up = 1}) => (
-  <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
-    <path d={`M${1020 - 420 * up} 900 Q${1020 - 450 * up} 1040 ${1020 - 420 * up} 1170 L1020 1170 L1020 900 Z`} fill="#7C9CE0" stroke="#1F2033" strokeWidth={5} strokeLinejoin="round" opacity={up > 0.02 ? 1 : 0} />
-  </svg>
-);
 
 /* ---------- 0:00 hook ---------- */
 const C1 = () => (

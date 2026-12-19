@@ -356,3 +356,18 @@ export const ActionWheel: React.FC<{t0: number; items: {at: number; text: string
     </div>
   );
 };
+
+/* person lying on the bed (head on the pillow), or falling onto it from standing (fall 0..1) */
+export const OnBed: React.FC<{fall?: number; children: React.ReactNode}> = ({fall = 1, children}) => {
+  const L0 = 420,
+    T0 = 1290 - 615; // standing beside the bed
+  const L = L0 + (443 - L0) * fall,
+    T = T0 + (573 - T0) * fall;
+  return <div style={{position: 'absolute', left: L, top: T, width: 300, height: 615, transform: `rotate(${-90 * fall}deg)`, transformOrigin: '50% 50%'}}>{children}</div>;
+};
+export const Blanket: React.FC<{up?: number}> = ({up = 1}) => (
+  <svg width="1080" height="1920" style={{position: 'absolute', left: 0, top: 0}}>
+    <path d={`M${1020 - 420 * up} 900 Q${1020 - 450 * up} 1040 ${1020 - 420 * up} 1170 L1020 1170 L1020 900 Z`} fill="#7C9CE0" stroke="#1F2033" strokeWidth={5} strokeLinejoin="round" opacity={up > 0.02 ? 1 : 0} />
+  </svg>
+);
+
