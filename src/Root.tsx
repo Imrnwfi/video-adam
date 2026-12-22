@@ -7,6 +7,7 @@ import {ALLTOU_S, AlltouVideo} from './Alltou';
 import {ACNE5_S, Acne5Video} from './Acne5';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
+import {KEM3D_S, Kem3D} from './test/Kem3D';
 import {ACNE_S, AcneVideo} from './Acne';
 import {TOKEK_S, TokekVideo} from './Tokek';
 import {MAGNESIUM2_S, Magnesium2Video} from './Magnesium2';
@@ -97,5 +98,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Acne5" component={Acne5Video} durationInFrames={Math.round(ACNE5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Dengenio" component={DengenioVideo} durationInFrames={Math.round(DENGENIO_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Hana3" component={Hana3Video} durationInFrames={Math.round(HANA3_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Kem3D" component={Kem3D} durationInFrames={Math.round(KEM3D_S * 30)} {...common} />
   </>
 );
