@@ -10,7 +10,7 @@ import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.j
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
-import {Girl, HAND} from '../s3/Girl';
+import {Stickman} from './Stickman';
 
 export const KEM3D_S = 10;
 const W = 1080,
@@ -34,9 +34,9 @@ const groundH = (x: number, z: number) => {
 
 /* ---------- camera per shot ---------- */
 type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
-const GIRL_P = new THREE.Vector3(-1.15, 0, 0.7);
-const GUY_P = new THREE.Vector3(1.2, 0, 0.55);
-const FIRE_P = new THREE.Vector3(0.05, 0, -0.7);
+const GIRL_P = new THREE.Vector3(-0.8, 0, 0.75);
+const GUY_P = new THREE.Vector3(0.85, 0, 0.6);
+const FIRE_P = new THREE.Vector3(0.05, 0, -1.1);
 const easeIO = Easing.inOut(Easing.cubic);
 const camAt = (t: number): Cam => {
   if (t < 3.2) {
@@ -45,7 +45,7 @@ const camAt = (t: number): Cam => {
   }
   if (t < 6.6) {
     const k = easeIO((t - 3.2) / 3.4);
-    return {pos: new THREE.Vector3(-0.25 + 0.5 * k, 2.1 - 0.15 * k, 8.9 - 1.3 * k), look: new THREE.Vector3(0.05, 1.25, 0), fov: 40};
+    return {pos: new THREE.Vector3(-0.2 + 0.4 * k, 1.75 - 0.1 * k, 6.4 - 1.0 * k), look: new THREE.Vector3(0.05, 1.15, 0), fov: 42};
   }
   const k = easeIO((t - 6.6) / 3.4);
   const a = 0.65 - 0.45 * k;
@@ -555,13 +555,18 @@ export const Kem3D: React.FC = () => {
       <ThreeCanvas width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.1, far: 600}} gl={{antialias: true, preserveDrawingBuffer: true}}>
         <World t={t} cam={cam} />
       </ThreeCanvas>
+      {showChars && t < 6.6 && (
+        <Placed cam={pcam} p={new THREE.Vector3(2.8 - (t - 3.2) * 1.5, 0, -3.4)}>
+          {(w) => <Stickman w={w} seed={3} outfit="villager" hat="kasa" expr="neutral" walk={1} look={-1} poses={[{t: 0, h: 'down'}]} />}
+        </Placed>
+      )}
       {showChars && (
         <>
           <Placed cam={pcam} p={GIRL_P}>
-            {(w) => <Girl w={w} glam outfit="kurung" expr={t > 7.8 ? 'shock' : 'happy'} look={0.6} talk={t < 6.6} hands={[{t: 0, L: HAND.downL, R: HAND.waveR}, {t: 5.0, L: HAND.downL, R: HAND.tableR}]} />}
+            {(w) => <Stickman w={w} seed={1} outfit="ronin" hat="topknot" expr={t > 7.8 ? 'shock' : t > 5.0 ? 'smug' : 'happy'} look={0.7} talk={t < 6.6} poses={[{t: 0, h: 'wave'}, {t: 5.0, h: 'hold'}]} />}
           </Placed>
           <Placed cam={pcam} p={GUY_P}>
-            {(w) => <Girl w={w} guy outfit="tshirt" expr={t > 7.8 ? 'shock' : 'smug'} sweat={t > 8.2 ? 0.6 : 0} look={t > 7.8 ? -1 : -0.6} hands={[{t: 0, L: HAND.hipL, R: HAND.downR}, {t: 7.8, L: HAND.cheekL, R: HAND.cheekR}]} />}
+            {(w) => <Stickman w={w} seed={2} outfit="armor" hat="band" expr={t > 7.8 ? 'shock' : 'neutral'} sweat={t > 8.2} look={t > 7.8 ? -1 : -0.6} poses={[{t: 0, h: 'hips'}, {t: 7.8, h: 'cheeks'}]} />}
           </Placed>
         </>
       )}
