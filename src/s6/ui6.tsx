@@ -5,15 +5,15 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export const C6 = {
-  bgTop: '#2A0B16',
-  bgMid: '#4A1626',
-  bgLow: '#1A060C',
-  floor: '#14050A',
-  sil: '#120408',
+  bgTop: '#0B1A35',
+  bgMid: '#173462',
+  bgLow: '#050B18',
+  floor: '#060D1C',
+  sil: '#04070F',
   silRim: 'rgba(242,190,110,0.28)',
   gold: '#F2C35A',
   goldSoft: 'rgba(242,195,90,0.35)',
-  ink: '#2A0B12',
+  ink: '#0B1630',
   white: '#FBF4EA',
 };
 export const F_COND = 'Anton, Impact, sans-serif';
@@ -52,17 +52,17 @@ export const NightBg: React.FC<{t: number; floorY?: number; moon?: {x: number; y
           <stop offset="1" stopColor="#F7B866" stopOpacity={0} />
         </radialGradient>
         <linearGradient id="floorG" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2A0A14" />
-          <stop offset="1" stopColor="#0C0306" />
+          <stop offset="0" stopColor="#0E1D3A" />
+          <stop offset="1" stopColor="#030812" />
         </linearGradient>
       </defs>
       <rect x={0} y={floorY} width={1080} height={1920 - floorY} fill="url(#floorG)" />
-      <line x1={0} x2={1080} y1={floorY} y2={floorY} stroke="#5A1A2C" strokeWidth={3} />
+      <line x1={0} x2={1080} y1={floorY} y2={floorY} stroke="#24427A" strokeWidth={3} />
     </svg>
   </AbsoluteFill>
 );
 
-export const Vignette: React.FC = () => <AbsoluteFill style={{background: 'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(0,0,0,0) 55%, rgba(5,0,2,0.75) 100%)', pointerEvents: 'none'}} />;
+export const Vignette: React.FC = () => <AbsoluteFill style={{background: 'radial-gradient(ellipse 75% 65% at 50% 50%, rgba(0,0,0,0) 55%, rgba(1,3,10,0.75) 100%)', pointerEvents: 'none'}} />;
 
 export const Moon: React.FC<{x: number; y: number; r: number}> = ({x, y, r}) => (
   <g>
@@ -174,7 +174,7 @@ export const Pill: React.FC<{x: number; y: number; text: string; at: number; t: 
         fontSize: size,
         letterSpacing: 1.5,
         color: solid ? C6.ink : C6.gold,
-        background: solid ? C6.gold : 'rgba(30,8,14,0.65)',
+        background: solid ? C6.gold : 'rgba(8,16,34,0.65)',
         border: `3px solid ${C6.gold}`,
         borderRadius: 999,
         padding: `${size * 0.22}px ${size * 0.7}px`,
@@ -249,19 +249,7 @@ export const Captions6: React.FC<{words: W6[]; emph: Emph[]; top?: number}> = ({
     } else if (s === 'hl') {
       const sw = clamp01((t - w.start) / 0.3);
       items.push(
-        <span
-          key={i}
-          style={{
-            display: 'inline-block',
-            padding: '0 0.18em',
-            marginRight: nextHl ? 0 : '0.28em',
-            background: `linear-gradient(90deg, ${C6.gold} 0%, ${C6.gold} ${sw * 100}%, rgba(242,195,90,0) ${sw * 100}%)`,
-            color: sw > 0.5 ? C6.ink : C6.white,
-            opacity: u,
-            filter: `blur(${(1 - u) * 8}px)`,
-            boxShadow: sw > 0.5 ? '0 0 24px rgba(242,195,90,0.35)' : undefined,
-          }}
-        >
+        <span key={i} style={{display: 'inline-block', marginRight: '0.28em', color: sw > 0.5 ? C6.gold : C6.white, opacity: u, filter: `blur(${(1 - u) * 8}px)`, transform: `scale(${1 + 0.08 * Math.sin(Math.PI * sw)})`, textShadow: sw > 0.5 ? '0 0 22px rgba(242,195,90,0.55), 0 4px 18px rgba(0,0,0,0.55)' : undefined}}>
           {w.text}
         </span>,
       );
@@ -286,3 +274,7 @@ export const Cam: React.FC<{s: number; x?: number; y?: number; children: React.R
 );
 
 export const lerp = (t: number, ts: number[], vs: number[]) => interpolate(t, ts, vs, {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: (x) => x * x * (3 - 2 * x)});
+
+export const Handle6: React.FC<{text: string; opacity?: number; bottom?: number}> = ({text, opacity = 0.92, bottom = 110}) => (
+  <div style={{position: 'absolute', bottom, width: '100%', textAlign: 'center', fontFamily: 'Poppins, sans-serif', fontWeight: 800, fontSize: 40, color: '#fff', opacity, WebkitTextStroke: '7px rgba(5,11,24,0.75)', paintOrder: 'stroke fill', textShadow: '0 3px 6px rgba(0,0,0,0.4)'}}>{text}</div>
+);

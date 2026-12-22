@@ -3,8 +3,7 @@
 // Claims only as the voiceover says them.
 import React from 'react';
 import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {C6, Cam, Captions6, clamp01, Emph, F_COND, Figure, k, lerp, mixPose, Moon, NightBg, Pill, POSE, rnd, Vignette, W6, walkPose} from './s6/ui6';
-import {Handle3} from './s3/ui3';
+import {C6, Cam, Captions6, clamp01, Emph, F_COND, Figure, Handle6, k, lerp, mixPose, Moon, NightBg, Pill, POSE, rnd, Vignette, W6, walkPose} from './s6/ui6';
 import captions from './captions-tadabbur.json';
 
 export const TADABBUR6_S = 115.23;
@@ -114,10 +113,10 @@ const Rings: React.FC<{x: number; y: number; t: number; color?: string; n?: numb
 );
 const Window: React.FC<{x: number; y: number; w: number; h: number; lit?: number; t: number; moon?: boolean}> = ({x, y, w, h, lit = 0, moon = true}) => (
   <g>
-    <rect x={x} y={y} width={w} height={h} fill={lit > 0 ? `rgba(255,200,120,${0.15 + lit * 0.75})` : '#220811'} stroke="#3E1220" strokeWidth={14} />
+    <rect x={x} y={y} width={w} height={h} fill={lit > 0 ? `rgba(255,200,120,${0.15 + lit * 0.75})` : '#0B1834'} stroke="#1B2E52" strokeWidth={14} />
     {moon && lit === 0 && <Moon x={x + w * 0.62} y={y + h * 0.36} r={w * 0.11} />}
-    <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke="#3E1220" strokeWidth={10} />
-    <line x1={x} x2={x + w} y1={y + h / 2} y2={y + h / 2} stroke="#3E1220" strokeWidth={10} />
+    <line x1={x + w / 2} x2={x + w / 2} y1={y} y2={y + h} stroke="#1B2E52" strokeWidth={10} />
+    <line x1={x} x2={x + w} y1={y + h / 2} y2={y + h / 2} stroke="#1B2E52" strokeWidth={10} />
   </g>
 );
 const Lamp: React.FC<{x: number; y: number; on: number}> = ({x, y, on}) => (
@@ -130,14 +129,14 @@ const Lamp: React.FC<{x: number; y: number; on: number}> = ({x, y, on}) => (
       </radialGradient>
     </defs>
     <line x1={x} x2={x} y1={y - 10} y2={y + 260} stroke={C6.sil} strokeWidth={8} />
-    <path d={`M${x - 44} ${y} L${x - 28} ${y - 54} L${x + 28} ${y - 54} L${x + 44} ${y} Z`} fill="#C24A3A" />
+    <path d={`M${x - 44} ${y} L${x - 28} ${y - 54} L${x + 28} ${y - 54} L${x + 44} ${y} Z`} fill="#C98A3A" />
     <ellipse cx={x} cy={y} rx={44} ry={8} fill="#FFD58A" opacity={0.5 + on * 0.5} />
   </g>
 );
 const Sofa: React.FC<{x: number; y: number}> = ({x, y}) => (
-  <g fill="#5A1A2A">
+  <g fill="#1E3560">
     <rect x={x} y={y - 150} width={420} height={70} rx={20} />
-    <rect x={x} y={y - 90} width={420} height={70} rx={14} fill="#6A2232" />
+    <rect x={x} y={y - 90} width={420} height={70} rx={14} fill="#284477" />
     <rect x={x - 30} y={y - 120} width={50} height={100} rx={18} />
     <rect x={x + 400} y={y - 120} width={50} height={100} rx={18} />
     <rect x={x + 10} y={y - 22} width={16} height={22} fill={C6.sil} />
@@ -152,7 +151,7 @@ const City: React.FC<{y: number; t: number; lights?: number}> = ({y, lights = 0.
         x = i * 100 - 20;
       return (
         <g key={i}>
-          <rect x={x} y={y - h} width={w} height={h} fill="#2A0A14" />
+          <rect x={x} y={y - h} width={w} height={h} fill="#0E1D3A" />
           {Array.from({length: 6}, (_, q) => (rnd(i * 10 + q) > 0.55 ? <rect key={q} x={x + 14 + (q % 2) * 34} y={y - h + 24 + Math.floor(q / 2) * 46} width={16} height={22} fill="#FFC870" opacity={lights * (0.4 + rnd(q + i) * 0.6)} /> : null))}
         </g>
       );
@@ -161,9 +160,9 @@ const City: React.FC<{y: number; t: number; lights?: number}> = ({y, lights = 0.
 );
 const Bed: React.FC<{x: number; y: number}> = ({x, y}) => (
   <g>
-    <rect x={x} y={y - 90} width={460} height={60} rx={12} fill="#6A2232" />
-    <rect x={x} y={y - 140} width={30} height={140} fill="#3E1220" />
-    <rect x={x + 430} y={y - 100} width={30} height={100} fill="#3E1220" />
+    <rect x={x} y={y - 90} width={460} height={60} rx={12} fill="#284477" />
+    <rect x={x} y={y - 140} width={30} height={140} fill="#1B2E52" />
+    <rect x={x + 430} y={y - 100} width={30} height={100} fill="#1B2E52" />
     <ellipse cx={x + 80} cy={y - 100} rx={50} ry={18} fill="#E9DCC6" />
   </g>
 );
@@ -171,7 +170,7 @@ const Lying: React.FC<{x: number; y: number}> = ({x, y}) => (
   <g>
     <circle cx={x + 90} cy={y - 126} r={26} fill={C6.sil} />
     <path d={`M${x + 64} ${y - 132} Q${x + 66} ${y - 156} ${x + 90} ${y - 154} Q${x + 112} ${y - 154} ${x + 116} ${y - 132} Z`} fill="#F4EEE4" />
-    <path d={`M${x + 110} ${y - 140} Q${x + 260} ${y - 170} ${x + 430} ${y - 120} L${x + 430} ${y - 96} L${x + 110} ${y - 100} Z`} fill="#8A2E3E" />
+    <path d={`M${x + 110} ${y - 140} Q${x + 260} ${y - 170} ${x + 430} ${y - 120} L${x + 430} ${y - 96} L${x + 110} ${y - 100} Z`} fill="#34588F" />
   </g>
 );
 const Zzz: React.FC<{x: number; y: number; t: number}> = ({x, y, t}) => (
@@ -216,7 +215,7 @@ const Season: React.FC<{x: number; y: number; kind: string; label: string; at: n
   };
   return (
     <g transform={`translate(${x} ${y}) scale(${0.6 + u * 0.4})`} opacity={u}>
-      <circle r={88} fill="rgba(30,8,14,0.7)" stroke={C6.gold} strokeWidth={4} />
+      <circle r={88} fill="rgba(8,16,34,0.7)" stroke={C6.gold} strokeWidth={4} />
       <circle r={88 + 18 * u} fill="none" stroke={C6.gold} strokeWidth={2} opacity={0.4} />
       {icon[kind]}
       <text y={140} textAnchor="middle" fontFamily={F_COND} fontSize={38} fill={C6.white} letterSpacing={2}>
@@ -254,8 +253,8 @@ const SCENES: Scene[] = [
             const fl = Math.sin(t * 1.5 + i) * 8;
             return (
               <g key={i} opacity={u} transform={`translate(${x} ${1000 - u * 80 + fl - i * 60})`}>
-                <rect x={-60} y={-44} width={120} height={84} rx={18} fill="rgba(30,8,14,0.7)" stroke={C6.gold} strokeWidth={3} />
-                <path d="M-14 40 L0 58 L14 40" fill="rgba(30,8,14,0.7)" stroke={C6.gold} strokeWidth={3} />
+                <rect x={-60} y={-44} width={120} height={84} rx={18} fill="rgba(8,16,34,0.7)" stroke={C6.gold} strokeWidth={3} />
+                <path d="M-14 40 L0 58 L14 40" fill="rgba(8,16,34,0.7)" stroke={C6.gold} strokeWidth={3} />
                 <text y={18} textAnchor="middle" fontFamily={F_COND} fontSize={52} fill={C6.gold}>
                   {ch}
                 </text>
@@ -347,7 +346,7 @@ const SCENES: Scene[] = [
               </g>
               {/* tv */}
               <g transform="translate(2160 0)">
-                <rect x={580} y={1010} width={360} height={220} rx={10} fill="#1A060C" stroke="#3E1220" strokeWidth={10} />
+                <rect x={580} y={1010} width={360} height={220} rx={10} fill="#050B18" stroke="#1B2E52" strokeWidth={10} />
                 <rect x={594} y={1024} width={332} height={192} fill="#9FC6E8" opacity={0.25 + 0.2 * Math.abs(Math.sin(t * 9))} />
                 <path d="M600 1230 L180 1500 L940 1500 Z" fill="#9FC6E8" opacity={0.07 + 0.05 * Math.abs(Math.sin(t * 9))} />
                 <rect x={740} y={1230} width={40} height={270} fill={C6.sil} />
@@ -360,7 +359,7 @@ const SCENES: Scene[] = [
             {t > 32.4 && (
               <g opacity={k(t, 32.6, 33.4)} transform={`translate(${380 + Math.sin(t) * 10} 1000)`}>
                 {Array.from({length: 7}, (_, i) => (
-                  <circle key={i} cx={i * 40 - 20 + Math.sin(t * 2 + i) * 6} cy={Math.cos(i * 1.3) * 22} r={46 + (i % 3) * 10} fill="#2A1520" opacity={0.9} />
+                  <circle key={i} cx={i * 40 - 20 + Math.sin(t * 2 + i) * 6} cy={Math.cos(i * 1.3) * 22} r={46 + (i % 3) * 10} fill="#141E33" opacity={0.9} />
                 ))}
               </g>
             )}
@@ -391,7 +390,7 @@ const SCENES: Scene[] = [
             </g>
             {/* capsule meter = heart */}
             <g transform="translate(820 860)" opacity={k(t, 38.48, 38.9)}>
-              <rect x={0} y={0} width={110} height={220} rx={55} fill="rgba(30,8,14,0.6)" stroke={C6.gold} strokeWidth={5} />
+              <rect x={0} y={0} width={110} height={220} rx={55} fill="rgba(8,16,34,0.6)" stroke={C6.gold} strokeWidth={5} />
               <rect x={12} y={12 + 196 * (1 - (0.15 + calm * 0.85))} width={86} height={196 * (0.15 + calm * 0.85)} rx={43} fill="#E46A5A" opacity={0.9} />
               <text x={55} y={270} textAnchor="middle" fontFamily={F_COND} fontSize={36} fill={C6.white}>
                 HATI
@@ -439,14 +438,14 @@ const SCENES: Scene[] = [
               <text x={0} y={-20} fontFamily={F_COND} fontSize={34} fill={C6.white} letterSpacing={2}>
                 BACAAN
               </text>
-              <rect x={0} y={0} width={700} height={34} rx={17} fill="rgba(30,8,14,0.7)" stroke={C6.gold} strokeWidth={3} />
+              <rect x={0} y={0} width={700} height={34} rx={17} fill="rgba(8,16,34,0.7)" stroke={C6.gold} strokeWidth={3} />
               <rect x={6} y={6} width={688 * prog * (stop ? 1 : 1)} height={22} rx={11} fill={C6.gold} />
               <text x={700} y={-20} textAnchor="end" fontFamily={F_COND} fontSize={34} fill={C6.gold}>
                 {Math.round(prog * 30)}/30
               </text>
               {stop && (
                 <g transform="translate(350 110)" opacity={k(t, 58.2, 58.6)}>
-                  <circle r={48} fill="rgba(30,8,14,0.7)" stroke={C6.gold} strokeWidth={4} />
+                  <circle r={48} fill="rgba(8,16,34,0.7)" stroke={C6.gold} strokeWidth={4} />
                   <rect x={-18} y={-22} width={12} height={44} fill={C6.gold} />
                   <rect x={6} y={-22} width={12} height={44} fill={C6.gold} />
                 </g>
@@ -554,10 +553,10 @@ const SCENES: Scene[] = [
             {[300, 780].map((x, i) => (
               <g key={x} transform={`translate(${x} 1000)`} opacity={k(t, 92.4 + i * 0.3, 92.9 + i * 0.3)}>
                 <circle r={170} fill="url(#warmGlow)" opacity={open} />
-                <rect x={-120} y={-90} width={240} height={190} rx={10} fill="rgba(30,8,14,0.85)" stroke={C6.gold} strokeWidth={5} />
+                <rect x={-120} y={-90} width={240} height={190} rx={10} fill="rgba(8,16,34,0.85)" stroke={C6.gold} strokeWidth={5} />
                 <rect x={-12} y={-90} width={24} height={190} fill={C6.gold} />
                 <g transform={`translate(0 ${-90 - open * 60}) rotate(${(i ? 1 : -1) * open * 18})`}>
-                  <rect x={-134} y={-40} width={268} height={44} rx={8} fill="rgba(30,8,14,0.9)" stroke={C6.gold} strokeWidth={5} />
+                  <rect x={-134} y={-40} width={268} height={44} rx={8} fill="rgba(8,16,34,0.9)" stroke={C6.gold} strokeWidth={5} />
                   <path d="M0 -40 C-40 -100 -80 -60 -10 -42 M0 -40 C40 -100 80 -60 10 -42" fill="none" stroke={C6.gold} strokeWidth={6} />
                 </g>
                 {i === 0 && <path d="M-80 40 C-50 -30 -30 60 0 0 C20 -40 40 50 80 -10" fill="none" stroke={C6.gold} strokeWidth={6} strokeLinecap="round" strokeDasharray={300} strokeDashoffset={300 * (1 - sig)} transform="translate(0 -230)" />}
@@ -587,8 +586,8 @@ const SCENES: Scene[] = [
         <Cam s={lerp(t, [99.64, 109.88], [1.15, 1.0])} y={lerp(t, [99.64, 109.88], [-60, 0])}>
           <NightBg t={t} floorY={1600} moon={{x: 700, y: 860, r: 110}} />
           <svg width={1080} height={1920} style={{position: 'absolute'}}>
-            <path d="M-50 1640 Q540 1360 1130 1640 L1130 1920 L-50 1920 Z" fill="#14050A" />
-            <ellipse cx={540} cy={1500} rx={360} ry={90} fill="#E46A5A" opacity={0.12} />
+            <path d="M-50 1640 Q540 1360 1130 1640 L1130 1920 L-50 1920 Z" fill="#060D1C" />
+            <ellipse cx={540} cy={1500} rx={360} ry={90} fill="#5C8BD6" opacity={0.14} />
             <g transform="translate(440 1496)">
               <Figure x={0} y={0} h={420} j={POSE.hug} t={t} glow={k(t, 106.06, 107)} />
             </g>
@@ -611,8 +610,8 @@ const SCENES: Scene[] = [
         <Cam s={lerp(t, [109.88, 115.23], [1.25, 1.0])} y={lerp(t, [109.88, 115.23], [-120, 0])}>
           <NightBg t={t} floorY={1640} />
           <svg width={1080} height={1920} style={{position: 'absolute'}}>
-            <rect x={150} y={700} width={780} height={940} fill="#2A0A14" />
-            <path d="M120 720 L540 520 L960 720 Z" fill="#22080F" />
+            <rect x={150} y={700} width={780} height={940} fill="#0E1D3A" />
+            <path d="M120 720 L540 520 L960 720 Z" fill="#0A1630" />
             <path d="M330 1360 L210 1640 L870 1640 L750 1360 Z" fill="#FFD58A" opacity={0.12 * lit} />
             <Window x={330} y={960} w={420} h={400} t={t} lit={lit} moon={false} />
             <g opacity={lit}>
@@ -652,7 +651,7 @@ export const Tadabbur6Video: React.FC<{watermark?: string; watermarkOpacity?: nu
       })}
       <Vignette />
       <Captions6 words={words} emph={EMPH} />
-      {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
+      {watermark && <Handle6 text={watermark} opacity={watermarkOpacity} />}
       <AbsoluteFill style={{background: '#000', opacity: clamp01(1 - t / 0.5)}} />
       <Audio src={staticFile('tadabbur/voice.mp3')} />
     </AbsoluteFill>
