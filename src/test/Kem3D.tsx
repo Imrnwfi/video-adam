@@ -38,19 +38,28 @@ const GIRL_P = new THREE.Vector3(-0.8, 0, 0.75);
 const GUY_P = new THREE.Vector3(0.85, 0, 0.6);
 const FIRE_P = new THREE.Vector3(0.05, 0, -1.1);
 const easeIO = Easing.inOut(Easing.cubic);
+// one continuous camera move: drone high above the camp → glides down to the fire → settles on the pair
+// → pushes in low on the guy. Catmull-Rom through keyframes, so there are no cuts or jumps.
+const KEYS: [number, [number, number, number], [number, number, number], number][] = [
+  // time, camera position, look-at, fov
+  [0.0, [-8, 30, 54], [-3, 7, -40], 54],
+  [2.2, [-4.5, 16, 30], [-1.2, 2.5, -12], 50],
+  [4.2, [-1.2, 5.2, 12], [0, 1.4, -2], 45],
+  [5.6, [-0.1, 1.9, 6.4], [0.05, 1.2, 0], 42],
+  [6.8, [0.4, 1.6, 5.4], [0.1, 1.2, 0], 42],
+  [8.4, [1.9, 0.9, 4.6], [0.7, 1.4, 0.6], 45],
+  [10.0, [1.7, 0.55, 4.0], [0.65, 1.5, 0.6], 46],
+];
+const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[1])), false, 'centripetal');
+const lookCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => new THREE.Vector3(...k[2])), false, 'centripetal');
 const camAt = (t: number): Cam => {
-  if (t < 3.2) {
-    const k = easeIO(t / 3.2);
-    return {pos: new THREE.Vector3(-6 + 6 * k, 26 - 12 * k, 52 - 22 * k), look: new THREE.Vector3(-3 + 3 * k, 6 - 5 * k, -40 + 34 * k), fov: 52};
-  }
-  if (t < 6.6) {
-    const k = easeIO((t - 3.2) / 3.4);
-    return {pos: new THREE.Vector3(-0.2 + 0.4 * k, 1.75 - 0.1 * k, 6.4 - 1.0 * k), look: new THREE.Vector3(0.05, 1.15, 0), fov: 42};
-  }
-  const k = easeIO((t - 6.6) / 3.4);
-  const a = 0.65 - 0.45 * k;
-  const r = 4.3 - 0.6 * k;
-  return {pos: new THREE.Vector3(GUY_P.x + Math.sin(a) * r, 0.55, GUY_P.z + Math.cos(a) * r), look: new THREE.Vector3(GUY_P.x - 0.2, 1.5, GUY_P.z), fov: 46};
+  let i = 0;
+  while (i < KEYS.length - 2 && t > KEYS[i + 1][0]) i++;
+  const [t0, , , f0] = KEYS[i];
+  const [t1, , , f1] = KEYS[i + 1];
+  const lf = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
+  const u = (i + lf) / (KEYS.length - 1);
+  return {pos: posCurve.getPoint(u), look: lookCurve.getPoint(u), fov: f0 + (f1 - f0) * easeIO(lf)};
 };
 const makeCam = (c: Cam) => {
   const cam = new THREE.PerspectiveCamera(c.fov, W / H, 0.1, 600);
@@ -547,7 +556,7 @@ export const Kem3D: React.FC = () => {
   const t = f / fps;
   const cam = camAt(t);
   const pcam = makeCam(cam);
-  const showChars = t >= 3.2;
+  const showChars = true;
   // short fade-in + quick flash on cuts
   const fade = interpolate(t, [0, 0.4], [1, 0], {extrapolateRight: 'clamp'});
   return (
@@ -555,8 +564,8 @@ export const Kem3D: React.FC = () => {
       <ThreeCanvas width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.1, far: 600}} gl={{antialias: true, preserveDrawingBuffer: true}}>
         <World t={t} cam={cam} />
       </ThreeCanvas>
-      {showChars && t < 6.6 && (
-        <Placed cam={pcam} p={new THREE.Vector3(2.8 - (t - 3.2) * 1.5, 0, -3.4)}>
+      {showChars && t < 8 && (
+        <Placed cam={pcam} p={new THREE.Vector3(4.0 - t * 0.85, 0, -3.4)}>
           {(w) => <Stickman w={w} seed={3} outfit="villager" hat="kasa" expr="neutral" walk={1} look={-1} poses={[{t: 0, h: 'down'}]} />}
         </Placed>
       )}
