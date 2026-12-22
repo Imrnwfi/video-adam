@@ -370,12 +370,12 @@ const Grass: React.FC<{t: number}> = ({t}) => {
     const blade = new THREE.PlaneGeometry(0.085, 0.6, 1, 4);
     const pa = blade.attributes.position;
     for (let i = 0; i < pa.count; i++) {
-      const y = pa.getY(i) + 0.3;
+      const y = Math.min(0.6, Math.max(0, pa.getY(i) + 0.3));
       pa.setX(i, pa.getX(i) * (1 - (y / 0.6) ** 1.4));
       pa.setZ(i, (y / 0.6) ** 2 * 0.08);
       pa.setY(i, y);
     }
-    paint(blade, (x, y) => C('#2F4A1C').lerp(C('#C8D27A'), (y / 0.6) ** 0.9));
+    paint(blade, (x, y) => C('#2F4A1C').lerp(C('#C8D27A'), Math.max(0, y / 0.6) ** 0.9));
     const uni = {uTime: {value: 0}};
     const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, side: THREE.DoubleSide});
     mat.onBeforeCompile = (sh) => {
