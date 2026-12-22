@@ -7,6 +7,7 @@ import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.j
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent';
@@ -41,10 +42,10 @@ export const TREK = new THREE.Vector3(-26, 0, 4);
 export const SEATS = [new THREE.Vector3(-1.2, 0, 0.5), new THREE.Vector3(1.2, 0, 0.4), new THREE.Vector3(-1.9, 0, -1.7), new THREE.Vector3(1.9, 0, -1.8), new THREE.Vector3(2.6, 0, -3.4)];
 
 const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun: string; sunI: number; sunP: [number, number, number]; hemiS: string; hemiG: string; hemiI: number; exp: number; moon: boolean; sunDisk: boolean; fireOn: boolean}> = {
-  day: {top: '#3E86D6', hor: '#CFE7F7', fog: '#BFD9EE', dens: 0.006, sun: '#FFF4DC', sunI: 2.6, sunP: [30, 60, 25], hemiS: '#BFDDFF', hemiG: '#6B5A3A', hemiI: 1.1, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
-  golden: {top: '#4F6FB4', hor: '#FFB774', fog: '#E9B486', dens: 0.0045, sun: '#FFC37A', sunI: 2.6, sunP: [-50, 38, -20], hemiS: '#FFD9B0', hemiG: '#7A6040', hemiI: 1.5, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
-  night: {top: '#090E22', hor: '#28365A', fog: '#151D36', dens: 0.011, sun: '#A9BCFF', sunI: 0.9, sunP: [-30, 50, -40], hemiS: '#5A6C9C', hemiG: '#2A2018', hemiI: 0.75, exp: 1.0, moon: true, sunDisk: false, fireOn: true},
-  dawn: {top: '#6C8FD0', hor: '#FFD2B0', fog: '#F2D2C0', dens: 0.007, sun: '#FFE2C0', sunI: 2.2, sunP: [50, 25, -50], hemiS: '#DDE6FF', hemiG: '#6B5A3A', hemiI: 1.0, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
+  day: {top: '#5E95CC', hor: '#E6ECEE', fog: '#D6DFE3', dens: 0.0055, sun: '#FFEFD6', sunI: 2.3, sunP: [30, 45, 25], hemiS: '#C9DAEE', hemiG: '#6B5A3A', hemiI: 1.25, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
+  golden: {top: '#5A6A98', hor: '#EFB58A', fog: '#D6A688', dens: 0.006, sun: '#FFC07A', sunI: 2.5, sunP: [-50, 30, -20], hemiS: '#F2D0B4', hemiG: '#6A5038', hemiI: 1.35, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
+  night: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.0125, sun: '#B4C4FF', sunI: 1.25, sunP: [-30, 50, -40], hemiS: '#7486B4', hemiG: '#2E241C', hemiI: 0.95, exp: 1.0, moon: true, sunDisk: false, fireOn: true},
+  dawn: {top: '#7690C4', hor: '#F4D4C0', fog: '#E6D2C6', dens: 0.006, sun: '#FFE0C0', sunI: 2.1, sunP: [50, 25, -50], hemiS: '#DCE2F4', hemiG: '#6B5A3A', hemiI: 1.15, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
   tent: {top: '#090E22', hor: '#28365A', fog: '#2A1C12', dens: 0.0, sun: '#FFB870', sunI: 0.0, sunP: [0, 10, 0], hemiS: '#8A7A6A', hemiG: '#3A3028', hemiI: 0.95, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
 };
 
@@ -155,15 +156,73 @@ const ballTex = () =>
   });
 
 /* ---------- post: bloom + tone mapping ---------- */
-const Post: React.FC<{cam: Cam; env: Env}> = ({cam, env}) => {
+const DOF = {
+  uniforms: {tDiffuse: {value: null}, tDepth: {value: null}, focus: {value: 6}, coc: {value: 10}, near: {value: 0.1}, far: {value: 600}, res: {value: new THREE.Vector2(1080, 1920)}},
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float focus; uniform float coc; uniform float near; uniform float far; uniform vec2 res;
+    varying vec2 vUv;
+    float viewZ(vec2 uv){ float d = texture2D(tDepth, uv).x; float z = d*2.0-1.0; return 2.0*near*far/(far+near - z*(far-near)); }
+    float cocAt(vec2 uv){ float z = viewZ(uv); return clamp(coc * abs(z - focus) / max(z, 0.1), 0.0, coc); }
+    void main(){
+      float c = cocAt(vUv);
+      vec4 acc = texture2D(tDiffuse, vUv); float w = 1.0;
+      if (c > 0.6) {
+        for (int i = 0; i < 20; i++) {
+          float fi = float(i) + 0.5;
+          float r = sqrt(fi / 20.0) * c;
+          float a = fi * 2.39996;
+          vec2 o = vec2(cos(a), sin(a)) * r / res;
+          float cs = cocAt(vUv + o);
+          float k = smoothstep(r - 1.0, r + 1.0, max(cs, c * 0.5));
+          acc += texture2D(tDiffuse, vUv + o) * k; w += k;
+        }
+      }
+      gl_FragColor = acc / w;
+    }`,
+};
+const GRADE = {
+  uniforms: {tDiffuse: {value: null}, lift: {value: new THREE.Vector3()}, gain: {value: new THREE.Vector3(1, 1, 1)}, sat: {value: 1}, con: {value: 1}, vig: {value: 0.4}, time: {value: 0}},
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec3 lift; uniform vec3 gain; uniform float sat; uniform float con; uniform float vig; uniform float time;
+    varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299,0.587,0.114));
+      c = mix(vec3(l), c, sat);
+      c = (c - 0.5) * con + 0.5;
+      c = c * gain + lift * (1.0 - c);
+      vec2 q = vUv - 0.5; q.x *= 0.75;
+      c *= 1.0 - vig * smoothstep(0.25, 0.8, length(q));
+      c += (h(vUv * 1000.0) - 0.5) * 0.025;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`,
+};
+const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, number]; sat: number; con: number; vig: number}> = {
+  day: {lift: [0.02, 0.03, 0.05], gain: [1.02, 1.0, 0.95], sat: 0.86, con: 1.06, vig: 0.38},
+  golden: {lift: [0.03, 0.02, 0.06], gain: [1.04, 0.98, 0.9], sat: 0.88, con: 1.06, vig: 0.42},
+  night: {lift: [0.02, 0.04, 0.08], gain: [1.06, 0.98, 0.9], sat: 0.88, con: 1.08, vig: 0.5},
+  dawn: {lift: [0.03, 0.03, 0.06], gain: [1.03, 0.99, 0.94], sat: 0.88, con: 1.05, vig: 0.38},
+  tent: {lift: [0.03, 0.02, 0.03], gain: [1.05, 0.98, 0.9], sat: 0.9, con: 1.06, vig: 0.55},
+};
+const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
   const {gl, scene, camera, size} = useThree();
-  const {composer, bloom} = useMemo(() => {
-    const c = new EffectComposer(gl);
+  const P = useMemo(() => {
+    const dt = new THREE.DepthTexture(size.width, size.height);
+    const rt = new THREE.WebGLRenderTarget(size.width, size.height, {type: THREE.HalfFloatType, depthTexture: dt});
+    const c = new EffectComposer(gl, rt);
     c.addPass(new RenderPass(scene, camera));
-    const b = new UnrealBloomPass(new THREE.Vector2(size.width / 2, size.height / 2), 0.55, 0.5, 0.9);
+    const dof = new ShaderPass(DOF);
+    dof.uniforms.tDepth.value = dt;
+    c.addPass(dof);
+    const b = new UnrealBloomPass(new THREE.Vector2(size.width / 2, size.height / 2), 0.5, 0.55, 0.85);
     c.addPass(b);
     c.addPass(new OutputPass());
-    return {composer: c, bloom: b};
+    const grade = new ShaderPass(GRADE);
+    c.addPass(grade);
+    return {composer: c, bloom: b, dof, grade, rt};
   }, [gl, scene, camera, size.width, size.height]);
   useFrame(() => {
     const pc = camera as THREE.PerspectiveCamera;
@@ -171,7 +230,22 @@ const Post: React.FC<{cam: Cam; env: Env}> = ({cam, env}) => {
     pc.position.copy(cam.pos);
     pc.lookAt(cam.look);
     pc.updateProjectionMatrix();
-    bloom.strength = env === 'night' || env === 'tent' ? 0.55 : 0.25;
+    const {composer, bloom, dof, grade, rt} = P;
+    if (composer.readBuffer !== rt) composer.swapBuffers();
+    bloom.strength = env === 'night' || env === 'tent' ? 0.6 : 0.22;
+    const focus = cam.pos.distanceTo(cam.look);
+    dof.uniforms.focus.value = focus;
+    dof.uniforms.coc.value = 16 * Math.min(1, 7 / focus) * (size.width / 1080);
+    dof.uniforms.near.value = pc.near;
+    dof.uniforms.far.value = pc.far;
+    dof.uniforms.res.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
+    const g = GR[env];
+    grade.uniforms.lift.value.set(...g.lift);
+    grade.uniforms.gain.value.set(...g.gain);
+    grade.uniforms.sat.value = g.sat;
+    grade.uniforms.con.value = g.con;
+    grade.uniforms.vig.value = g.vig;
+    grade.uniforms.time.value = t % 10;
     composer.setSize(size.width, size.height);
     composer.render();
   }, 1);
@@ -220,15 +294,19 @@ const SkyBody: React.FC<{env: Env}> = ({env}) => {
 };
 
 const Clouds: React.FC<{t: number; env: Env}> = ({t, env}) => {
-  const texs = useMemo(() => [cloudTex(1), cloudTex(50), cloudTex(120)], []);
-  const col = env === 'night' ? '#7080a8' : env === 'golden' ? '#FFD0B0' : '#FFFFFF';
+  const texs = useMemo(() => [cloudTex(1), cloudTex(50), cloudTex(120), cloudTex(200)], []);
+  const col = env === 'night' ? '#7A8AB2' : env === 'golden' ? '#FFD2B8' : env === 'dawn' ? '#FFE6DA' : '#FFFFFF';
   return (
     <>
-      {Array.from({length: 12}, (_, i) => (
-        <sprite key={i} position={[-220 + i * 40 + t * 1.2, 55 + rnd(i + 4) * 45, -230 + rnd(i) * 60]} scale={[150, 60, 1]}>
-          <spriteMaterial map={texs[i % 3]} color={col} transparent opacity={env === 'night' ? 0.6 : 0.85} depthWrite={false} fog={false} />
-        </sprite>
-      ))}
+      {Array.from({length: 30}, (_, i) => {
+        const a = (i / 30) * Math.PI * 2 + rnd(i + 40) * 0.3 + t * 0.002;
+        const r = 170 + rnd(i + 3) * 90;
+        return (
+          <sprite key={i} position={[Math.cos(a) * r, 32 + rnd(i + 4) * 80, Math.sin(a) * r]} scale={[150 + rnd(i + 8) * 120, 55 + rnd(i + 9) * 40, 1]}>
+            <spriteMaterial map={texs[i % 4]} color={col} transparent opacity={env === 'night' ? 0.7 : 0.9} depthWrite={false} fog={false} />
+          </sprite>
+        );
+      })}
     </>
   );
 };
@@ -1073,6 +1151,121 @@ const TentInterior: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+
+/* camp clutter: fairy lights, chairs, cooler, crates, packs */
+const FAIRY: [number, number, number][] = [
+  [-6.2, 2.5, -2.6],
+  [-1.2, 2.6, -5.4],
+  [3.4, 2.5, -4.6],
+  [6.6, 2.5, -1.4],
+];
+const Props: React.FC<{night: boolean}> = ({night}) => {
+  const {wire, bulbs} = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k < FAIRY.length - 1; k++) {
+      const A = new THREE.Vector3(...FAIRY[k]),
+        B = new THREE.Vector3(...FAIRY[k + 1]);
+      for (let i = 0; i <= 14; i++) {
+        const u = i / 14;
+        const p = A.clone().lerp(B, u);
+        p.y -= Math.sin(u * Math.PI) * 0.55;
+        if (!(k > 0 && i === 0)) pts.push(p);
+      }
+    }
+    const wire = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 160, 0.012, 4, false);
+    const bulbs = pts.filter((_, i) => i % 1 === 0);
+    return {wire, bulbs};
+  }, []);
+  const cols = ['#FFD27A', '#FFB060', '#FFE8A8'];
+  return (
+    <>
+      {FAIRY.map((p, i) => (
+        <mesh key={i} position={[p[0], p[1] / 2, p[2]]} castShadow>
+          <cylinderGeometry args={[0.035, 0.04, p[1], 6]} />
+          <meshStandardMaterial color="#5A4636" roughness={0.9} />
+        </mesh>
+      ))}
+      <mesh geometry={wire}>
+        <meshBasicMaterial color="#1A1612" />
+      </mesh>
+      {bulbs.map((b, i) => (
+        <mesh key={i} position={[b.x, b.y - 0.06, b.z]}>
+          <sphereGeometry args={[0.05, 8, 6]} />
+          <meshStandardMaterial color={cols[i % 3]} emissive={cols[i % 3]} emissiveIntensity={night ? 3.2 : 0.15} toneMapped={!night} />
+        </mesh>
+      ))}
+      {night && [3, 14, 25, 36].map((i) => bulbs[i] && <pointLight key={i} position={bulbs[i]} color="#FFC070" intensity={2.2} distance={6} decay={1.8} />)}
+      {/* camping chairs */}
+      {(
+        [
+          [-4.4, -1.2, 0.6, '#2E6B5A'],
+          [5.6, -3.4, -0.9, '#B8462E'],
+        ] as [number, number, number, string][]
+      ).map(([x, z, r, c], k) => (
+        <group key={k} position={[x, 0, z]} rotation={[0, r, 0]}>
+          <mesh position={[0, 0.45, 0]} castShadow>
+            <boxGeometry args={[0.55, 0.06, 0.5]} />
+            <meshStandardMaterial color={c} roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.78, -0.24]} rotation={[-0.2, 0, 0]} castShadow>
+            <boxGeometry args={[0.55, 0.6, 0.05]} />
+            <meshStandardMaterial color={c} roughness={0.9} />
+          </mesh>
+          {[-0.26, 0.26].map((dx) =>
+            [-0.2, 0.2].map((dz) => (
+              <mesh key={`${dx}${dz}`} position={[dx, 0.22, dz]} rotation={[dz * 1.2, 0, 0]}>
+                <cylinderGeometry args={[0.015, 0.015, 0.5, 5]} />
+                <meshStandardMaterial color="#888" metalness={0.6} />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+      {/* cooler box */}
+      <group position={[6.6, 0, 0.2]} rotation={[0, 0.4, 0]}>
+        <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.7, 0.42, 0.45]} />
+          <meshStandardMaterial color="#2F6FB8" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 0.46, 0]} castShadow>
+          <boxGeometry args={[0.74, 0.08, 0.49]} />
+          <meshStandardMaterial color="#F2F2F0" roughness={0.5} />
+        </mesh>
+      </group>
+      {/* wooden crates + water jug */}
+      {(
+        [
+          [7.3, 0.25, 3.4, 0.3],
+          [7.9, 0.25, 3.9, -0.2],
+          [7.6, 0.75, 3.6, 0.1],
+        ] as [number, number, number, number][]
+      ).map(([x, y, z, r], k) => (
+        <mesh key={k} position={[x, y, z]} rotation={[0, r, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.5, 0.5, 0.5]} />
+          <meshStandardMaterial color={k === 2 ? '#A97B4C' : '#8E6238'} roughness={0.95} />
+        </mesh>
+      ))}
+      <mesh position={[3.9, 0.98, 1.1]} castShadow>
+        <cylinderGeometry args={[0.12, 0.12, 0.3, 12]} />
+        <meshStandardMaterial color="#3A8FD0" roughness={0.3} transparent opacity={0.85} />
+      </mesh>
+      {/* backpacks by the tents */}
+      {(
+        [
+          [-0.3, -6.9, '#C0562E'],
+          [-5.4, -4.0, '#3D5A3A'],
+          [3.4, -5.4, '#2F4F7A'],
+        ] as [number, number, string][]
+      ).map(([x, z, c], k) => (
+        <mesh key={k} position={[x, 0.3, z]} rotation={[0.15, k, 0]} castShadow>
+          <boxGeometry args={[0.42, 0.6, 0.3]} />
+          <meshStandardMaterial color={c} roughness={0.9} />
+        </mesh>
+      ))}
+    </>
+  );
+};
+
 export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]};
 
 const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
@@ -1094,7 +1287,7 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
   const e = ENV[env];
   useMemo(() => {
     gl.shadowMap.enabled = true;
-    gl.shadowMap.type = THREE.PCFShadowMap;
+    gl.shadowMap.type = THREE.VSMShadowMap;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
   }, [gl]);
   scene.fog = e.dens > 0 ? new THREE.FogExp2(e.fog, e.dens) : null;
@@ -1103,7 +1296,7 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
   if (env === 'tent')
     return (
       <>
-        <Post cam={cam} env={env} />
+        <Post cam={cam} env={env} t={t} />
         <hemisphereLight args={[e.hemiS, e.hemiG, e.hemiI]} />
         <TentInterior t={t} />
         <Blobs ps={blobs} />
@@ -1111,7 +1304,7 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
     );
   return (
     <>
-      <Post cam={cam} env={env} />
+      <Post cam={cam} env={env} t={t} />
       <Sky env={env} />
       <SkyBody env={env} />
       <Clouds t={t} env={env} />
@@ -1129,6 +1322,8 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
         shadow-camera-bottom={-40}
         shadow-camera-far={200}
         shadow-bias={-0.0004}
+        shadow-radius={7}
+        shadow-blurSamples={12}
       />
       <Ground />
       <Grass t={t} />
@@ -1140,6 +1335,7 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
       <Car t={t} />
       <Table t={t} steam={env === 'day'} />
       <WoodPile />
+      <Props night={night} />
       <Logs />
       <Goals />
       {ball && <Ball p={ball} t={t} />}

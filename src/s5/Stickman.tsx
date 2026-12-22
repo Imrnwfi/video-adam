@@ -392,6 +392,14 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             {pat()}
             {o.collar === 'v' ? <path d="M150 265 L200 340 L250 265" fill="none" stroke="#F4EEDD" strokeWidth={12} /> : <path d="M160 266 Q200 300 240 266" fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth={8} />}
             {o.belt && <rect x={130} y={455} width={140} height={22} fill={o.belt} />}
+            <defs>
+              <linearGradient id={`bs${seed}`} x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stopColor="#fff" stopOpacity={0.16} />
+                <stop offset="0.45" stopColor="#fff" stopOpacity={0} />
+                <stop offset="1" stopColor="#000" stopOpacity={0.3} />
+              </linearGradient>
+            </defs>
+            <rect x={130} y={265} width={140} height={310} fill={`url(#bs${seed})`} />
             {wet > 0 && (
               <g fill="rgba(40,30,10,0.28)" opacity={wet}>
                 <ellipse cx={142} cy={340} rx={30} ry={46} />
@@ -405,7 +413,20 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
         {(holding === 'logs' || holding === 'pot' || holding === 'guitar') && held()}
         {/* head */}
         <g transform={`rotate(${tilt} 200 ${hy + 80})`}>
-          <circle cx={200} cy={hy} r={118} fill="#FBF8F2" {...S} strokeWidth={9} />
+          <defs>
+            <radialGradient id={`hs${seed}`} cx="0.38" cy="0.32" r="0.75">
+              <stop offset="0.45" stopColor="#000" stopOpacity={0} />
+              <stop offset="1" stopColor="#5A3E2A" stopOpacity={0.3} />
+            </radialGradient>
+            <radialGradient id={`hl${seed}`} cx="0.36" cy="0.28" r="0.32">
+              <stop offset="0" stopColor="#fff" stopOpacity={0.8} />
+              <stop offset="1" stopColor="#fff" stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          <circle cx={200} cy={hy} r={118} fill="#FBF8F2" />
+          <circle cx={200} cy={hy} r={118} fill={`url(#hs${seed})`} />
+          <circle cx={200} cy={hy} r={118} fill={`url(#hl${seed})`} />
+          <circle cx={200} cy={hy} r={118} fill="none" {...S} strokeWidth={9} />
           <Hair />
           <Brows />
           <Eyes />

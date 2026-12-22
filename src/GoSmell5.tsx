@@ -41,7 +41,14 @@ const project = (cam: THREE.PerspectiveCamera, p: THREE.Vector3, h: number) => {
     hy = ((1 - head.y) / 2) * H;
   return {fx, fy, hp: fy - hy, depth: -camSpace.z};
 };
-const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; warm?: boolean}> = ({cam, items, warm}) => {
+const LOOK: Record<Env, string> = {
+  day: 'saturate(0.92) drop-shadow(0 6px 8px rgba(0,0,0,0.25))',
+  golden: 'sepia(0.18) saturate(0.95) brightness(0.97) drop-shadow(-6px 0 12px rgba(255,170,90,0.35))',
+  dawn: 'sepia(0.1) saturate(0.92) drop-shadow(0 6px 8px rgba(0,0,0,0.25))',
+  night: 'brightness(0.8) saturate(0.85) drop-shadow(8px 0 14px rgba(255,140,50,0.4))',
+  tent: 'brightness(0.9) sepia(0.15) drop-shadow(6px 0 12px rgba(255,160,80,0.35))',
+};
+const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; env: Env}> = ({cam, items, env}) => {
   const list = items
     .map((it, i) => ({it, i, pr: project(cam, it.p, it.h ?? 1.75)}))
     .filter((x) => x.pr && x.pr.hp > 6)
@@ -52,7 +59,7 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; warm?:
         const isChar = (it.h ?? 1.75) === 1.75;
         const w = isChar ? pr!.hp / 2.0 : pr!.hp;
         return (
-          <div key={i} style={{position: 'absolute', left: pr!.fx - (isChar ? w / 2 : 0), top: isChar ? pr!.fy - 2 * w : pr!.fy - pr!.hp, filter: warm ? 'brightness(0.86) drop-shadow(8px 0 14px rgba(255,140,50,0.35))' : 'drop-shadow(0 6px 8px rgba(0,0,0,0.25))'}}>
+          <div key={i} style={{position: 'absolute', left: pr!.fx - (isChar ? w / 2 : 0), top: isChar ? pr!.fy - 2 * w : pr!.fy - pr!.hp, filter: LOOK[env]}}>
             {it.el(w)}
           </div>
         );
@@ -760,7 +767,10 @@ const Pop: React.FC<{at: number; children: React.ReactNode}> = ({at, children}) 
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
 const SFX: [string, number, number?, number?][] = [
   // [file, at, volume, max seconds]
+  ['drone', 0, 0.4], // drone fly-in (once)
   ['sfx3', 1.5, 0.45], // tag 3 hari 2 malam
+  ['drone', 27.3, 0.3],
+  ['drone', 37.82, 0.3],
   ['sfx3', 4.58, 0.5], // excited
   ['sfx3', 22.26, 0.45], // bersemangat
   ['kick', 31.44, 0.7], // main bola
@@ -788,9 +798,6 @@ const SFX: [string, number, number?, number?][] = [
 ];
 // ambience beds under the night scenes (looped, faded in/out)
 const BEDS: [string, number, number, number][] = [
-  ['drone', 0, 9.0, 0.35],
-  ['drone', 27.3, 30.1, 0.3],
-  ['drone', 37.82, 41.02, 0.3],
   ['fire', 37.82, 87.11, 0.22],
   ['cricket', 37.82, 98.81, 0.18],
   ['flies', 78.05, 89.67, 0.6],
@@ -818,7 +825,7 @@ export const GoSmell5Video: React.FC<{watermark?: string; watermarkOpacity?: num
       <ThreeCanvas width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.1, far: 600}} gl={{antialias: true, preserveDrawingBuffer: true}}>
         <World t={t} env={shot.env} cam={cam} pitch={shot.pitch?.(t)} ball={shot.ball?.(t) ?? null} tentGlow={shot.tentGlow} blobs={items.filter((i) => (i.h ?? 1.75) === 1.75).map((i) => i.p)} />
       </ThreeCanvas>
-      <Placed cam={pcam} items={items} warm={shot.warm || shot.env === 'tent'} />
+      <Placed cam={pcam} items={items} env={shot.env} />
       {shot.ui?.(t)}
       <Caption5 t={t} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
