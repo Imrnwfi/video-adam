@@ -1,88 +1,84 @@
 # Style 5 — watak stickman 2D dalam dunia 3D (three.js)
 
-Spesifikasi penuh Style 5. Diambil daripada analisis editing video rujukan pengguna (stickman dalam dunia 3D, 59s, 1080×1920, 30fps). Yang dianalisis ialah cara edit sahaja, bukan isi cerita.
-Templat kerja: `templates/style5/Kem3D.tsx` (dunia + kamera + kapsyen) dan `templates/style5/Stickman.tsx` (watak).
-Dalam repo: `src/test/Kem3D.tsx`, `src/test/Stickman.tsx`, `render/test-kem3d-threejs.mp4`.
+Spesifikasi penuh Style 5. Asal dari analisis editing video rujukan pengguna (stickman dalam dunia 3D, 59s, 1080×1920, 30fps) — cara edit sahaja, bukan isi cerita. Dikemas kini selepas video pertama yang lengkap: **GoSmell5** (iklan produk, cerita camping 2:21).
+
+**Templat** (`templates/style5/`):
+- `world5.tsx` — dunia 3D lengkap: persekitaran masa (day / golden / night / dawn / tent), post sinematik (DOF + grade + bloom), tumbuhan, khemah, kereta, unggun api, lampu tali, prop, set dalam khemah, `camPath` + `makeCam`.
+- `Stickman.tsx` — watak (edisi camping: baju-T/flannel/hoodie, cap/beanie, duduk, pegang barang, bau busuk, lalat, mahkota).
+- `GoSmell5.example.tsx` — komposisi contoh penuh: senarai `SHOTS`, `Placed`, `Tag`, kapsyen 1–2 perkataan, SFX + bunyi latar.
+- `kem3d-test/` — scene ujian asal 10s (samurai, obor, satu drone shot).
+
+Dalam repo: `src/GoSmell5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `mockup/GoSmell5/storyboard.jpg`.
 
 ## 1. Identiti visual
 - **Watak 2D rata atas latar 3D yang dirender.** Kontras ni ialah identiti utama gaya ni.
 - **Watak (rekaan kita sendiri, jangan salin watak dalam rujukan):**
   - Kepala bulat putih besar, garis hitam tebal (9px dalam viewBox 400).
-  - Badan kapsul berbaju bercorak (belang / perisai / petak / kosong) dengan tali pinggang.
-  - Kaki lidi panjang dengan kaki bujur hitam. Tangan lidi melengkung dengan tangan bulat hitam kecil.
-  - Ekspresi ala meme: kening marah (V), mata bulat terbeliak, peluh menitik, gigi, pipi merah.
-- **Latar 3D:**
-  - Cahaya bulan biru sejuk, dilawan dengan cahaya oren hangat dari api, obor dan lampu.
-  - Kabut (FogExp2), bloom, bayang lembut, asap naik, percikan bara.
-  - Rumput bergoyang, panji berkibar, awan bergerak.
-  - Warna utama: malam biru gelap + oren. Dalaman: warna panas (karpet merah, lampu kuning).
+  - **Shading wajib:** kepala ada gradient bulat (highlight kiri atas, bayang coklat di tepi); badan ada linear gradient (cerah kiri, gelap kanan). Tanpa shading, watak nampak "tampal".
+  - Badan kapsul berbaju (bercorak / petak / hoodie), kaki lidi, tangan lidi melengkung dengan tangan bulat hitam.
+  - Ekspresi ala meme: kening, mata terbeliak, peluh menitik, pipi merah, mulut ikut suara.
+- **Rupa sinematik (ni yang buat dia nampak macam rujukan):**
+  - Grade warna: bayang ditolak ke biru (lift), highlight hangat (gain), saturasi ~0.86–0.9, kontras ~1.06, **vignette** 0.4–0.55, grain halus.
+  - **Depth of field:** latar kabur bila close-up, fokus pada jarak `cam.pos → cam.look`. Lampu kecil jadi bokeh.
+  - **Bayang lembut** (VSMShadowMap, radius 7), bukan bayang tajam.
+  - Langit berkabus, awan banyak di semua arah, kabus jauh (FogExp2) untuk kedalaman.
+  - Malam = biru-kelabu (bukan hitam pekat) + banyak sumber cahaya hangat (api, lampu tali, tanglung).
+  - Banyak prop kecil di sekeliling (kerusi, peti, beg, cooler, lampu tali) — dunia nampak "hidup".
+- **Watak ikut cahaya persekitaran:** penapis CSS per env (`LOOK`): malam `brightness(0.8) saturate(0.85)` + drop-shadow oren; golden `sepia(0.18)` + rim oren; siang `saturate(0.92)`.
 - Takde latar warna rata. Setiap frame dunia 3D penuh.
 
 ## 2. Pacing dan cut
-- **Tukar shot setiap 2–4 saat,** ikut ayat VO. Tukar angle dalam lokasi yang sama pun dikira. Lebih kurang 20+ shot seminit.
-- **Kebanyakan cut terus.** Takde transisi gimik (whip, glitch, zoom blur).
-- **Cross-dissolve (lebih kurang 0.3s)** hanya untuk tukar lokasi atau masa.
-- **Pilihan pengguna:** pembukaan scene atau tukar lokasi guna **satu drone shot tanpa putus**. Kamera terbang dari atas, turun melintasi set dan sampai ke watak (spline Catmull-Rom melalui keyframe). Jangan cut terus dari drone ke watak. Cut terus hanya untuk dialog laju selepas tu.
+- **Tukar shot setiap 2–5 saat,** ikut ayat VO. Tukar angle dalam lokasi yang sama pun dikira.
+- **Kebanyakan cut terus.** Takde transisi gimik.
+- **Pilihan pengguna:** pembukaan scene atau tukar lokasi/masa guna **satu drone shot tanpa putus** (Catmull-Rom melalui keyframe). Jangan cut terus dari drone ke watak.
 
 ## 3. Kamera (setiap shot mesti bergerak)
-- **Establishing:** drone atau udara tinggi, nampak bulan, bukit dan ribuan cahaya obor.
-- **Medium dua watak** dengan dolly atau push-in perlahan.
-- **Low angle** untuk watak berkuasa atau terkejut, dengan orbit kecil.
-- **Close-up muka** untuk punchline.
-- **Insert shot objek** bila VO terangkan benda (contohnya sumbu, peti, senjata).
-- **Wide klimaks** untuk penutup (contohnya letupan).
-- Watak foreground dekat lensa untuk tambah kedalaman.
-- **Watak mesti besar dalam frame.** Medium shot: jarak kamera lebih kurang 5.5–6.5 unit, fov 42. Watak jangan terpotong di tepi (lebar frame 9:16 sempit, so rapatkan kedudukan watak lebih kurang ±0.8 unit).
+- Setiap shot = `keys: [t, pos, look, fov][]` (masa mutlak). `camPath` → `Cam`; `makeCam(cam)` untuk unjuran watak — **mesti guna kamera yang sama** dengan render.
+- Establishing drone → medium dolly/push-in → close-up punchline → insert objek/produk.
+- **Laluan kamera mesti bersih:** jangan redah tiang lampu, watak atau prop (pengguna perasan "serabut"). Gerak dari tepi set, bukan tengah. Kosongkan rumput/pokok di laluan kamera (`keepOff`).
+- **Watak mesti besar dalam frame.** Medium: jarak 4–6 unit, fov 40–46. Rapatkan watak (±1.3 unit) sebab frame 9:16 sempit.
+- **Watak berinteraksi dengan objek 3D:** letak watak di sisi objek dari sudut kamera (contoh: berdiri di tanah belakang but kereta, bukan "atas" kereta). Watak DOM sentiasa di atas 3D, jadi kaki mesti nampak atas tanah yang kosong.
 
 ## 4. Animasi watak (`Stickman`)
 - **Props:**
-  - `expr`: neutral | happy | smug | shock | angry | sad | think
-  - `outfit`: ronin | armor | lord | villager | navy
-  - `hat`: topknot | kasa | band | hair | bald
-  - `poses`: [{t, h}] dengan h = down | hips | wave | point | hold | holdBoth | cheeks | scratch | chin | cross | up (blend 0.25s)
-  - `look`, `talk` (mulut ikut suara), `sweat`, `blush`, `walk` (kitaran jalan), `flip`, `seed` (fasa idle berbeza untuk setiap watak)
-- **Idle sentiasa:** bernafas, tangan bergoyang, berkelip.
-- **Ekspresi tukar terus** ikut emosi ayat. Watak latar pun mesti bergerak (jalan, menjenguk).
-- **Letak watak dalam 3D dengan `Placed`.** Titik kaki dan kepala diunjur (project) melalui kamera yang sama setiap frame, jadi saiz dan kedudukan ikut kamera.
-  - Bayang bujur (`Blob`) di bawah kaki.
-  - Penapis `brightness(0.86)` + `drop-shadow` oren supaya watak nampak terkena cahaya api.
+  - `expr`: neutral | happy | smug | shock | angry | sad | think | blank | disgust | laugh | nervous
+  - `outfit`: ronin | teeOrange | teeBlue | teeYellow | flannel | hoodie; `hat`: topknot | band | bald | hair | cap | beanie | curly (+`hatColor`)
+  - `poses`: [{t, h}] — h = down | hips | wave | wave2 | point | hold | holdBoth | cheeks | scratch | chin | cross | up | nose | nose2 | sniff | carry | boxCarry | reach | marsh | guitar | belly | fan | spray | dig | torch
+  - `holding`: box (kotak kadbod 3D dengan pita + ↑↑, guna pose `boxCarry`) | stick (marshmallow) | guitar (akustik penuh: lubang bunyi, tali, fret, kepala + peg) | ball | torch | logs | pot | product (`product` = imej PNG)
+  - `sit`, `walk`, `jump`, `flip`, `look`, `talk`, `tilt`, `sweat`, `wet`, `blush`, `stink`, `flies`, `crown`, `shake`, `seed`
+- Barang yang dipegang mesti **berbeza warna dari baju** dan jelas bentuknya (pengguna komen kotak oren nampak macam baju).
+- Idle sentiasa: bernafas, berkelip. Watak latar pun mesti bergerak.
+- `Placed`: titik kaki + kepala diunjur setiap frame, bayang bujur (`blobs`) di bawah kaki.
 
-## 5. VFX
-- Api: sprite nyala additive berkelip + glow + pointLight yang berkelip.
-- Asap: sprite lembut naik, membesar dan pudar.
-- Percikan dan bara naik.
-- Bloom: UnrealBloomPass (0.55, 0.5, 0.9). Jangan terlalu kuat sampai api jadi putih.
-- Tone mapping ACES, exposure 1.0.
-- Prop jatuh atau bergolek, letupan untuk klimaks.
+## 5. Dunia 3D (world5.tsx)
+- **Satu `ThreeCanvas` untuk seluruh video.** `World` ambil `env` dari shot semasa → langit, kabus, cahaya, grade.
+- **Tumbuhan:** pine bertingkat (5 kon lumpy, vertex colour gelap→cerah), pokok rendang (gumpalan icosahedron), semak, batu, bunga — semuanya `InstancedMesh` dengan `mergeGeometries`, flatShading. Rumput 38k bilah tirus (pangkal gelap → hujung cerah) bergoyang dalam shader.
+- **Khemah (pilihan pengguna, jangan guna kubah "igloo"):** kanvas krim atas tapak segi empat, jalur coklat bawah, tiang bersilang + klip, pintu gerbang gelap, gulungan kain atas pintu, pancang di bucu, outline hitam (inverted hull).
+- **Kereta:** SUV dari profil sisi `ExtrudeGeometry` + kaca, rim, lampu, roof rack; but belakang terbuka dengan kotak di dalam (`carLocal(x,z)` untuk letak watak relatif kereta).
+- Unggun api: sprite nyala additive + glow + pointLight berkelip + asap + bara. Lampu tali (bulb emissive + pointLight) = bokeh cantik waktu malam.
+- Set dalam khemah (`TENT_IN`, jauh dari tapak) untuk babak dalaman.
 
-## 6. Kapsyen
-- **1–2 perkataan sahaja** pada satu masa, ikut masa VO dari `captions.py`.
-- **Rupa:** Montserrat 800, 76px, putih, garis hitam 6px + bayang lembut. Takde warna highlight, takde animasi pop. Muncul dan tukar terus.
-- **Kedudukan:** tengah, y lebih kurang 1300 (70% dari atas), atas badan watak.
-- Huruf ikut ejaan VO, tanda baca dikekalkan.
+## 6. Kapsyen dan teks
+- **1–2 perkataan sahaja** pada satu masa (`Caption5`), Montserrat 800 78px putih, stroke 7px, y≈1300. Tanda baca dikekalkan.
+- Tag fakta produk: kotak putih/berwarna, border hitam 6px, pop spring (`Tag`), y≈250–550. Hanya tuntutan yang disebut dalam VO.
 
-## 7. Audio dan struktur
-- VO berterusan tanpa senyap panjang.
-- SFX hanya fail yang pengguna beri, dan sedikit sahaja.
-- Takde progress bar. Watermark ikut permintaan (lalai `Handle3` atas, opacity 0.92).
-- **Struktur:**
-  - Hook 0–6s: objek atau aksi dekat kamera, kemudian drone shot skala besar.
-  - Tengah: setiap beat cerita ada lokasi dan set shot sendiri.
-  - Penutup: visual klimaks tepat pada perkataan terakhir.
+## 7. Audio
+- VO: jika dialog watak dirakam berasingan, sambung masuk ke narration pada titik senyap (silencedetect), gap 0.25s/0.35s. **Samakan kekuatan dialog dengan narration** (semak `volumedetect` per segmen; GoSmell perlu +9dB untuk satu dialog).
+- **SFX hanya fail pengguna.** Kenal pasti fail baru dari spektrum + durasi, tapi **sahkan dengan pengguna** — fail "spray" sebenarnya bunyi lalat.
+- Bunyi latar (bed) loop dengan fade 20 frame: api unggun ~0.22, cengkerik ~0.18 (jangan kuat), lalat ~0.6 masa watak busuk.
+- **Bunyi drone main sekali sahaja** pada setiap drone shot — jangan loop (pengguna tak suka berulang).
+- Aksen: pop untuk tag, impact untuk punchline, kick untuk bola, gitar bila main gitar. Tiada SFX pada pertukaran babak.
 
 ## 8. Teknikal
-- `@remotion/three` + `three` + `@react-three/fiber` dah ada dalam `package.json`.
-- Render guna WebGL CPU (SwiftShader, takde GPU). Lebih kurang 2.5 minit untuk 10s pada `--concurrency=4`, jadi video 2 minit lebih kurang 30 minit. Render penuh di background.
-- `PCFSoftShadowMap` jatuh ke `PCFShadowMap` (amaran biasa, abaikan).
-- **Composer (`Post`)** render dengan `useFrame(..., 1)`. Kamera ditetapkan dari fungsi `camAt(t)` yang sama dengan `makeCam` untuk unjuran watak. Jangan asingkan dua fungsi ni.
-- **Tekstur** dijana dengan canvas (langit, awan, panji, nyala, tanah). Tiada aset luar diperlukan.
-- **Model `.glb` pengguna** (jika ada dalam Drive): muat dengan `GLTFLoader` + `delayRender`/`continueRender`. Ini cara terbaik naikkan detail.
-- **Rumput:** InstancedMesh lebih kurang 26k bilah. Goyang dalam vertex shader (uniform `uTime`). Kosongkan laluan kamera supaya bilah tak tutup lensa.
-- Mockup: `node scripts/stills.mjs <Comp> ...` jalan seperti biasa (WebGL OK dalam stills).
+- `@remotion/three` + `three` + `@react-three/fiber`. WebGL CPU (SwiftShader).
+- **Masa render (concurrency 4):** tanpa DOF ~25 min untuk preview separuh skala 2:21; dengan DOF+VSM+grade ~80 min preview, render penuh 1080×1920 ~4–5 jam. Jalankan render penuh dengan `nohup ... &` (bukan tugas background biasa yang tamat 2 jam), tunggu dengan loop `pgrep`.
+- Post: `EffectComposer(gl, rt)` dengan `rt.depthTexture`; RenderPass → DOF ShaderPass → UnrealBloom → OutputPass → Grade ShaderPass. **Setiap frame:** `if (composer.readBuffer !== rt) composer.swapBuffers()` supaya kedalaman sentiasa dari rt yang betul.
+- Geometri bilah rumput: clamp `y` ke [0, 0.6] sebelum `**` (nilai negatif kecil → NaN).
+- `stills.mjs` jalan biasa (WebGL OK). Storyboard 26–30 frame `tile=14x2`.
 
 ## 9. Aliran kerja Style 5
-1. Bahan dan VO → transkrip (`transcribe.py` → `captions.py`). Kapsyen 1–2 perkataan.
-2. Pecahkan skrip ikut beat lokasi. Setiap lokasi = satu "set" 3D (fungsi komponen) + senarai shot (keyframe kamera `[t, pos, look, fov]`).
-3. Salin `templates/style5/*` ke `src/s5/`. Buat `src/<Nama>.tsx`: satu `ThreeCanvas` per lokasi (atau satu dunia dengan set berbeza), dengan watak `Placed` + `Stickman`.
-4. MOCKUP: stills plus storyboard dan preview separuh skala. Semak watak tak terpotong, kapsyen tak tutup muka, api tak terlalu silau.
-5. Render bila pengguna kata "Render".
+1. Bahan + VO → transkrip (`transcribe.py` → `captions.py`), betulkan nama produk/bau. Sambung klip dialog jika ada.
+2. Pecahkan skrip ikut beat. Setiap beat = satu `Shot` {from, to, env, keys, items(t), ui(t)}.
+3. Salin `templates/style5/world5.tsx` + `Stickman.tsx` ke `src/s5/`, guna `GoSmell5.example.tsx` sebagai rangka `src/<Nama>.tsx`. Daftar dalam `Root.tsx`.
+4. MOCKUP: stills + storyboard, kemudian preview separuh skala. Semak: kamera tak langgar objek, watak tak terpotong, barang dipegang jelas, kapsyen tak tutup muka.
+5. Render bila pengguna kata "Render" → re-encode ke `render/`, commit, push, hantar.

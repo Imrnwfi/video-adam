@@ -1,15 +1,17 @@
-// Stickman — our own 2D character in the "big round head + capsule body + stick legs" style.
-// Same 400×820 box as Girl (feet at the bottom), so it drops into Placed/Ch layouts.
+// Stickman (Style 5) — our own 2D character: big round head, capsule body, stick legs.
+// 400×820 box, feet at the bottom. Camping edition: tees/flannel/hoodie, caps, sitting, carrying,
+// held props (box, marshmallow stick, guitar, ball, torch, product image), stink lines, flies, crown.
 import React from 'react';
-import {useCurrentFrame, useVideoConfig} from 'remotion';
+import {Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
 const INK = '#141414';
-export type SExpr = 'neutral' | 'happy' | 'smug' | 'shock' | 'angry' | 'sad' | 'think';
+export type SExpr = 'neutral' | 'happy' | 'smug' | 'shock' | 'angry' | 'sad' | 'think' | 'blank' | 'disgust' | 'laugh' | 'nervous';
 type P = [number, number];
-export const SHAND: Record<string, [P, P]> = {
+export const SHAND = {
   down: [[120, 520], [280, 520]],
   hips: [[118, 440], [282, 440]],
   wave: [[120, 520], [340, 190]],
+  wave2: [[60, 190], [340, 190]],
   point: [[120, 520], [380, 330]],
   hold: [[120, 520], [285, 400]],
   holdBoth: [[150, 410], [250, 410]],
@@ -18,66 +20,96 @@ export const SHAND: Record<string, [P, P]> = {
   chin: [[120, 520], [215, 300]],
   cross: [[245, 390], [155, 390]],
   up: [[70, 150], [330, 150]],
-};
-export type Pose = {t: number; h: keyof typeof SHAND};
-type Outfit = {body: string; pattern?: 'stripes' | 'armor' | 'plain' | 'check'; trim?: string; belt?: string};
+  nose: [[120, 520], [205, 228]],
+  nose2: [[180, 232], [222, 228]],
+  sniff: [[120, 520], [240, 318]],
+  carry: [[140, 330], [260, 330]],
+  boxCarry: [[96, 330], [312, 330]],
+  reach: [[120, 380], [330, 300]],
+  marsh: [[150, 450], [300, 300]],
+  guitar: [[52, 312], [262, 436]],
+  belly: [[160, 470], [240, 470]],
+  fan: [[120, 520], [300, 230]],
+  spray: [[120, 520], [300, 250]],
+  dig: [[150, 520], [260, 520]],
+  torch: [[120, 520], [240, 290]],
+} satisfies Record<string, [P, P]>;
+export type Hand = keyof typeof SHAND;
+export type Pose = {t: number; h: Hand};
+type Outfit = {body: string; pattern?: 'stripes' | 'armor' | 'plain' | 'check'; trim?: string; belt?: string; collar?: 'v' | 'round'};
 export const OUTFITS: Record<string, Outfit> = {
-  ronin: {body: '#3FBFA0', pattern: 'stripes', trim: '#2A8C74', belt: '#5A3A22'},
-  armor: {body: '#C8432E', pattern: 'armor', trim: '#1A1A1A', belt: '#E8C35A'},
-  lord: {body: '#6B2E6E', pattern: 'plain', trim: '#E8C35A', belt: '#C8432E'},
-  villager: {body: '#C9B48A', pattern: 'check', trim: '#8A7450', belt: '#5A3A22'},
-  navy: {body: '#2E3E66', pattern: 'stripes', trim: '#1B2644', belt: '#C8432E'},
+  ronin: {body: '#3FBFA0', pattern: 'stripes', trim: '#2A8C74', belt: '#5A3A22', collar: 'v'},
+  teeOrange: {body: '#F08A3C', pattern: 'plain', collar: 'round'},
+  teeBlue: {body: '#4F86D9', pattern: 'plain', collar: 'round'},
+  teeYellow: {body: '#F2C94C', pattern: 'plain', collar: 'round'},
+  flannel: {body: '#C8433A', pattern: 'check', trim: '#7E241E', collar: 'v'},
+  hoodie: {body: '#4E9C6E', pattern: 'stripes', trim: '#43875F', collar: 'round'},
 };
-export type Hat = 'topknot' | 'kasa' | 'band' | 'bald' | 'hair';
+export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly';
+export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product';
 
 const S = {stroke: INK, strokeWidth: 9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
 
-export const Stickman: React.FC<{
+export type StickProps = {
   w: number;
   expr?: SExpr;
   outfit?: keyof typeof OUTFITS;
   hat?: Hat;
+  hatColor?: string;
   poses?: Pose[];
   look?: number;
   talk?: boolean;
   sweat?: boolean;
+  wet?: number; // 0..1 sweat patches on the shirt
   blush?: boolean;
   walk?: number; // walk cycle speed (0 = still)
+  jump?: number; // bounce height px
   flip?: boolean;
   seed?: number;
-}> = ({w, expr = 'neutral', outfit = 'ronin', hat = 'topknot', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, blush, walk = 0, flip, seed = 0}) => {
+  sit?: boolean;
+  tilt?: number; // head tilt deg
+  holding?: Holding;
+  product?: string; // staticFile path when holding="product"
+  stink?: number; // 0..1 green stink lines
+  flies?: boolean;
+  crown?: number; // 0..1 pop
+  shake?: number; // body shiver px
+};
+
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
   const o = OUTFITS[outfit];
 
-  // pose blending (ease over 0.25s from previous pose)
+  // pose blending (ease over 0.25s from the previous pose)
   let i = 0;
   for (let k = 0; k < poses.length; k++) if (t >= poses[k].t) i = k;
   const cur = SHAND[poses[i].h];
   const prev = SHAND[poses[Math.max(0, i - 1)].h];
-  const kk = Math.min(1, (t - poses[i].t) / 0.25);
+  const kk = Math.min(1, Math.max(0, (t - poses[i].t) / 0.25));
   const e = kk * kk * (3 - 2 * kk);
-  const mix = (a: P, b: P): P => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+  const mix = (a: readonly number[], b: readonly number[]): P => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
   const L = mix(prev[0], cur[0]);
   const R = mix(prev[1], cur[1]);
-  // idle breathing / hand sway
   const br = Math.sin(t * 2.2 + seed) * 4;
   const sw = Math.sin(t * 1.7 + seed) * 5;
-  const hL: P = [L[0] + sw * 0.5, L[1] + br];
-  const hR: P = [R[0] - sw * 0.5, R[1] + br + (poses[i].h === 'wave' ? Math.sin(t * 9) * 14 : 0)];
+  const wav = poses[i].h === 'wave' || poses[i].h === 'wave2' ? Math.sin(t * 9 + seed) * 14 : 0;
+  const fan = poses[i].h === 'fan' ? Math.sin(t * 14) * 18 : 0;
+  const sitD = sit ? 150 : 0;
+  const shx = shake ? Math.sin(t * 50 + seed) * shake : 0;
+  const hL: P = [L[0] + sw * 0.5, L[1] + br + sitD + (poses[i].h === 'wave2' ? -wav : 0)];
+  const hR: P = [R[0] - sw * 0.5 + fan, R[1] + br + wav + sitD];
 
-  // walk cycle
-  const ph = t * walk * 7;
+  const ph = t * walk * 7 + seed;
   const lx = walk ? Math.sin(ph) * 38 : 0;
   const lift = (a: number) => (walk ? Math.max(0, Math.sin(a)) * 18 : 0);
-  const bob = walk ? Math.abs(Math.sin(ph)) * 10 : 0;
+  const bob = (walk ? Math.abs(Math.sin(ph)) * 10 : 0) + (jump ? Math.abs(Math.sin(t * 7 + seed)) * jump : 0);
 
-  // blink + talk
   const blink = (t + seed * 0.7) % 3.3 < 0.12;
   const mouthOpen = talk ? (Math.sin(t * 22) + Math.sin(t * 13)) * 0.5 > 0 : false;
   const px = look * 10;
-  const hy = 172 + br * 0.4 - bob; // head centre y
+  const hy = 172 + br * 0.4 - bob + sitD; // head centre y
   const ey = hy - 4;
 
   const Eyes = () => {
@@ -92,11 +124,27 @@ export const Stickman: React.FC<{
           ))}
         </>
       );
-    if (blink || expr === 'happy')
+    if (expr === 'disgust')
+      return (
+        <>
+          {[158, 242].map((x, k) => (
+            <path key={x} d={`M${x - 18} ${ey + (k ? -6 : 6)} L${x + 18} ${ey} L${x - 18} ${ey + (k ? 6 : -6)}`} fill="none" {...S} strokeWidth={7} transform={k ? `translate(${2 * x} 0) scale(-1 1)` : undefined} />
+          ))}
+        </>
+      );
+    if (expr === 'blank')
+      return (
+        <>
+          {[160, 240].map((x) => (
+            <circle key={x} cx={x} cy={ey} r={5} fill={INK} />
+          ))}
+        </>
+      );
+    if (blink || expr === 'happy' || expr === 'laugh')
       return (
         <>
           {[158, 242].map((x) => (
-            <path key={x} d={expr === 'happy' ? `M${x - 18} ${ey + 6} Q${x} ${ey - 16} ${x + 18} ${ey + 6}` : `M${x - 16} ${ey} L${x + 16} ${ey}`} fill="none" {...S} strokeWidth={7} />
+            <path key={x} d={expr === 'happy' || expr === 'laugh' ? `M${x - 18} ${ey + 6} Q${x} ${ey - 16} ${x + 18} ${ey + 6}` : `M${x - 16} ${ey} L${x + 16} ${ey}`} fill="none" {...S} strokeWidth={7} />
           ))}
         </>
       );
@@ -120,78 +168,86 @@ export const Stickman: React.FC<{
     );
   };
   const Brows = () => {
-    const b = (x: number, d: number, tilt: number) => <path key={x} d={`M${x - 22} ${ey - 30 + d + tilt} L${x + 22} ${ey - 30 + d - tilt}`} {...S} strokeWidth={7} />;
-    if (expr === 'angry') return <>{[b(158, 6, -9), b(242, 6, 9)]}</>;
-    if (expr === 'sad') return <>{[b(158, -2, 7), b(242, -2, -7)]}</>;
+    const b = (x: number, d: number, tl: number) => <path key={x} d={`M${x - 22} ${ey - 30 + d + tl} L${x + 22} ${ey - 30 + d - tl}`} {...S} strokeWidth={7} />;
+    if (expr === 'angry' || expr === 'disgust') return <>{[b(158, 6, -9), b(242, 6, 9)]}</>;
+    if (expr === 'sad' || expr === 'nervous') return <>{[b(158, -2, 7), b(242, -2, -7)]}</>;
     if (expr === 'shock') return <>{[b(155, -18, 0), b(245, -18, 0)]}</>;
     if (expr === 'smug') return <>{[b(158, 2, 0), b(242, -8, 5)]}</>;
     if (expr === 'think') return <>{[b(158, 0, -4), b(242, -6, 4)]}</>;
+    if (expr === 'blank') return null;
     return <>{[b(158, 0, 0), b(242, 0, 0)]}</>;
   };
   const Mouth = () => {
     const my = hy + 58;
     if (expr === 'shock') return <ellipse cx={200} cy={my + 4} rx={16} ry={mouthOpen ? 24 : 20} fill={INK} />;
-    if (expr === 'angry')
+    if (expr === 'laugh') return <path d={`M166 ${my - 10} Q200 ${my - 14} 234 ${my - 10} Q200 ${my + 40} 166 ${my - 10} Z`} fill="#7A1E1E" {...S} strokeWidth={6} />;
+    if (expr === 'angry' || (expr === 'disgust' && mouthOpen))
       return (
         <g>
           <path d={`M168 ${my - 6} Q200 ${my - 16} 232 ${my - 6} L228 ${my + 20} Q200 ${my + 28} 172 ${my + 20} Z`} fill="#7A1E1E" {...S} strokeWidth={6} />
           <path d={`M172 ${my - 4} L228 ${my - 4} L224 ${my + 6} L176 ${my + 6} Z`} fill="#fff" />
         </g>
       );
+    if (expr === 'disgust') return <path d={`M172 ${my} q10 -10 20 0 t20 0 t20 0`} fill="none" {...S} strokeWidth={7} />;
+    if (expr === 'nervous') return <path d={`M170 ${my} q8 -8 15 0 t15 0 t15 0 t15 0`} fill="none" {...S} strokeWidth={6} />;
     if (mouthOpen) return <path d={`M176 ${my - 6} Q200 ${my - 8} 224 ${my - 6} Q200 ${my + 26} 176 ${my - 6} Z`} fill="#7A1E1E" {...S} strokeWidth={6} />;
     if (expr === 'happy') return <path d={`M170 ${my - 8} Q200 ${my + 26} 230 ${my - 8}`} fill="none" {...S} strokeWidth={7} />;
     if (expr === 'smug') return <path d={`M178 ${my} Q205 ${my + 10} 228 ${my - 10}`} fill="none" {...S} strokeWidth={7} />;
     if (expr === 'sad') return <path d={`M178 ${my + 8} Q200 ${my - 10} 222 ${my + 8}`} fill="none" {...S} strokeWidth={7} />;
+    if (expr === 'blank') return <path d={`M190 ${my} L210 ${my}`} {...S} strokeWidth={6} />;
     return <path d={`M184 ${my} L216 ${my}`} {...S} strokeWidth={7} />;
   };
   const Hair = () => {
+    const cap = `M90 ${hy - 43} A118 118 0 0 1 310 ${hy - 43}`;
     if (hat === 'topknot')
       return (
         <g>
-          <path d={`M90 ${hy - 43} A118 118 0 0 1 310 ${hy - 43} Q262 ${hy - 70} 200 ${hy - 66} Q138 ${hy - 70} 90 ${hy - 43} Z`} fill={INK} />
+          <path d={`${cap} Q262 ${hy - 70} 200 ${hy - 66} Q138 ${hy - 70} 90 ${hy - 43} Z`} fill={INK} />
           <rect x={184} y={hy - 156} width={32} height={44} rx={12} fill={INK} />
-          <rect x={178} y={hy - 128} width={40} height={10} rx={4} fill="#E8C35A" />
         </g>
       );
-    if (hat === 'hair')
-      return <path d={`M92 ${hy - 20} Q100 ${hy - 140} 210 ${hy - 128} Q300 ${hy - 120} 306 ${hy - 40} Q260 ${hy - 90} 200 ${hy - 84} Q150 ${hy - 70} 120 ${hy - 40} Z`} fill={INK} />;
+    if (hat === 'hair') return <path d={`M86 ${hy - 30} A118 118 0 0 1 314 ${hy - 30} Q300 ${hy - 70} 250 ${hy - 72} Q215 ${hy - 50} 180 ${hy - 76} Q120 ${hy - 70} 86 ${hy - 30} Z`} fill={INK} />;
+    if (hat === 'curly')
+      return (
+        <g fill={INK}>
+          {Array.from({length: 9}, (_, k) => {
+            const a = Math.PI + (k / 8) * Math.PI;
+            return <circle key={k} cx={200 + Math.cos(a) * 108} cy={hy - 10 + Math.sin(a) * 108} r={30} />;
+          })}
+        </g>
+      );
+    if (hat === 'cap')
+      return (
+        <g>
+          <path d={`M86 ${hy - 36} A118 118 0 0 1 314 ${hy - 36} Z`} fill={hatColor} {...S} strokeWidth={7} />
+          <path d={`M200 ${hy - 40} L360 ${hy - 46} Q372 ${hy - 30} 352 ${hy - 26} L200 ${hy - 30} Z`} fill={hatColor} {...S} strokeWidth={7} />
+          <circle cx={200} cy={hy - 154} r={9} fill={hatColor} {...S} strokeWidth={5} />
+        </g>
+      );
+    if (hat === 'beanie')
+      return (
+        <g>
+          <path d={`M84 ${hy - 26} A118 118 0 0 1 316 ${hy - 26} Z`} fill={hatColor} {...S} strokeWidth={7} />
+          <rect x={80} y={hy - 52} width={240} height={34} rx={14} fill={hatColor} {...S} strokeWidth={7} />
+          <circle cx={200} cy={hy - 150} r={22} fill="#fff" {...S} strokeWidth={6} />
+        </g>
+      );
     if (hat === 'band')
       return (
         <g>
           <path d={`M84 ${hy - 50} Q200 ${hy - 92} 316 ${hy - 50} L316 ${hy - 26} Q200 ${hy - 66} 84 ${hy - 26} Z`} fill="#fff" {...S} strokeWidth={6} />
           <circle cx={200} cy={hy - 62} r={11} fill="#D83A2E" />
-          <path d={`M312 ${hy - 40} l40 ${12 + Math.sin(t * 6) * 6} M312 ${hy - 36} l34 ${28 + Math.sin(t * 6 + 1) * 6}`} {...S} strokeWidth={7} stroke="#fff" />
-        </g>
-      );
-    if (hat === 'kasa')
-      return (
-        <g>
-          <path d={`M40 ${hy - 70} L200 ${hy - 175} L360 ${hy - 70} Q200 ${hy - 50} 40 ${hy - 70} Z`} fill="#D8B46A" {...S} strokeWidth={7} />
-          {[0, 1, 2, 3].map((k) => (
-            <path key={k} d={`M200 ${hy - 175} L${90 + k * 75} ${hy - 64}`} stroke="#A9843E" strokeWidth={4} />
-          ))}
         </g>
       );
     return null;
   };
-
-  // body pattern
   const pat = () => {
     if (o.pattern === 'stripes') return Array.from({length: 7}, (_, k) => <line key={k} x1={148 + k * 17} y1={280} x2={148 + k * 17} y2={560} stroke={o.trim} strokeWidth={5} />);
-    if (o.pattern === 'armor')
-      return Array.from({length: 6}, (_, r) => (
-        <g key={r}>
-          <line x1={130} y1={300 + r * 40} x2={270} y2={300 + r * 40} stroke={o.trim} strokeWidth={5} />
-          {Array.from({length: 7}, (_, c) => (
-            <circle key={c} cx={150 + c * 17} cy={318 + r * 40} r={3.5} fill="#F2E2B0" />
-          ))}
-        </g>
-      ));
     if (o.pattern === 'check')
-      return Array.from({length: 6}, (_, k) => (
+      return Array.from({length: 7}, (_, k) => (
         <g key={k}>
-          <line x1={130} y1={300 + k * 45} x2={270} y2={300 + k * 45} stroke={o.trim} strokeWidth={4} />
-          <line x1={150 + k * 22} y1={270} x2={150 + k * 22} y2={570} stroke={o.trim} strokeWidth={4} />
+          <line x1={130} y1={290 + k * 42} x2={270} y2={290 + k * 42} stroke={o.trim} strokeWidth={8} opacity={0.7} />
+          <line x1={140 + k * 24} y1={265} x2={140 + k * 24} y2={575} stroke={o.trim} strokeWidth={8} opacity={0.7} />
         </g>
       ));
     return null;
@@ -206,39 +262,206 @@ export const Stickman: React.FC<{
       </g>
     );
   };
-  const shY = 320 - bob;
+  const shY = 320 - bob + sitD;
+  const by = -bob + sitD;
+
+  const held = () => {
+    if (holding === 'box')
+      return (
+        <g transform={`translate(0 ${by})`}>
+          {/* cardboard box held out in front, hands on its sides */}
+          <path d="M92 262 L308 262 L308 410 L92 410 Z" fill="#B57B45" {...S} strokeWidth={7} />
+          <path d="M92 262 L120 238 L336 238 L308 262 Z" fill="#CF9A62" {...S} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M308 262 L336 238 L336 386 L308 410 Z" fill="#8F5C2E" {...S} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M200 238 L228 238 L200 262 L172 262 Z" fill="#E8D7A8" />
+          <rect x={186} y={262} width={28} height={56} fill="#E8D7A8" />
+          <path d="M120 360 l16 -20 l16 20 M136 340 v34 M164 360 l16 -20 l16 20 M180 340 v34" fill="none" stroke="#5A3A1C" strokeWidth={5} strokeLinecap="round" />
+          <circle cx={96} cy={330} r={13} fill={INK} />
+          <circle cx={312} cy={330} r={13} fill={INK} />
+        </g>
+      );
+    if (holding === 'logs')
+      return (
+        <g transform={`translate(0 ${by})`}>
+          {[0, 1, 2].map((k) => (
+            <g key={k}>
+              <rect x={110} y={300 + k * 34} width={180} height={30} rx={14} fill="#8A5A34" {...S} strokeWidth={6} />
+              <circle cx={115} cy={315 + k * 34} r={12} fill="#D9A86A" {...S} strokeWidth={5} />
+            </g>
+          ))}
+        </g>
+      );
+    if (holding === 'pot')
+      return (
+        <g transform={`translate(0 ${by})`}>
+          <path d="M120 330 L280 330 L268 420 Q200 440 132 420 Z" fill="#8C939C" {...S} strokeWidth={7} />
+          <rect x={112} y={318} width={176} height={18} rx={8} fill="#A9B0B8" {...S} strokeWidth={6} />
+        </g>
+      );
+    if (holding === 'stick')
+      return (
+        <g>
+          <path d={`M${hR[0]} ${hR[1]} L${hR[0] + 80} ${hR[1] - 150}`} stroke="#7A5230" strokeWidth={8} strokeLinecap="round" />
+          <rect x={hR[0] + 66} y={hR[1] - 186} width={34} height={40} rx={12} fill="#FFF3E6" stroke={INK} strokeWidth={5} transform={`rotate(28 ${hR[0] + 83} ${hR[1] - 166})`} />
+        </g>
+      );
+    if (holding === 'guitar')
+      return (
+        <g transform={`translate(0 ${by})`}>
+          <g transform="translate(240 450) rotate(-52)">
+            {/* neck, headstock, pegs */}
+            <rect x={-12} y={-330} width={24} height={250} rx={4} fill="#6A4226" {...S} strokeWidth={5} />
+            {Array.from({length: 9}, (_, k) => (
+              <line key={k} x1={-11} x2={11} y1={-110 - k * 24} y2={-110 - k * 24} stroke="#C9B48A" strokeWidth={2.5} />
+            ))}
+            <path d="M-16 -330 L-20 -392 Q0 -404 20 -392 L16 -330 Z" fill="#3E2614" {...S} strokeWidth={5} />
+            {[-352, -368, -384].map((y) => (
+              <g key={y}>
+                <circle cx={-27} cy={y} r={6} fill="#D9D2C2" {...S} strokeWidth={3} />
+                <circle cx={27} cy={y} r={6} fill="#D9D2C2" {...S} strokeWidth={3} />
+              </g>
+            ))}
+            {/* body: figure-eight acoustic */}
+            <path d="M0 -100 C46 -100 58 -68 48 -44 C42 -30 92 -14 92 38 C92 98 48 118 0 118 C-48 118 -92 98 -92 38 C-92 -14 -42 -30 -48 -44 C-58 -68 -46 -100 0 -100 Z" fill="#C97C34" {...S} strokeWidth={7} />
+            <path d="M0 -84 C34 -84 42 -62 34 -42 C30 -28 74 -12 74 36 C74 86 40 102 0 102 C-40 102 -74 86 -74 36 C-74 -12 -30 -28 -34 -42 C-42 -62 -34 -84 0 -84 Z" fill="#E9A85A" />
+            <ellipse cx={-22} cy={44} rx={30} ry={40} fill="#F6C98A" opacity={0.55} />
+            {/* sound hole + rosette, pickguard, bridge */}
+            <path d="M14 -8 Q46 4 40 34 Q24 30 18 14 Z" fill="#5A3218" opacity={0.85} />
+            <circle cx={0} cy={-14} r={30} fill="none" stroke="#7A4A22" strokeWidth={6} />
+            <circle cx={0} cy={-14} r={22} fill="#24150C" />
+            <rect x={-30} y={60} width={60} height={14} rx={5} fill="#3E2614" {...S} strokeWidth={4} />
+            {/* strings */}
+            {[-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((x) => (
+              <line key={x} x1={x * 1.6} y1={66} x2={x} y2={-336} stroke="#F2EEE4" strokeWidth={1.6} />
+            ))}
+          </g>
+          <circle cx={hL[0]} cy={hL[1]} r={12} fill={INK} />
+        </g>
+      );
+    if (holding === 'ball')
+      return (
+        <g>
+          <circle cx={hR[0] + 10} cy={hR[1] - 30} r={40} fill="#fff" {...S} strokeWidth={6} />
+          <path d={`M${hR[0] + 10} ${hR[1] - 44} l12 9 -5 14 -14 0 -5 -14 Z`} fill={INK} />
+        </g>
+      );
+    if (holding === 'torch')
+      return (
+        <g>
+          <path d={`M${hR[0]} ${hR[1]} L${hR[0] - 70} ${hR[1] - 300} L${hR[0] + 70} ${hR[1] - 300} Z`} fill="rgba(255,240,180,0.35)" />
+          <rect x={hR[0] - 14} y={hR[1] - 40} width={28} height={60} rx={6} fill="#333" {...S} strokeWidth={5} />
+        </g>
+      );
+    return null;
+  };
+
   return (
     <svg width={w} height={w * 2.05} viewBox="0 0 400 820" style={{overflow: 'visible', transform: flip ? 'scaleX(-1)' : undefined}}>
-      {/* legs */}
-      <path d={`M178 ${560 - bob} L${172 + lx} ${800 - lift(ph)}`} {...S} strokeWidth={10} fill="none" />
-      <path d={`M222 ${560 - bob} L${228 - lx} ${800 - lift(ph + Math.PI)}`} {...S} strokeWidth={10} fill="none" />
-      <ellipse cx={164 + lx} cy={804 - lift(ph)} rx={20} ry={9} fill={INK} />
-      <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI)} rx={20} ry={9} fill={INK} />
-      {/* back arm (left) */}
-      {arm(140, shY, hL, -1)}
-      {/* body */}
-      <g transform={`translate(0 ${-bob})`}>
-        <clipPath id={`bc${seed}`}>
-          <rect x={130} y={265} width={140} height={310} rx={66} />
-        </clipPath>
-        <rect x={130} y={265} width={140} height={310} rx={66} fill={o.body} />
-        <g clipPath={`url(#bc${seed})`}>
-          {pat()}
-          <path d="M150 265 L200 340 L250 265" fill="none" stroke="#F4EEDD" strokeWidth={12} />
-          <rect x={130} y={455} width={140} height={22} fill={o.belt} />
+      {/* stink lines (behind) */}
+      {stink > 0 &&
+        Array.from({length: 6}, (_, k) => {
+          const x = 70 + k * 52;
+          const y0 = 560 - ((t * 60 + k * 70) % 260);
+          return <path key={k} d={`M${x} ${y0} q-18 -30 0 -60 q18 -30 0 -60`} fill="none" stroke="#8BC34A" strokeWidth={10} strokeLinecap="round" opacity={0.75 * stink * Math.min(1, (y0 - 200) / 120)} />;
+        })}
+      <g transform={`translate(${shx} 0)`}>
+        {/* legs */}
+        {sit ? (
+          <>
+            <path d={`M178 ${560 + by} L132 ${700 + by * 0} L142 800`} {...S} strokeWidth={10} fill="none" />
+            <path d={`M222 ${560 + by} L268 700 L258 800`} {...S} strokeWidth={10} fill="none" />
+            <ellipse cx={136} cy={804} rx={20} ry={9} fill={INK} />
+            <ellipse cx={264} cy={804} rx={20} ry={9} fill={INK} />
+          </>
+        ) : (
+          <>
+            <path d={`M178 ${560 + by} L${172 + lx} ${800 - lift(ph) - (jump ? bob : 0)}`} {...S} strokeWidth={10} fill="none" />
+            <path d={`M222 ${560 + by} L${228 - lx} ${800 - lift(ph + Math.PI) - (jump ? bob : 0)}`} {...S} strokeWidth={10} fill="none" />
+            <ellipse cx={164 + lx} cy={804 - lift(ph) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
+            <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
+          </>
+        )}
+        {arm(140, shY, hL, -1)}
+        {/* body */}
+        <g transform={`translate(0 ${by})`}>
+          <clipPath id={`bc${seed}`}>
+            <rect x={130} y={265} width={140} height={310} rx={66} />
+          </clipPath>
+          <rect x={130} y={265} width={140} height={310} rx={66} fill={o.body} />
+          <g clipPath={`url(#bc${seed})`}>
+            {pat()}
+            {o.collar === 'v' ? <path d="M150 265 L200 340 L250 265" fill="none" stroke="#F4EEDD" strokeWidth={12} /> : <path d="M160 266 Q200 300 240 266" fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth={8} />}
+            {o.belt && <rect x={130} y={455} width={140} height={22} fill={o.belt} />}
+            <defs>
+              <linearGradient id={`bs${seed}`} x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stopColor="#fff" stopOpacity={0.16} />
+                <stop offset="0.45" stopColor="#fff" stopOpacity={0} />
+                <stop offset="1" stopColor="#000" stopOpacity={0.3} />
+              </linearGradient>
+            </defs>
+            <rect x={130} y={265} width={140} height={310} fill={`url(#bs${seed})`} />
+            {wet > 0 && (
+              <g fill="rgba(40,30,10,0.28)" opacity={wet}>
+                <ellipse cx={142} cy={340} rx={30} ry={46} />
+                <ellipse cx={258} cy={340} rx={30} ry={46} />
+                <path d="M170 275 Q200 330 230 275 Q240 380 200 400 Q160 380 170 275 Z" />
+              </g>
+            )}
+          </g>
+          <rect x={130} y={265} width={140} height={310} rx={66} fill="none" {...S} strokeWidth={8} />
         </g>
-        <rect x={130} y={265} width={140} height={310} rx={66} fill="none" {...S} strokeWidth={8} />
+        {(holding === 'logs' || holding === 'pot' || holding === 'guitar') && held()}
+        {/* head */}
+        <g transform={`rotate(${tilt} 200 ${hy + 80})`}>
+          <defs>
+            <radialGradient id={`hs${seed}`} cx="0.38" cy="0.32" r="0.75">
+              <stop offset="0.45" stopColor="#000" stopOpacity={0} />
+              <stop offset="1" stopColor="#5A3E2A" stopOpacity={0.3} />
+            </radialGradient>
+            <radialGradient id={`hl${seed}`} cx="0.36" cy="0.28" r="0.32">
+              <stop offset="0" stopColor="#fff" stopOpacity={0.8} />
+              <stop offset="1" stopColor="#fff" stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          <circle cx={200} cy={hy} r={118} fill="#FBF8F2" />
+          <circle cx={200} cy={hy} r={118} fill={`url(#hs${seed})`} />
+          <circle cx={200} cy={hy} r={118} fill={`url(#hl${seed})`} />
+          <circle cx={200} cy={hy} r={118} fill="none" {...S} strokeWidth={9} />
+          <Hair />
+          <Brows />
+          <Eyes />
+          <Mouth />
+          {blush && [148, 252].map((x) => <ellipse key={x} cx={x} cy={hy + 36} rx={20} ry={9} fill="#F08A8A" opacity={0.7} />)}
+          {sweat && <path d={`M300 ${hy - 50} q14 24 0 34 q-14 -10 0 -34 Z`} fill="#7CC8F2" {...S} strokeWidth={5} transform={`translate(0 ${(t * 40) % 30})`} />}
+          {crown > 0 && (
+            <g transform={`translate(200 ${hy - 120}) scale(${crown}) translate(-200 ${-(hy - 120)})`}>
+              <path d={`M128 ${hy - 110} L140 ${hy - 190} L172 ${hy - 140} L200 ${hy - 205} L228 ${hy - 140} L260 ${hy - 190} L272 ${hy - 110} Z`} fill="#F4C430" {...S} strokeWidth={7} />
+              {[150, 200, 250].map((x) => (
+                <circle key={x} cx={x} cy={hy - 128} r={9} fill="#D83A2E" />
+              ))}
+            </g>
+          )}
+        </g>
+        {arm(260, shY, hR, 1)}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box') && held()}
+        {holding === 'product' && product && (
+          <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
+            <Img src={staticFile(product)} style={{height: 260, width: 'auto', transform: 'translateX(-4px)'}} />
+          </foreignObject>
+        )}
+        {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
       </g>
-      {/* head */}
-      <circle cx={200} cy={hy} r={118} fill="#FBF8F2" {...S} strokeWidth={9} />
-      <Hair />
-      <Brows />
-      <Eyes />
-      <Mouth />
-      {blush && [148, 252].map((x) => <ellipse key={x} cx={x} cy={hy + 36} rx={20} ry={9} fill="#F08A8A" opacity={0.7} />)}
-      {sweat && <path d={`M300 ${hy - 50} q14 24 0 34 q-14 -10 0 -34 Z`} fill="#7CC8F2" {...S} strokeWidth={5} transform={`translate(0 ${(t * 40) % 30})`} />}
-      {/* front arm (right) */}
-      {arm(260, shY, hR, 1)}
+      {flies &&
+        [0, 1, 2].map((k) => {
+          const a = t * (4 + k) + k * 2;
+          return (
+            <g key={k} transform={`translate(${200 + Math.cos(a) * (150 + k * 20)} ${hy - 40 + Math.sin(a * 1.3) * 90})`}>
+              <circle r={7} fill={INK} />
+              <ellipse cx={-6} cy={-8} rx={7} ry={4} fill="rgba(255,255,255,0.8)" transform={`rotate(${Math.sin(t * 60) * 30})`} />
+              <ellipse cx={6} cy={-8} rx={7} ry={4} fill="rgba(255,255,255,0.8)" transform={`rotate(${-Math.sin(t * 60) * 30})`} />
+            </g>
+          );
+        })}
     </svg>
   );
 };
