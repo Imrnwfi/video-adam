@@ -1,13 +1,14 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, kapsyen bawah sahaja guna fon Style 2 (putih + serif italik kuning), watermark putih gaya Style 2 atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", atau /adam.
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover, dua gaya. Style 1 = sinematik "3D explainer" (dunia 2.5D + kamera bergerak/whip-zoom, kapsyen bawah sahaja guna fon Style 2 (putih + serif italik kuning), watermark putih gaya Style 2 atas kapsyen, tiada pencerita). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Style 5 = watak stickman 2D (kepala bulat besar, badan kapsul, kaki lidi) dalam dunia 3D three.js (kabut, bloom, api, drone shot tanpa putus) + kapsyen 1–2 perkataan. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", "style 5", atau /adam.
 ---
 
-# Skill: adam — Remotion explainer edit (Style 1 & Style 2)
+# Skill: adam — Remotion explainer edit (Style 1, 2, 3 & 5)
 
 **Pilih gaya dulu:**
 - **Style 1** (rujukan `Style 1` dalam Rujukan): sinematik "3D explainer" — dunia 2.5D dengan kamera bergerak, kapsyen bawah sahaja (fon Style 2: putih + serif italik kuning), watermark putih gaya Style 2 atas kapsyen, tiada pencerita. Contoh: `Kangaroo`. Spesifikasi: bahagian "Style 1" di bawah. (Gaya doodle kertas lama dah DIGANTI.)
 - **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
+- **Style 5** (rujukan: video stickman dalam dunia 3D): watak stickman 2D rekaan sendiri diletak dalam dunia 3D three.js, kamera sentiasa bergerak (drone tanpa putus untuk buka scene), kapsyen 1–2 perkataan putih di tengah. Contoh: `Kem3D`. Spesifikasi penuh: `style5.md`; templat: `templates/style5/`.
 - Pengguna tak sebut gaya → tanya, atau guna gaya video terakhir yang dia minta.
 - Aliran kerja (Drive → kaji rujukan → transkrip → mockup → "render") sama untuk kedua-dua gaya. Kedua-dua gaya jana kapsyen dengan `captions.py` → `phrases.py` (frasa + kata kunci).
 - Watermark di tengah bawah dah jadi kebiasaan pengguna — pasang secara lalai melainkan dia kata tidak. Handle ikut video: `@adamfitri3_` (Kucing, Lipas), `@pelikwehhh` dengan transparency 40% = opacity 0.6 (Nyamuk), `@oyster_crabb` di atas (Pucuk, Bedak & Lotion — Style 2; Serum — Style 1 + watak gambar pengguna, `src/s1/art-serum.tsx` Char dengan pinggir bawah pudar, pencerita hoodie hijau + produk, opacity 0.92 di atas; terkini untuk Style 2), `@pelikwehhh` atas kapsyen (Kangaroo, Kapibara, Platipus, Udang — Style 1, terkini) (Pucuk: gambar produk putih atas latar putih → potong dengan `scripts/cutout_white_edge.py` (tepi/edge + fill holes + trim ikut garis tapak botol; ubah julat baris 1300–1372 ikut gambar), bukan flood-fill — flood-fill/cutoff rata potong bawah botol). Jika tak disebut, guna yang terakhir dan sebut dalam balasan.
@@ -110,3 +111,14 @@ Komponen dalam `src/s3/`: `ui3.tsx` (Room, Scene3, Pop3, Pill, Badge, Caption3, 
 - Watermark kecil atas tengah (`Handle3`, y=60).
 - Variasi Magnesium (permintaan pengguna): intro tiru babak pembukaan rujukan dengan watak patung bersendi lukisan kita (`MannequinBack`, `Aiman look="mannequin"`), selepas intro guna Aiman pengguna (gambar `public/magnesium/aiman.png` untuk pose panik + SVG `Aiman` rambut kerinting baju pink untuk pose lain), presenter = gambar katak pengguna di penjuru kanan bawah (ganti `Doktor`), produk = foto sebenar. Babak tidur = kamera dari atas (`SleepTop`) supaya tak nampak tidur berdiri.
 - Storyboard gaya 3: 22 frame, `tile=11x2`, `scale=300:-1`.
+
+## Gaya 5 — stickman 2D dalam dunia 3D (three.js)
+
+Guna bila pengguna minta "style 5". **Baca `style5.md` dulu** (analisis editing penuh: pacing, kamera, animasi watak, VFX, kapsyen, teknikal, aliran kerja).
+Templat: `templates/style5/Stickman.tsx` (watak: expr, outfit, hat, poses, talk, walk, sweat) dan `templates/style5/Kem3D.tsx` (dunia kem malam, rumput shader, api/asap/bara, bloom, kamera spline `KEYS`, `Placed` unjur watak 2D ke 3D, kapsyen). Contoh dalam repo: komposisi `Kem3D` (`src/test/`), `render/test-kem3d-threejs.mp4`.
+
+- Watak stickman ialah rekaan KITA — jangan salin watak spesifik dalam rujukan.
+- Kamera setiap shot bergerak; buka scene/tukar lokasi dengan satu drone shot tanpa putus (pengguna tak suka lompat terus dari drone ke watak); cut terus 2–4s untuk dialog.
+- Kapsyen 1–2 perkataan, Montserrat 800 putih garis hitam nipis, y≈1300, tiada pop.
+- Render CPU (SwiftShader): ~2.5 min / 10s → render penuh di background.
+- Storyboard gaya 5: 16 frame, `tile=8x2`, `scale=270:-1`.
