@@ -743,17 +743,46 @@ const Pop: React.FC<{at: number; children: React.ReactNode}> = ({at, children}) 
 
 /* ---------- SFX: only the user's uploaded sounds, sparingly ---------- */
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
-const SFX: [string, number, number?][] = [
+const SFX: [string, number, number?, number?][] = [
+  // [file, at, volume, max seconds]
+  ['sfx3', 1.5, 0.45], // tag 3 hari 2 malam
   ['sfx3', 4.58, 0.5], // excited
+  ['sfx3', 22.26, 0.45], // bersemangat
+  ['kick', 31.44, 0.7], // main bola
+  ['kick', 32.54, 0.6],
+  ['kick', 33.64, 0.6],
+  ['guitar', 42.84, 0.55, 2.2], // main gitar
+  ['sfx2', 44.86, 0.35], // cerita seram
   ['sfx2', 67.95, 0.5], // "Weh!"
   ['sfx2', 76.85, 0.45], // he realises
   ['sfx3', 85.93, 0.6], // crown
+  ['sfx1', 89.9, 0.45], // barang tercampak
   ['sfx4', 94.65, 0.55], // GoSmell found
-  ['sfx1', 107.47, 0.5], // spray
+  ['sfx3', 100.29, 0.45], // 90ML
+  ['spray', 106.6, 0.6, 3.2], // spray
+  ['sfx3', 112.29, 0.3], // six bottles pop
+  ['sfx3', 113.17, 0.3],
+  ['sfx3', 114.03, 0.3],
+  ['sfx3', 114.85, 0.3],
+  ['sfx3', 115.57, 0.3],
+  ['sfx3', 116.35, 0.3],
+  ['kick', 122.1, 0.5], // aktif
   ['sfx3', 128.59, 0.6], // beli 2
   ['sfx3', 130.81, 0.6], // beli 4
   ['sfx3', 138.95, 0.8], // beg kuning
 ];
+// ambience beds under the night scenes (looped, faded in/out)
+const BEDS: [string, number, number, number][] = [
+  ['fire', 37.82, 87.11, 0.22],
+  ['cricket', 37.82, 98.81, 0.45],
+];
+const Bed: React.FC<{file: string; len: number; vol: number}> = ({file, len, vol}) => {
+  const f = useCurrentFrame();
+  const n = len * 30;
+  const v = vol * Math.min(1, f / 20, (n - f) / 20);
+  return <Audio src={staticFile(`gosmell5/${file}.mp3`)} loop volume={Math.max(0, v)} />;
+};
+
 
 export const GoSmell5Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
@@ -776,9 +805,14 @@ export const GoSmell5Video: React.FC<{watermark?: string; watermarkOpacity?: num
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <AbsoluteFill style={{background: '#000', opacity: fade}} />
       <Audio src={staticFile('gosmell5/voice.mp3')} />
-      {SFX.map(([s, at, v], i) => (
-        <Sequence key={i} from={Math.round(at * 30)} durationInFrames={110}>
-          <Audio src={staticFile(`gosmell5/${s}.mp3`)} volume={v ?? 0.6} />
+      {BEDS.map(([b, from, to, v], i) => (
+        <Sequence key={`b${i}`} from={Math.round(from * 30)} durationInFrames={Math.round((to - from) * 30)}>
+          <Bed file={b} len={to - from} vol={v} />
+        </Sequence>
+      ))}
+      {SFX.map(([s, at, v, len], i) => (
+        <Sequence key={i} from={Math.round(at * 30)} durationInFrames={Math.round((len ?? 3.7) * 30)}>
+          <Audio src={staticFile(`gosmell5/${s}.mp3`)} volume={(fr) => (v ?? 0.6) * (len ? Math.min(1, Math.max(0, (len * 30 - fr) / 12)) : 1)} />
         </Sequence>
       ))}
     </AbsoluteFill>

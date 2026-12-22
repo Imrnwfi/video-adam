@@ -369,25 +369,165 @@ const Trees: React.FC = () => {
   );
 };
 
-/* camping dome tent (colourful nylon) — pitch 0..1 rises it */
-export const DomeTent: React.FC<{p: THREE.Vector3; color: string; rot?: number; s?: number; pitch?: number; glow?: boolean}> = ({p, color, rot = 0, s = 1, pitch = 1, glow}) => (
-  <group position={[p.x, groundH(p.x, p.z), p.z]} rotation={[0, rot, 0]} scale={[s, s * Math.max(0.05, pitch), s]}>
-    <mesh position={[0, 0, 0]} castShadow receiveShadow scale={[1.6, 1.25, 1.25]}>
-      <sphereGeometry args={[1.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-      <meshStandardMaterial color={color} roughness={0.7} flatShading />
-    </mesh>
-    <mesh position={[0, 0.55, 1.42]} rotation={[0.25, 0, 0]}>
-      <circleGeometry args={[0.55, 3, Math.PI / 2]} />
-      <meshStandardMaterial color={glow ? '#FFC27A' : '#2A2A30'} emissive={glow ? '#FF9A40' : '#000'} emissiveIntensity={glow ? 1.2 : 0} />
-    </mesh>
-    {[-0.8, 0.8].map((x) => (
-      <mesh key={x} position={[x * 1.6, 0.9, 0]} rotation={[0, 0, x > 0 ? -0.7 : 0.7]}>
-        <cylinderGeometry args={[0.025, 0.025, 2.2]} />
-        <meshStandardMaterial color="#333" />
+/* camping tent — cartoon style per user's reference: beige canvas dome on a rectangular base, brown bathtub band,
+   crossing poles with clips, arched dark doorway with rolled-up flap, corner stakes, black outline */
+const TA = 1.45,
+  TB = 1.05,
+  TH = 1.55;
+const tf = (u: number) => Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(u)), 3)), 0.45);
+const tentY = (x: number, z: number) => TH * tf(x / TA) * tf(z / TB);
+const TENT_LINE = '#1E1612';
+const tentBodyGeo = (() => {
+  let g: THREE.BufferGeometry | null = null;
+  return () => {
+    if (g) return g;
+    const N = 48;
+    const pos: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const beige = new THREE.Color('#F2DCB4'),
+      band = new THREE.Color('#6E4B35');
+    for (let j = 0; j <= N; j++)
+      for (let i = 0; i <= N; i++) {
+        // cosine spacing packs vertices near the steep walls
+        const u = -Math.cos((i / N) * Math.PI),
+          v = -Math.cos((j / N) * Math.PI);
+        const x = u * TA,
+          z = v * TB,
+          y = tentY(x, z);
+        pos.push(x, y, z);
+        const c = y < 0.26 ? band : beige;
+        col.push(c.r, c.g, c.b);
+      }
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const a = j * (N + 1) + i,
+          b = a + 1,
+          c = a + N + 1,
+          d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  };
+})();
+const surfCurve = (f: (k: number) => [number, number], lift = 0.025) =>
+  new THREE.CatmullRomCurve3(
+    Array.from({length: 33}, (_, i) => {
+      const [x, z] = f(-1 + (2 * i) / 32);
+      return new THREE.Vector3(x * 1.01, tentY(x * 0.999, z * 0.999) + lift, z * 1.01);
+    }),
+  );
+const tentLines = (() => {
+  let L: {poles: THREE.TubeGeometry[]; seams: THREE.TubeGeometry[]; clips: THREE.Vector3[]} | null = null;
+  return () => {
+    if (L) return L;
+    const d1 = surfCurve((k) => [k * TA * 0.985, k * TB * 0.985]);
+    const d2 = surfCurve((k) => [k * TA * 0.985, -k * TB * 0.985]);
+    const poles = [d1, d2].map((c) => new THREE.TubeGeometry(c, 64, 0.028, 6, false));
+    const seamDefs: ((k: number) => [number, number])[] = [
+      (k) => [k * TA * 0.99, 0.55 * TB],
+      (k) => [k * TA * 0.99, -0.55 * TB],
+      (k) => [-0.62 * TA, k * TB * 0.99],
+      (k) => [0.62 * TA, k * TB * 0.99],
+    ];
+    const seams = seamDefs.map((f) => new THREE.TubeGeometry(surfCurve(f, 0.012), 48, 0.012, 4, false));
+    const clips = [-0.75, -0.4, 0.4, 0.75].flatMap((k) => [d1.getPoint((k + 1) / 2), d2.getPoint((k + 1) / 2)]);
+    L = {poles, seams, clips};
+    return L;
+  };
+})();
+const doorShape = (w: number, h: number) => {
+  const sh = new THREE.Shape();
+  sh.moveTo(-w / 2, 0);
+  sh.lineTo(w / 2, 0);
+  sh.bezierCurveTo(w / 2 + 0.04, h * 0.55, w * 0.3, h, 0, h);
+  sh.bezierCurveTo(-w * 0.3, h, -w / 2 - 0.04, h * 0.55, -w / 2, 0);
+  return sh;
+};
+export const DomeTent: React.FC<{p: THREE.Vector3; color?: string; rot?: number; s?: number; pitch?: number; glow?: boolean}> = ({p, rot = 0, s = 1, pitch = 1, glow}) => {
+  const body = tentBodyGeo();
+  const L = tentLines();
+  const door = useMemo(() => new THREE.ShapeGeometry(doorShape(1.05, 1.02), 16), []);
+  const doorRim = useMemo(() => new THREE.ShapeGeometry(doorShape(1.17, 1.1), 16), []);
+  const dz = 0.955;
+  return (
+    <group position={[p.x, groundH(p.x, p.z), p.z]} rotation={[0, rot, 0]} scale={[s, s * Math.max(0.05, pitch), s]}>
+      <mesh geometry={body} castShadow receiveShadow>
+        <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
-    ))}
-  </group>
-);
+      {/* ink outline (inverted hull) */}
+      <mesh geometry={body} scale={[1.025, 1.025, 1.035]}>
+        <meshBasicMaterial color={TENT_LINE} side={THREE.BackSide} />
+      </mesh>
+      {L.poles.map((g, i) => (
+        <mesh key={`p${i}`} geometry={g} castShadow>
+          <meshLambertMaterial color="#F6EAD2" />
+        </mesh>
+      ))}
+      {L.poles.map((g, i) => (
+        <mesh key={`po${i}`} geometry={g} scale={[1.004, 1.004, 1.004]}>
+          <meshBasicMaterial color={TENT_LINE} side={THREE.BackSide} />
+        </mesh>
+      ))}
+      {L.seams.map((g, i) => (
+        <mesh key={`s${i}`} geometry={g}>
+          <meshBasicMaterial color={TENT_LINE} />
+        </mesh>
+      ))}
+      {L.clips.map((c, i) => (
+        <mesh key={`c${i}`} position={c}>
+          <boxGeometry args={[0.09, 0.09, 0.09]} />
+          <meshLambertMaterial color="#4A3226" />
+        </mesh>
+      ))}
+      {/* doorway */}
+      <group position={[0, 0.07, dz]} rotation={[-0.16, 0, 0]}>
+        <mesh geometry={doorRim} position={[0, -0.03, 0.005]}>
+          <meshBasicMaterial color={TENT_LINE} />
+        </mesh>
+        <mesh geometry={door} position={[0, 0, 0.012]}>
+          <meshLambertMaterial color={glow ? '#FFC27A' : '#7A5236'} emissive={glow ? '#FF9A40' : '#000'} emissiveIntensity={glow ? 1.1 : 0} />
+        </mesh>
+        <mesh position={[0, 0.17, 0.016]}>
+          <planeGeometry args={[0.98, 0.3]} />
+          <meshLambertMaterial color={glow ? '#E8A060' : '#4A3326'} emissive={glow ? '#C86A20' : '#000'} emissiveIntensity={glow ? 0.6 : 0} />
+        </mesh>
+        {/* rolled-up flap with straps */}
+        <mesh position={[0, 1.12, 0.06]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.085, 0.085, 1.25, 14]} />
+          <meshLambertMaterial color="#EFD6AA" />
+        </mesh>
+        <mesh position={[0, 1.12, 0.06]} rotation={[0, 0, Math.PI / 2]} scale={[1.18, 1.03, 1.18]}>
+          <cylinderGeometry args={[0.085, 0.085, 1.25, 14]} />
+          <meshBasicMaterial color={TENT_LINE} side={THREE.BackSide} />
+        </mesh>
+        {[-0.38, 0.38].map((x) => (
+          <mesh key={x} position={[x, 1.12, 0.06]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.1, 0.1, 0.07, 14]} />
+            <meshLambertMaterial color="#3A2820" />
+          </mesh>
+        ))}
+      </group>
+      {/* corner stakes */}
+      {[
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ].map(([sx, sz], k) => (
+        <mesh key={k} position={[sx * (TA + 0.12), 0.06, sz * (TB + 0.1)]} rotation={[sz * 0.3, 0, -sx * 0.3]}>
+          <cylinderGeometry args={[0.03, 0.02, 0.22, 6]} />
+          <meshLambertMaterial color="#3A2820" />
+        </mesh>
+      ))}
+    </group>
+  );
+};
 
 const Car: React.FC<{t: number}> = () => (
   <group position={[CAR.x, 0, CAR.z]} rotation={[0, -0.9, 0]}>
@@ -610,16 +750,23 @@ const Lantern: React.FC<{p: [number, number, number]; t: number; on: boolean; se
 /* tent interior set (separate place, far away) */
 export const TENT_IN = new THREE.Vector3(200, 0, 200);
 const TentInterior: React.FC<{t: number}> = ({t}) => {
-  const cloth = useMemo(() => canvasCloth('#3E7FC1', '#3570AC'), []);
-  const floor = useMemo(() => canvasCloth('#2E4E6E', '#28455F'), []);
+  const floor = useMemo(() => canvasCloth('#6E4B35', '#634230'), []);
+  const body = tentBodyGeo();
+  const L = tentLines();
   return (
     <group position={TENT_IN}>
-      <mesh position={[0, 0, 0]} scale={[1.7, 1.25, 1.4]}>
-        <sphereGeometry args={[2.4, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshStandardMaterial map={cloth} side={THREE.BackSide} roughness={0.8} />
-      </mesh>
+      <group scale={[3.0, 1.85, 3.3]}>
+        <mesh geometry={body}>
+          <meshLambertMaterial vertexColors side={THREE.BackSide} />
+        </mesh>
+        {L.seams.map((g, i) => (
+          <mesh key={i} geometry={g} scale={[0.985, 0.985, 0.985]}>
+            <meshBasicMaterial color="#B89A70" />
+          </mesh>
+        ))}
+      </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-        <circleGeometry args={[4.2, 32]} />
+        <planeGeometry args={[TA * 6, TB * 6.6]} />
         <meshStandardMaterial map={floor} roughness={1} />
       </mesh>
       {/* sleeping bags */}
@@ -710,10 +857,10 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
       <Ground />
       <Grass t={t} />
       <Trees />
-      <DomeTent p={AIMAN_TENT} color="#3E7FC1" rot={0.1} glow={tentGlow || night} />
-      <DomeTent p={new THREE.Vector3(4.5, 0, -6.5)} color="#E07A3A" rot={-0.5} glow={night} />
-      <DomeTent p={new THREE.Vector3(-6.8, 0, -5.2)} color="#4E9C6E" rot={0.7} glow={night} />
-      <DomeTent p={PITCH} color="#E0B030" rot={1.2} pitch={pitch} />
+      <DomeTent p={AIMAN_TENT} rot={0.1} glow={tentGlow || night} />
+      <DomeTent p={new THREE.Vector3(4.5, 0, -6.5)} rot={-0.5} glow={night} />
+      <DomeTent p={new THREE.Vector3(-6.8, 0, -5.2)} rot={0.7} glow={night} />
+      <DomeTent p={PITCH} rot={1.2} pitch={pitch} />
       <Car t={t} />
       <Table t={t} steam={env === 'day'} />
       <WoodPile />
