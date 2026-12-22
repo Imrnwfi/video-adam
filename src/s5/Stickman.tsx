@@ -24,8 +24,10 @@ export const SHAND = {
   nose2: [[180, 232], [222, 228]],
   sniff: [[120, 520], [240, 318]],
   carry: [[140, 330], [260, 330]],
+  boxCarry: [[96, 330], [312, 330]],
+  reach: [[120, 380], [330, 300]],
   marsh: [[150, 450], [300, 300]],
-  guitar: [[300, 380], [130, 470]],
+  guitar: [[52, 312], [262, 436]],
   belly: [[160, 470], [240, 470]],
   fan: [[120, 520], [300, 230]],
   spray: [[120, 520], [300, 250]],
@@ -267,8 +269,15 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
     if (holding === 'box')
       return (
         <g transform={`translate(0 ${by})`}>
-          <rect x={115} y={265} width={170} height={130} rx={6} fill="#C9935A" {...S} strokeWidth={7} />
-          <path d="M115 300 L285 300 M200 265 L200 300" stroke="#8A5E30" strokeWidth={6} />
+          {/* cardboard box held out in front, hands on its sides */}
+          <path d="M92 262 L308 262 L308 410 L92 410 Z" fill="#B57B45" {...S} strokeWidth={7} />
+          <path d="M92 262 L120 238 L336 238 L308 262 Z" fill="#CF9A62" {...S} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M308 262 L336 238 L336 386 L308 410 Z" fill="#8F5C2E" {...S} strokeWidth={7} strokeLinejoin="round" />
+          <path d="M200 238 L228 238 L200 262 L172 262 Z" fill="#E8D7A8" />
+          <rect x={186} y={262} width={28} height={56} fill="#E8D7A8" />
+          <path d="M120 360 l16 -20 l16 20 M136 340 v34 M164 360 l16 -20 l16 20 M180 340 v34" fill="none" stroke="#5A3A1C" strokeWidth={5} strokeLinecap="round" />
+          <circle cx={96} cy={330} r={13} fill={INK} />
+          <circle cx={312} cy={330} r={13} fill={INK} />
         </g>
       );
     if (holding === 'logs')
@@ -298,11 +307,35 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
       );
     if (holding === 'guitar')
       return (
-        <g transform={`translate(0 ${by}) rotate(-28 200 420)`}>
-          <rect x={196} y={230} width={22} height={170} rx={6} fill="#5A3A22" {...S} strokeWidth={6} />
-          <ellipse cx={207} cy={450} rx={70} ry={62} fill="#D9893A" {...S} strokeWidth={7} />
-          <ellipse cx={207} cy={400} rx={48} ry={40} fill="#D9893A" {...S} strokeWidth={7} />
-          <circle cx={207} cy={430} r={16} fill={INK} />
+        <g transform={`translate(0 ${by})`}>
+          <g transform="translate(240 450) rotate(-52)">
+            {/* neck, headstock, pegs */}
+            <rect x={-12} y={-330} width={24} height={250} rx={4} fill="#6A4226" {...S} strokeWidth={5} />
+            {Array.from({length: 9}, (_, k) => (
+              <line key={k} x1={-11} x2={11} y1={-110 - k * 24} y2={-110 - k * 24} stroke="#C9B48A" strokeWidth={2.5} />
+            ))}
+            <path d="M-16 -330 L-20 -392 Q0 -404 20 -392 L16 -330 Z" fill="#3E2614" {...S} strokeWidth={5} />
+            {[-352, -368, -384].map((y) => (
+              <g key={y}>
+                <circle cx={-27} cy={y} r={6} fill="#D9D2C2" {...S} strokeWidth={3} />
+                <circle cx={27} cy={y} r={6} fill="#D9D2C2" {...S} strokeWidth={3} />
+              </g>
+            ))}
+            {/* body: figure-eight acoustic */}
+            <path d="M0 -100 C46 -100 58 -68 48 -44 C42 -30 92 -14 92 38 C92 98 48 118 0 118 C-48 118 -92 98 -92 38 C-92 -14 -42 -30 -48 -44 C-58 -68 -46 -100 0 -100 Z" fill="#C97C34" {...S} strokeWidth={7} />
+            <path d="M0 -84 C34 -84 42 -62 34 -42 C30 -28 74 -12 74 36 C74 86 40 102 0 102 C-40 102 -74 86 -74 36 C-74 -12 -30 -28 -34 -42 C-42 -62 -34 -84 0 -84 Z" fill="#E9A85A" />
+            <ellipse cx={-22} cy={44} rx={30} ry={40} fill="#F6C98A" opacity={0.55} />
+            {/* sound hole + rosette, pickguard, bridge */}
+            <path d="M14 -8 Q46 4 40 34 Q24 30 18 14 Z" fill="#5A3218" opacity={0.85} />
+            <circle cx={0} cy={-14} r={30} fill="none" stroke="#7A4A22" strokeWidth={6} />
+            <circle cx={0} cy={-14} r={22} fill="#24150C" />
+            <rect x={-30} y={60} width={60} height={14} rx={5} fill="#3E2614" {...S} strokeWidth={4} />
+            {/* strings */}
+            {[-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((x) => (
+              <line key={x} x1={x * 1.6} y1={66} x2={x} y2={-336} stroke="#F2EEE4" strokeWidth={1.6} />
+            ))}
+          </g>
+          <circle cx={hL[0]} cy={hL[1]} r={12} fill={INK} />
         </g>
       );
     if (holding === 'ball')
@@ -369,7 +402,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           </g>
           <rect x={130} y={265} width={140} height={310} rx={66} fill="none" {...S} strokeWidth={8} />
         </g>
-        {(holding === 'box' || holding === 'logs' || holding === 'pot' || holding === 'guitar') && held()}
+        {(holding === 'logs' || holding === 'pot' || holding === 'guitar') && held()}
         {/* head */}
         <g transform={`rotate(${tilt} 200 ${hy + 80})`}>
           <circle cx={200} cy={hy} r={118} fill="#FBF8F2" {...S} strokeWidth={9} />
@@ -389,7 +422,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           )}
         </g>
         {arm(260, shY, hR, 1)}
-        {(holding === 'stick' || holding === 'ball' || holding === 'torch') && held()}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box') && held()}
         {holding === 'product' && product && (
           <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
             <Img src={staticFile(product)} style={{height: 260, width: 'auto', transform: 'translateX(-4px)'}} />

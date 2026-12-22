@@ -7,6 +7,7 @@ import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.j
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
@@ -265,19 +266,118 @@ const Ground: React.FC = () => {
   );
 };
 
-/* swaying grass, kept off the camp clearing, the path, the field and the trek trail */
+/* ---------- vegetation (stylised 3D, faceted, vertex-coloured) ---------- */
+const keepOff = (x: number, z: number, pad = 0) =>
+  Math.hypot(x, z + 1) < 9 + pad ||
+  (Math.abs(x - FIELD.x) < 12 + pad && Math.abs(z - FIELD.z) < 9 + pad) ||
+  (Math.abs(z - TREK.z) < 2.4 + pad && x < -8 && x > -42) ||
+  Math.hypot(x - CAR.x, z - CAR.z) < 4.5 + pad ||
+  Math.hypot(x - 3.6, z - 7.8) < 2.6 + pad; // car-shot camera
+const paint = (g: THREE.BufferGeometry, fn: (x: number, y: number, z: number) => THREE.Color) => {
+  const p = g.attributes.position;
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const col = fn(p.getX(i), p.getY(i), p.getZ(i));
+    c[i * 3] = col.r;
+    c[i * 3 + 1] = col.g;
+    c[i * 3 + 2] = col.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+};
+const prep = (g: THREE.BufferGeometry) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  n.deleteAttribute('uv');
+  return n;
+};
+const lumpy = (g: THREE.BufferGeometry, amt: number, seed: number) => {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const n = Math.sin(x * 3.1 + seed) * Math.cos(y * 2.7 + seed * 2) * Math.sin(z * 3.3 + seed * 3);
+    const k = 1 + n * amt;
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  return g;
+};
+const C = (h: string) => new THREE.Color(h);
+const pineGeo = () => {
+  const parts: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.16, 0.26, 1.6, 7);
+  trunk.translate(0, 0.8, 0);
+  parts.push(paint(prep(trunk), () => C('#5B3B22')));
+  const tiers = 5;
+  for (let k = 0; k < tiers; k++) {
+    const r = 1.75 - k * 0.3,
+      h = 1.9 - k * 0.18;
+    const cone = new THREE.ConeGeometry(r, h, 9, 2);
+    lumpy(cone, 0.06, k * 1.7);
+    cone.translate(0, 1.5 + k * 0.95 + h / 2, 0);
+    const lo = C('#1F4227').lerp(C('#2E5E33'), k / tiers),
+      hi = C('#3D7A3E').lerp(C('#5E9A48'), k / tiers);
+    parts.push(paint(prep(cone), (x, y) => lo.clone().lerp(hi, Math.min(1, Math.max(0, (y - (1.5 + k * 0.95)) / h)))));
+  }
+  return mergeGeometries(parts)!;
+};
+const leafyGeo = () => {
+  const parts: THREE.BufferGeometry[] = [];
+  const trunk = new THREE.CylinderGeometry(0.18, 0.3, 2.6, 7);
+  trunk.translate(0, 1.3, 0);
+  parts.push(paint(prep(trunk), () => C('#6A4A2E')));
+  const blobs: [number, number, number, number][] = [
+    [0, 3.4, 0, 1.55],
+    [0.95, 3.0, 0.3, 1.1],
+    [-0.9, 3.1, -0.2, 1.15],
+    [0.2, 4.3, -0.3, 1.1],
+    [-0.3, 2.9, 0.9, 0.95],
+  ];
+  blobs.forEach(([x, y, z, r], k) => {
+    const b = new THREE.IcosahedronGeometry(r, 1);
+    lumpy(b, 0.12, k * 2.3);
+    b.translate(x, y, z);
+    parts.push(paint(prep(b), (px, py) => C('#2F5A26').lerp(C('#79A94A'), Math.min(1, Math.max(0, (py - y + r) / (2 * r)) ** 1.3))));
+  });
+  return mergeGeometries(parts)!;
+};
+const bushGeo = () => {
+  const parts: THREE.BufferGeometry[] = [];
+  [
+    [0, 0.45, 0, 0.6],
+    [0.5, 0.35, 0.15, 0.45],
+    [-0.45, 0.35, -0.1, 0.48],
+  ].forEach(([x, y, z, r], k) => {
+    const b = new THREE.IcosahedronGeometry(r, 1);
+    lumpy(b, 0.14, k + 4);
+    b.translate(x, y, z);
+    parts.push(paint(prep(b), (px, py) => C('#2C5226').lerp(C('#6E9C42'), Math.min(1, Math.max(0, py / 1.0)))));
+  });
+  return mergeGeometries(parts)!;
+};
+const rockGeo = () => {
+  const r = new THREE.DodecahedronGeometry(0.5, 0);
+  lumpy(r, 0.2, 9);
+  r.scale(1, 0.6, 0.85);
+  r.translate(0, 0.15, 0);
+  return paint(prep(r), (x, y) => C('#6E6A64').lerp(C('#A39E94'), Math.min(1, Math.max(0, (y + 0.1) / 0.5))));
+};
+
+/* swaying grass: tapered blades, dark roots → light tips, plus little flowers */
 const Grass: React.FC<{t: number}> = ({t}) => {
-  const N = 24000;
-  const {mesh, uni} = useMemo(() => {
-    const blade = new THREE.PlaneGeometry(0.07, 0.55, 1, 3);
+  const N = 38000;
+  const {mesh, flowers, uni} = useMemo(() => {
+    const blade = new THREE.PlaneGeometry(0.085, 0.6, 1, 4);
     const pa = blade.attributes.position;
     for (let i = 0; i < pa.count; i++) {
-      const y = pa.getY(i) + 0.275;
-      pa.setX(i, pa.getX(i) * (1 - y / 0.55));
+      const y = pa.getY(i) + 0.3;
+      pa.setX(i, pa.getX(i) * (1 - (y / 0.6) ** 1.4));
+      pa.setZ(i, (y / 0.6) ** 2 * 0.08);
       pa.setY(i, y);
     }
+    paint(blade, (x, y) => C('#2F4A1C').lerp(C('#C8D27A'), (y / 0.6) ** 0.9));
     const uni = {uTime: {value: 0}};
-    const mat = new THREE.MeshStandardMaterial({color: '#9aa85e', roughness: 0.9, side: THREE.DoubleSide});
+    const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, side: THREE.DoubleSide});
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uni.uTime;
       sh.vertexShader =
@@ -286,7 +386,7 @@ const Grass: React.FC<{t: number}> = ({t}) => {
           '#include <begin_vertex>',
           `#include <begin_vertex>
          vec4 ip = instanceMatrix[3];
-         float h = position.y / 0.55;
+         float h = position.y / 0.6;
          float s = sin(uTime*1.8 + ip.x*0.35 + ip.z*0.27) * 0.5 + sin(uTime*3.1 + ip.x) * 0.15;
          transformed.x += s * h * h * 0.2;
          transformed.z += s * h * h * 0.1;`,
@@ -298,73 +398,105 @@ const Grass: React.FC<{t: number}> = ({t}) => {
     const col = new THREE.Color();
     let n = 0;
     for (let i = 0; n < N && i < N * 4; i++) {
-      const r = 9 + Math.pow(rnd(i * 2 + 1), 0.8) * 60;
+      // denser near the camp ring, thinner far away
+      const r = 8.6 + Math.pow(rnd(i * 2 + 1), 1.15) * 62;
       const a = rnd(i * 2 + 2) * Math.PI * 2;
       const x = Math.cos(a) * r,
         z = Math.sin(a) * r;
-      if (Math.abs(x - FIELD.x) < 12 && Math.abs(z - FIELD.z) < 9) continue;
-      if (Math.abs(z - TREK.z) < 2.2 && x < -8 && x > -40) continue;
-      if (Math.hypot(x - CAR.x, z - CAR.z) < 6) continue;
+      if (keepOff(x, z, -0.4)) continue;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i + 77) * Math.PI);
-      const s = 0.6 + rnd(i + 31) * 0.9;
-      m.compose(new THREE.Vector3(x, groundH(x, z), z), q, new THREE.Vector3(s, s * (0.7 + rnd(i + 5) * 0.8), s));
+      const s2 = 0.7 + rnd(i + 31) * 0.9;
+      m.compose(new THREE.Vector3(x, groundH(x, z), z), q, new THREE.Vector3(s2, s2 * (0.7 + rnd(i + 5) * 0.9), s2));
       mesh.setMatrixAt(n, m);
-      col.setHSL(0.18 + rnd(i + 9) * 0.07, 0.4, 0.3 + rnd(i + 11) * 0.18);
+      col.setHSL(0.16 + rnd(i + 9) * 0.08, 0.35, 0.72 + rnd(i + 11) * 0.28);
       mesh.setColorAt(n, col);
       n++;
     }
     mesh.count = n;
     mesh.receiveShadow = true;
-    return {mesh, uni};
+    // flowers
+    const FN = 900;
+    const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.05, 0), new THREE.MeshStandardMaterial({roughness: 0.6}), FN);
+    const fc = ['#FFFFFF', '#FFE45C', '#F49AC1', '#B9A4F0'];
+    let fn = 0;
+    for (let i = 0; fn < FN && i < FN * 6; i++) {
+      const r = 9.5 + rnd(i + 4000) * 34;
+      const a = rnd(i + 5000) * Math.PI * 2;
+      const x = Math.cos(a) * r,
+        z = Math.sin(a) * r;
+      if (keepOff(x, z)) continue;
+      m.compose(new THREE.Vector3(x, groundH(x, z) + 0.32 + rnd(i) * 0.15, z), q, new THREE.Vector3(1, 1, 1));
+      flowers.setMatrixAt(fn, m);
+      flowers.setColorAt(fn, col.set(fc[i % 4]));
+      fn++;
+    }
+    flowers.count = fn;
+    return {mesh, flowers, uni};
   }, []);
   uni.uTime.value = t;
-  return <primitive object={mesh} />;
+  return (
+    <>
+      <primitive object={mesh} />
+      <primitive object={flowers} />
+    </>
+  );
 };
 
-/* forest: instanced pines on the edges + a dense patch around the trek trail */
-const Trees: React.FC = () => {
-  const {crowns, trunks} = useMemo(() => {
-    const pts: [number, number, number][] = [];
-    for (let i = 0; i < 420; i++) {
-      let x: number, z: number;
-      if (i < 170) {
-        x = -55 + rnd(i + 500) * 33;
-        z = TREK.z - 24 + rnd(i + 900) * 48;
-        if (Math.abs(z - TREK.z) < 7.5) continue;
-      } else {
-        const r = 30 + rnd(i + 300) * 60;
-        const a = rnd(i + 700) * Math.PI * 2;
-        x = Math.cos(a) * r;
-        z = Math.sin(a) * r;
-        if (Math.abs(x - FIELD.x) < 16 && Math.abs(z - FIELD.z) < 14) continue;
-        if (x < -8 && Math.abs(z - TREK.z) < 9) continue;
-      }
-      pts.push([x, z, 0.8 + rnd(i + 11) * 0.8]);
-    }
-    const cg = new THREE.ConeGeometry(1.6, 4, 7);
-    const crowns = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({color: '#2F5A34', roughness: 0.9, flatShading: true}), pts.length * 2);
-    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.3, 2.4, 6), new THREE.MeshStandardMaterial({color: '#5A3E26', roughness: 1}), pts.length);
+/* forest: tiered pines + round leafy trees on the edges and around the trek trail, bushes, rocks */
+const scatter = (n: number, seed: number, gen: (i: number) => [number, number] | null) => {
+  const out: [number, number, number, number][] = [];
+  for (let i = 0; out.length < n && i < n * 8; i++) {
+    const p = gen(i + seed);
+    if (!p) continue;
+    out.push([p[0], p[1], 0.75 + rnd(i + seed + 11) * 0.7, rnd(i + seed + 3) * Math.PI * 2]);
+  }
+  return out;
+};
+const Inst: React.FC<{geo: THREE.BufferGeometry; pts: [number, number, number, number][]; shadow?: boolean; tint?: number}> = ({geo, pts, shadow = true, tint = 0.18}) => {
+  const mesh = useMemo(() => {
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.9, flatShading: true}), pts.length);
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
     const col = new THREE.Color();
-    pts.forEach(([x, z, s], k) => {
-      const y = groundH(x, z);
-      m.compose(new THREE.Vector3(x, y + 1.2 * s, z), q, new THREE.Vector3(s, s, s));
-      trunks.setMatrixAt(k, m);
-      for (let j = 0; j < 2; j++) {
-        m.compose(new THREE.Vector3(x, y + (3.4 + j * 1.9) * s, z), q, new THREE.Vector3(s * (1 - j * 0.3), s * (1 - j * 0.15), s * (1 - j * 0.3)));
-        crowns.setMatrixAt(k * 2 + j, m);
-        col.setHSL(0.3 + rnd(k + 3) * 0.05, 0.4, 0.22 + rnd(k + 8) * 0.1);
-        crowns.setColorAt(k * 2 + j, col);
-      }
+    pts.forEach(([x, z, s, r], k) => {
+      m.compose(new THREE.Vector3(x, groundH(x, z) - 0.05, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(s, s * (0.9 + rnd(k + 70) * 0.25), s));
+      mesh.setMatrixAt(k, m);
+      col.setHSL(0.25 + (rnd(k + 90) - 0.5) * 0.06, 0.2, 1 - tint + rnd(k + 91) * tint);
+      mesh.setColorAt(k, col);
     });
-    crowns.castShadow = trunks.castShadow = true;
-    return {crowns, trunks};
+    mesh.castShadow = shadow;
+    mesh.receiveShadow = true;
+    return mesh;
+  }, [geo, pts, shadow, tint]);
+  return <primitive object={mesh} />;
+};
+const Trees: React.FC = () => {
+  const g = useMemo(() => ({pine: pineGeo(), leafy: leafyGeo(), bush: bushGeo(), rock: rockGeo()}), []);
+  const pts = useMemo(() => {
+    const ring = (i: number, r0: number, r1: number): [number, number] => {
+      const r = r0 + rnd(i * 3 + 1) * (r1 - r0),
+        a = rnd(i * 3 + 2) * Math.PI * 2;
+      return [Math.cos(a) * r, Math.sin(a) * r];
+    };
+    const trek = (i: number): [number, number] | null => {
+      const x = -55 + rnd(i * 5 + 1) * 34,
+        z = TREK.z - 22 + rnd(i * 5 + 2) * 44;
+      if (x > -33 && x < -18 && z > TREK.z && z < TREK.z + 8) return null; // camera corridor
+      return Math.abs(z - TREK.z) < 4.2 ? null : [x, z];
+    };
+    const ok = (p: [number, number] | null, pad: number) => (p && !keepOff(p[0], p[1], pad) ? p : null);
+    return {
+      pine: [...scatter(170, 100, (i) => ok(ring(i, 26, 95), 7)), ...scatter(110, 300, (i) => ok(trek(i), 2))],
+      leafy: [...scatter(110, 600, (i) => ok(ring(i, 22, 80), 7)), ...scatter(60, 800, (i) => ok(trek(i + 50), 1.5))],
+      bush: scatter(260, 1000, (i) => ok(ring(i, 10.5, 40), 1.2)),
+      rock: scatter(90, 1400, (i) => ok(ring(i, 9.5, 45), 0.6)),
+    };
   }, []);
   return (
     <>
-      <primitive object={crowns} />
-      <primitive object={trunks} />
+      <Inst geo={g.pine} pts={pts.pine} />
+      <Inst geo={g.leafy} pts={pts.leafy} />
+      <Inst geo={g.bush} pts={pts.bush} tint={0.25} />
+      <Inst geo={g.rock} pts={pts.rock} shadow={false} tint={0.1} />
     </>
   );
 };
@@ -529,44 +661,188 @@ export const DomeTent: React.FC<{p: THREE.Vector3; color?: string; rot?: number;
   );
 };
 
-const Car: React.FC<{t: number}> = () => (
-  <group position={[CAR.x, 0, CAR.z]} rotation={[0, -0.9, 0]}>
-    <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
-      <boxGeometry args={[4.2, 0.9, 1.9]} />
-      <meshStandardMaterial color="#C8433A" roughness={0.4} metalness={0.2} />
+/* car: hatchback SUV built from an extruded side profile; rear hatch open with boxes in the boot.
+   Rear (local -x) faces the camp. */
+export const CAR_ROT = -0.61;
+export const carLocal = (x: number, z: number) =>
+  new THREE.Vector3(CAR.x + x * Math.cos(CAR_ROT) + z * Math.sin(CAR_ROT), 0, CAR.z - x * Math.sin(CAR_ROT) + z * Math.cos(CAR_ROT));
+const profile = (pts: [number, number][]) => {
+  const sh = new THREE.Shape();
+  sh.moveTo(pts[0][0], pts[0][1]);
+  pts.slice(1).forEach(([x, y]) => sh.lineTo(x, y));
+  sh.closePath();
+  return sh;
+};
+const ext = (pts: [number, number][], depth: number, bevel: number) => {
+  const g = new THREE.ExtrudeGeometry(profile(pts), {depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 8});
+  g.translate(0, 0, -depth / 2);
+  return g;
+};
+const Wheel: React.FC<{x: number; z: number}> = ({x, z}) => (
+  <group position={[x, 0.4, z]} rotation={[Math.PI / 2, 0, 0]}>
+    <mesh castShadow>
+      <cylinderGeometry args={[0.4, 0.4, 0.3, 28]} />
+      <meshStandardMaterial color="#181818" roughness={0.9} />
     </mesh>
-    <mesh position={[-0.3, 1.5, 0]} castShadow>
-      <boxGeometry args={[2.4, 0.8, 1.75]} />
-      <meshStandardMaterial color="#B33A31" roughness={0.4} />
+    <mesh position={[0, z > 0 ? 0.16 : -0.16, 0]}>
+      <cylinderGeometry args={[0.24, 0.24, 0.04, 20]} />
+      <meshStandardMaterial color="#C9CDD2" metalness={0.8} roughness={0.3} />
     </mesh>
-    <mesh position={[-0.3, 1.5, 0]}>
-      <boxGeometry args={[2.3, 0.62, 1.8]} />
-      <meshStandardMaterial color="#9FC7E6" roughness={0.1} metalness={0.4} />
-    </mesh>
-    {/* open boot with boxes */}
-    <mesh position={[1.75, 1.5, 0]} rotation={[0, 0, -1.0]}>
-      <boxGeometry args={[0.08, 1.1, 1.8]} />
-      <meshStandardMaterial color="#B33A31" />
-    </mesh>
-    {[0, 1, 2].map((k) => (
-      <mesh key={k} position={[1.6, 1.35 + (k === 2 ? 0.4 : 0), -0.45 + (k % 2) * 0.9]} castShadow>
-        <boxGeometry args={[0.6, 0.4, 0.6]} />
-        <meshStandardMaterial color={k === 1 ? '#4F86D9' : '#C9935A'} />
-      </mesh>
-    ))}
-    {[
-      [-1.3, 0.95],
-      [1.3, 0.95],
-      [-1.3, -0.95],
-      [1.3, -0.95],
-    ].map(([x, z], k) => (
-      <mesh key={k} position={[x, 0.38, z]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.38, 0.38, 0.3, 16]} />
-        <meshStandardMaterial color="#1C1C1C" roughness={0.8} />
+    {Array.from({length: 5}, (_, k) => (
+      <mesh key={k} position={[Math.cos((k * 2 * Math.PI) / 5) * 0.12, z > 0 ? 0.185 : -0.185, Math.sin((k * 2 * Math.PI) / 5) * 0.12]}>
+        <cylinderGeometry args={[0.035, 0.035, 0.02, 8]} />
+        <meshStandardMaterial color="#5A5F66" metalness={0.6} />
       </mesh>
     ))}
   </group>
 );
+const Car: React.FC<{t: number}> = () => {
+  const geo = useMemo(() => {
+    const body = ext(
+      [
+        [-2.2, 0.32],
+        [2.15, 0.32],
+        [2.28, 0.55],
+        [2.25, 0.85],
+        [2.05, 1.02],
+        [0.95, 1.1],
+        [0.25, 1.62],
+        [-1.75, 1.66],
+        [-2.0, 1.56],
+        [-2.02, 1.12],
+        [-2.28, 1.05],
+        [-2.3, 0.55],
+      ],
+      1.72,
+      0.08,
+    );
+    const glass = ext(
+      [
+        [0.88, 1.13],
+        [0.27, 1.56],
+        [-1.68, 1.6],
+        [-1.9, 1.5],
+        [-1.92, 1.13],
+      ],
+      1.78,
+      0.04,
+    );
+    return {body, glass};
+  }, []);
+  const red = <meshStandardMaterial color="#C63B33" roughness={0.32} metalness={0.35} />;
+  return (
+    <group position={[CAR.x, 0, CAR.z]} rotation={[0, CAR_ROT, 0]}>
+      <mesh geometry={geo.body} castShadow receiveShadow>
+        {red}
+      </mesh>
+      <mesh geometry={geo.glass}>
+        <meshStandardMaterial color="#1E2C3A" roughness={0.08} metalness={0.7} />
+      </mesh>
+      {/* pillars between windows */}
+      {[-0.55, 0.3].map((x) => (
+        <mesh key={x} position={[x, 1.36, 0]}>
+          <boxGeometry args={[0.09, 0.5, 1.9]} />
+          {red}
+        </mesh>
+      ))}
+      {/* black trim: bumpers, sills, wheel arches */}
+      <mesh position={[2.3, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.14, 0.28, 1.86]} />
+        <meshStandardMaterial color="#222" roughness={0.7} />
+      </mesh>
+      <mesh position={[-2.34, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.14, 0.28, 1.86]} />
+        <meshStandardMaterial color="#222" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.36, 0]}>
+        <boxGeometry args={[3.0, 0.1, 1.9]} />
+        <meshStandardMaterial color="#222" roughness={0.7} />
+      </mesh>
+      {[
+        [1.45, 0.92],
+        [1.45, -0.92],
+        [-1.4, 0.92],
+        [-1.4, -0.92],
+      ].map(([x, z], k) => (
+        <mesh key={k} position={[x, 0.42, z * 1.01]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.5, 0.5, 0.06, 24, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial color="#2A2A2A" roughness={0.8} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <Wheel x={1.45} z={0.95} />
+      <Wheel x={1.45} z={-0.95} />
+      <Wheel x={-1.4} z={0.95} />
+      <Wheel x={-1.4} z={-0.95} />
+      {/* lights, grille, mirrors, handles */}
+      {[0.6, -0.6].map((z) => (
+        <group key={z}>
+          <mesh position={[2.3, 0.86, z]}>
+            <boxGeometry args={[0.06, 0.14, 0.36]} />
+            <meshStandardMaterial color="#FFF6D8" emissive="#FFE9A8" emissiveIntensity={0.6} />
+          </mesh>
+          <mesh position={[-2.34, 0.92, z * 1.2]}>
+            <boxGeometry args={[0.06, 0.2, 0.2]} />
+            <meshStandardMaterial color="#D0202A" emissive="#A01018" emissiveIntensity={0.5} />
+          </mesh>
+          <mesh position={[0.82, 1.16, z * 1.7]} castShadow>
+            <boxGeometry args={[0.16, 0.14, 0.12]} />
+            {red}
+          </mesh>
+          {[0.45, -0.75].map((x) => (
+            <mesh key={x} position={[x, 0.98, z * 1.5]}>
+              <boxGeometry args={[0.22, 0.04, 0.06]} />
+              <meshStandardMaterial color="#333" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <mesh position={[2.33, 0.66, 0]}>
+        <boxGeometry args={[0.04, 0.16, 0.9]} />
+        <meshStandardMaterial color="#1A1A1A" metalness={0.5} />
+      </mesh>
+      {/* roof rack + bag */}
+      {[0.65, -0.65].map((z) => (
+        <mesh key={z} position={[-0.7, 1.78, z]}>
+          <boxGeometry args={[2.0, 0.05, 0.06]} />
+          <meshStandardMaterial color="#2A2A2A" metalness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[-0.7, 1.95, 0]} castShadow>
+        <boxGeometry args={[1.4, 0.3, 1.0]} />
+        <meshStandardMaterial color="#3D5A3A" roughness={0.9} />
+      </mesh>
+      {/* open boot: dark opening, boxes inside, hatch lifted */}
+      <mesh position={[-1.3, 1.32, 0]}>
+        <boxGeometry args={[0.04, 0.5, 1.6]} />
+        <meshStandardMaterial color="#2A2420" />
+      </mesh>
+      {[
+        [-1.95, 1.3, -0.42, '#C08A52'],
+        [-1.95, 1.3, 0.4, '#B57B45'],
+        [-1.85, 1.62, 0.0, '#CF9A62'],
+      ].map(([x, y, z, c], k) => (
+        <mesh key={k} position={[x as number, y as number, z as number]} castShadow>
+          <boxGeometry args={[0.55, 0.32, 0.62]} />
+          <meshStandardMaterial color={c as string} roughness={0.9} />
+        </mesh>
+      ))}
+      <group position={[-1.95, 1.68, 0]} rotation={[0, 0, -1.15]}>
+        <mesh position={[-0.55, 0, 0]} castShadow>
+          <boxGeometry args={[1.1, 0.06, 1.74]} />
+          {red}
+        </mesh>
+        <mesh position={[-0.55, -0.035, 0]}>
+          <boxGeometry args={[1.0, 0.01, 1.6]} />
+          <meshStandardMaterial color="#9A928C" emissive="#3A3634" roughness={0.9} />
+        </mesh>
+        <mesh position={[-0.55, 0.04, 0]}>
+          <boxGeometry args={[0.8, 0.02, 1.4]} />
+          <meshStandardMaterial color="#1E2C3A" roughness={0.08} metalness={0.7} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
 
 const Table: React.FC<{t: number; steam: boolean}> = ({t, steam}) => {
   const soft = useMemo(softTex, []);

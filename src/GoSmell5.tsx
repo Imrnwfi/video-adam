@@ -7,7 +7,7 @@ import {ThreeCanvas} from '@remotion/three';
 import {AbsoluteFill, Audio, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {Stickman, StickProps} from './s5/Stickman';
-import {AIMAN_TENT, CAR, camPath, Cam, Env, FIELD, FIRE, H, Key, makeCam, PITCH, SEATS, TABLE, TENT_IN, TREK, W, World} from './s5/world5';
+import {AIMAN_TENT, CAR, carLocal, camPath, Cam, Env, FIELD, FIRE, H, Key, makeCam, PITCH, SEATS, TABLE, TENT_IN, TREK, W, World} from './s5/world5';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import captions from './captions-gosmell5.json';
@@ -129,8 +129,8 @@ const Germs: React.FC<{t0: number; kill: number}> = ({t0, kill}) => {
   return (
     <svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
       {Array.from({length: 7}, (_, i) => {
-        const x = 300 + ((i * 137) % 480),
-          y = 560 + ((i * 97) % 380);
+        const x = i % 2 ? 130 + ((i * 97) % 200) : 750 + ((i * 61) % 200),
+          y = 560 + ((i * 113) % 520);
         const k = Math.max(0, 1 - Math.max(0, t - kill - i * 0.12) / 0.35);
         if (k <= 0) return null;
         const wob = Math.sin(t * 6 + i) * 6;
@@ -244,10 +244,10 @@ const SHOTS: Shot[] = [
     to: 18.52,
     env: 'day',
     keys: [
-      [13.5, [-3.6, 2.1, 9.6], [-4.8, 1.0, 2.8], 44],
-      [15.0, [-3.4, 1.6, 2.6], [-3.7, 1.0, -2.6], 42],
-      [16.5, [2.7, 1.7, 5.6], [4.4, 1.0, 1.6], 42],
-      [18.52, [3.3, 1.6, 4.9], [4.4, 1.1, 1.6], 40],
+      [13.5, [-6.4, 2.3, 9.4], [-5.0, 0.9, 2.8], 44],
+      [15.0, [-3.2, 2.4, 8.2], [-3.8, 0.9, -2.4], 44],
+      [16.5, [1.8, 2.1, 7.2], [4.4, 1.0, 1.4], 42],
+      [18.52, [3.0, 1.8, 6.0], [4.4, 1.05, 1.4], 40],
     ],
     pitch: (t) => 0.25 + lin(t, 13.5, 14.8) * 0.75,
     items: (t) => [
@@ -256,18 +256,33 @@ const SHOTS: Shot[] = [
       char(V(3.95, 0, 1.75), {...CHA, expr: 'happy', talk: true, poses: [{t: 0, h: 'hold'}]}),
     ],
   },
-  /* Aiman carries boxes from the car */
+  /* Aiman takes a box out of the car boot and carries it to the camp */
   {
     from: 18.52,
     to: 24.02,
     env: 'day',
     keys: [
-      [18.52, [11.5, 1.7, 11.0], [8.6, 1.0, 5.4], 44],
-      [24.02, [6.6, 1.6, 7.6], [5.4, 1.1, 3.4], 42],
+      [18.52, [2.6, 1.9, 4.5], [8.4, 1.1, 5.9], 44],
+      [20.2, [2.8, 1.85, 5.0], [7.4, 1.05, 5.4], 44],
+      [22.2, [3.0, 1.8, 6.4], [5.8, 1.05, 3.9], 44],
+      [24.02, [3.2, 1.7, 7.2], [5.0, 1.05, 3.0], 44],
     ],
     items: (t) => {
-      const k = lin(t, 19.0, 23.6);
-      return [char(lerpV(V(8.4, 0, 5.4), V(5.0, 0, 3.0), k), {...AIMAN, expr: t > 22 ? 'happy' : 'neutral', walk: k > 0 && k < 1 ? 1.2 : 0, holding: 'box', poses: [{t: 0, h: 'carry'}], sweat: t > 22.5, flip: true, jump: t > 22 && t < 23.6 ? 12 : 0})];
+      const start = carLocal(-2.95, 0.95);
+      const k = lin(t, 20.0, 23.6);
+      const got = t > 19.55;
+      return [
+        char(lerpV(start, V(5.0, 0, 3.0), k), {
+          ...AIMAN,
+          expr: t > 22 ? 'happy' : 'neutral',
+          walk: k > 0 && k < 1 ? 1.2 : 0,
+          holding: got ? 'box' : 'none',
+          poses: [{t: 0, h: 'reach'}, {t: 19.55, h: 'boxCarry'}],
+          sweat: t > 22.5,
+          flip: k <= 0,
+          jump: t > 22 && t < 23.6 ? 12 : 0,
+        }),
+      ];
     },
     ui: () => <Tag at={22.26} text="BERSEMANGAT! 💪" y={330} size={50} />,
   },
@@ -280,7 +295,7 @@ const SHOTS: Shot[] = [
       [24.02, [5.0, 1.45, 6.0], [5.0, 1.25, 3.0], 38],
       [27.3, [5.0, 1.4, 5.1], [5.0, 1.35, 3.0], 36],
     ],
-    items: (t) => [char(V(5.0, 0, 3.0), {...AIMAN, expr: t > 25.8 ? 'nervous' : 'happy', holding: t < 25.1 ? 'box' : 'none', poses: [{t: 0, h: 'carry'}, {t: 25.1, h: 'fan'}], sweat: true, wet: lin(t, 25.8, 27.0)})],
+    items: (t) => [char(V(5.0, 0, 3.0), {...AIMAN, expr: t > 25.8 ? 'nervous' : 'happy', holding: t < 25.1 ? 'box' : 'none', poses: [{t: 0, h: 'boxCarry'}, {t: 25.1, h: 'fan'}], sweat: true, wet: lin(t, 25.8, 27.0)})],
   },
   /* golden: drone over the forest trek */
   {
@@ -759,7 +774,7 @@ const SFX: [string, number, number?, number?][] = [
   ['sfx1', 89.9, 0.45], // barang tercampak
   ['sfx4', 94.65, 0.55], // GoSmell found
   ['sfx3', 100.29, 0.45], // 90ML
-  ['spray', 106.6, 0.6, 3.2], // spray
+  ['sfx1', 107.47, 0.5], // spray
   ['sfx3', 112.29, 0.3], // six bottles pop
   ['sfx3', 113.17, 0.3],
   ['sfx3', 114.03, 0.3],
@@ -773,8 +788,12 @@ const SFX: [string, number, number?, number?][] = [
 ];
 // ambience beds under the night scenes (looped, faded in/out)
 const BEDS: [string, number, number, number][] = [
+  ['drone', 0, 9.0, 0.35],
+  ['drone', 27.3, 30.1, 0.3],
+  ['drone', 37.82, 41.02, 0.3],
   ['fire', 37.82, 87.11, 0.22],
-  ['cricket', 37.82, 98.81, 0.45],
+  ['cricket', 37.82, 98.81, 0.18],
+  ['flies', 78.05, 89.67, 0.6],
 ];
 const Bed: React.FC<{file: string; len: number; vol: number}> = ({file, len, vol}) => {
   const f = useCurrentFrame();
