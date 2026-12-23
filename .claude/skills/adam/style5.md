@@ -7,8 +7,11 @@ Spesifikasi penuh Style 5. Asal dari analisis editing video rujukan pengguna (st
 - `Stickman.tsx` — watak (edisi camping: baju-T/flannel/hoodie, cap/beanie, duduk, pegang barang, bau busuk, lalat, mahkota).
 - `GoSmell5.example.tsx` — komposisi contoh penuh: senarai `SHOTS`, `Placed`, `Tag`, kapsyen 1–2 perkataan, SFX + bunyi latar.
 - `kem3d-test/` — scene ujian asal 10s (samurai, obor, satu drone shot).
+- `house5.tsx` — rumah dalaman "dollhouse" (bilik tidur / bilik air / dapur, dinding depan terbuka, tekstur kayu/jubin/kertas dinding, sinar cahaya tingkap, mentol bilik air malam) + `SPOT` (titik letak watak).
+- `skin5.tsx` — set makro keratan rentas kulit 3D (exploded view): pori, sebum, bonjolan jerawat, minyak, titis serum, molekul bahan, 6 orb, bata skin barrier — dikawal `SkinTimes`.
+- `YouAcne5.example.tsx` — komposisi contoh kedua (iklan serum jerawat, cerita dalam rumah + zoom masuk kulit). **Guna ini sebagai rangka utama untuk video produk dalam rumah.**
 
-Dalam repo: `src/GoSmell5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `mockup/GoSmell5/storyboard.jpg`.
+Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `render/youacne5-serum.mp4`.
 
 ## 1. Identiti visual
 - **Watak 2D rata atas latar 3D yang dirender.** Kontras ni ialah identiti utama gaya ni.
@@ -82,3 +85,33 @@ Dalam repo: `src/GoSmell5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `mocku
 3. Salin `templates/style5/world5.tsx` + `Stickman.tsx` ke `src/s5/`, guna `GoSmell5.example.tsx` sebagai rangka `src/<Nama>.tsx`. Daftar dalam `Root.tsx`.
 4. MOCKUP: stills + storyboard, kemudian preview separuh skala. Semak: kamera tak langgar objek, watak tak terpotong, barang dipegang jelas, kapsyen tak tutup muka.
 5. Render bila pengguna kata "Render" → re-encode ke `render/`, commit, push, hantar.
+
+## 10. Pelajaran dari YouAcne5 (komen pengguna — WAJIB ikut)
+**Kamera "hidup", bukan cuma zoom:**
+- Jangan biar watak berdiri di tengah frame sepanjang video. Guna helper `off(pos, tgt, frac)` untuk anjak sasaran kamera supaya watak di sisi kiri/kanan (frac ±0.3 untuk close, ±0.08 bila watak dah dekat tepi — semak tak terpotong).
+- Angle ikut emosi:
+  - **Low-angle** (kamera y≈0.35–0.45, fov 52–56) bila watak marah/dominan atau watak putus asa angkat tangan.
+  - **Close-up sisi** (dari kiri & kanan bersilih) bila watak sapu/tenyeh sesuatu ke muka.
+  - **Tracking shot** bila watak bergerak antara bilik: kamera ikut sisi (z≈+1.5), watak lari melalui pintu (z≈-1.4) supaya dinding dilihat dari tepi.
+  - Shot atas penjuru bila berfikir; orbit keliling bila keliru; over-the-shoulder bila nampak produk.
+- Gegaran kamera (`shake: kick(at, amp, dur)`) untuk momen terkejut/marah.
+- **Intro terus close-up muka masalah** (cth. muka berjerawat), push-in, kemudian tarik keluar. Bukan drone panjang di awal.
+
+**Lighting dramatik dengan punca jelas:** cahaya matahari satu arah + sinar tingkap (`Shaft`), bilik air malam malap dengan satu mentol, glow skrin telefon pada muka (`screen`), bayang lembut watak pada dinding (salinan watak `brightness(0) blur` + skew di belakang dalam `Placed`).
+
+**Partikel kecil (prop Stickman):** `sting` (percikan pedih merah), `steam` (wap marah/panas), `sparkle` (kilauan produk), `sheen` (kilat minyak), `screen`. Komponen DOM `Spark` untuk kilauan produk/madu.
+
+**Gerakan badan sebenar:** `lean` (bongkok/condong), `hopAt` (lompat terkejut sekali), `walk` + `lean` 10–12 untuk lari, mengecut (lean negatif + shake) depan watak marah.
+
+**Kurangkan kotak label / emoji:**
+- Pengguna tak suka rasa "presentation iklan". Buang hampir semua Tag. Tinggal: nama produk masa reveal + CTA, dan label bahan masa exploded view.
+- **Pengguna tak suka banyak emoji pop.** Jangan letak emoji hiasan (nenek, hati retak, mentol idea, emoji bahan, tong sampah, tangan). Biar ekspresi dan aksi watak bercerita.
+- Label dalam dunia 3D (sprite kecil) **tak nampak** — guna pil DOM besar di atas (`IngLabels`: warna ikut molekul, Montserrat 900 58px, border 6px), pop ikut masa VO.
+
+**Exploded view produk:** kamera menjunam masuk pipi (fov 40→16) + flash putih → set `skin` (env baru) → titis serum → molekul bahan → mengalir masuk pori → minyak kecut, merah reda → orb bernombor untuk "N tindakan" → sumbatan keluar → bata skin barrier → flash keluar ke bilik. Masa setiap peristiwa = masa perkataan VO (`SkinTimes`).
+
+**Tekstur & DOF:** lantai/dinding bertekstur halus (grain, jubin, kayu), DOF coc 24 untuk set dalaman supaya latar kabur.
+
+**Storyboard:** pengguna minta storyboard setiap 2 saat (`range(1, durasi, 2)`, `tile=15x4`, `scale=220:-1`) — dan kadang-kadang tak nak preview video, cuma storyboard. Tanya/ikut permintaan.
+
+**Masa render YouAcne5 (rumah + kulit):** preview separuh skala ~60 min, render penuh ~75 min (concurrency 4).
