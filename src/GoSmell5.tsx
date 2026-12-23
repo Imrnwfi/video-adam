@@ -41,7 +41,7 @@ const project = (cam: THREE.PerspectiveCamera, p: THREE.Vector3, h: number) => {
     hy = ((1 - head.y) / 2) * H;
   return {fx, fy, hp: fy - hy, depth: -camSpace.z};
 };
-const LOOK: Record<Env, string> = {
+const LOOK: Partial<Record<Env, string>> = {
   day: 'saturate(0.92) drop-shadow(0 6px 8px rgba(0,0,0,0.25))',
   golden: 'sepia(0.18) saturate(0.95) brightness(0.97) drop-shadow(-6px 0 12px rgba(255,170,90,0.35))',
   dawn: 'sepia(0.1) saturate(0.92) drop-shadow(0 6px 8px rgba(0,0,0,0.25))',

@@ -5,6 +5,7 @@ import {GOSMELL_S, GoSmellVideo} from './GoSmell';
 import {HANA_S, HanaVideo} from './Hana';
 import {ALLTOU_S, AlltouVideo} from './Alltou';
 import {ACNE5_S, Acne5Video} from './Acne5';
+import {YOUACNE5_S, YouAcne5Video} from './YouAcne5';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
 import {KEM3D_S, Kem3D} from './test/Kem3D';
@@ -102,6 +103,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Hana3" component={Hana3Video} durationInFrames={Math.round(HANA3_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Kem3D" component={Kem3D} durationInFrames={Math.round(KEM3D_S * 30)} {...common} />
     <Composition id="GoSmell5" component={GoSmell5Video} durationInFrames={Math.round(GOSMELL5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="YouAcne5" component={YouAcne5Video} durationInFrames={Math.round(YOUACNE5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );

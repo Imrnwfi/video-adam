@@ -3,6 +3,7 @@
 import React, {useMemo} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import * as THREE from 'three';
+import {House} from './house5';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -10,7 +11,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent';
+export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
 export const W = 1080,
   H = 1920;
@@ -47,6 +48,8 @@ const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun
   night: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.0125, sun: '#B4C4FF', sunI: 1.25, sunP: [-30, 50, -40], hemiS: '#7486B4', hemiG: '#2E241C', hemiI: 0.95, exp: 1.0, moon: true, sunDisk: false, fireOn: true},
   dawn: {top: '#7690C4', hor: '#F4D4C0', fog: '#E6D2C6', dens: 0.006, sun: '#FFE0C0', sunI: 2.1, sunP: [50, 25, -50], hemiS: '#DCE2F4', hemiG: '#6B5A3A', hemiI: 1.15, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
   tent: {top: '#090E22', hor: '#28365A', fog: '#2A1C12', dens: 0.0, sun: '#FFB870', sunI: 0.0, sunP: [0, 10, 0], hemiS: '#8A7A6A', hemiG: '#3A3028', hemiI: 0.95, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
+  room: {top: '#5E95CC', hor: '#E6ECEE', fog: '#D6DFE3', dens: 0.004, sun: '#FFEFD6', sunI: 2.2, sunP: [14, 22, 18], hemiS: '#E4ECF4', hemiG: '#8A7A62', hemiI: 1.35, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
+  roomNight: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.008, sun: '#B4C4FF', sunI: 0.5, sunP: [-14, 22, 18], hemiS: '#6E7EA8', hemiG: '#3A3028', hemiI: 0.7, exp: 1.0, moon: true, sunDisk: false, fireOn: false},
 };
 
 /* ---------- canvas textures ---------- */
@@ -206,6 +209,8 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   night: {lift: [0.02, 0.04, 0.08], gain: [1.06, 0.98, 0.9], sat: 0.88, con: 1.08, vig: 0.5},
   dawn: {lift: [0.03, 0.03, 0.06], gain: [1.03, 0.99, 0.94], sat: 0.88, con: 1.05, vig: 0.38},
   tent: {lift: [0.03, 0.02, 0.03], gain: [1.05, 0.98, 0.9], sat: 0.9, con: 1.06, vig: 0.55},
+  room: {lift: [0.02, 0.025, 0.04], gain: [1.04, 1.0, 0.95], sat: 0.9, con: 1.05, vig: 0.4},
+  roomNight: {lift: [0.02, 0.03, 0.07], gain: [1.06, 0.98, 0.9], sat: 0.9, con: 1.07, vig: 0.5},
 };
 const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
   const {gl, scene, camera, size} = useThree();
@@ -232,7 +237,7 @@ const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
     pc.updateProjectionMatrix();
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
-    bloom.strength = env === 'night' || env === 'tent' ? 0.6 : 0.22;
+    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : 0.2;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
     dof.uniforms.coc.value = 16 * Math.min(1, 7 / focus) * (size.width / 1080);
@@ -1266,7 +1271,7 @@ const Props: React.FC<{night: boolean}> = ({night}) => {
   );
 };
 
-export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]};
+export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]; honey?: number; lamp?: boolean};
 
 const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
   const soft = useMemo(softTex, []);
@@ -1282,7 +1287,7 @@ const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
   );
 };
 
-export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentGlow, blobs = []}) => {
+export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentGlow, blobs = [], honey, lamp}) => {
   const {scene, gl} = useThree();
   const e = ENV[env];
   useMemo(() => {
@@ -1293,6 +1298,21 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
   scene.fog = e.dens > 0 ? new THREE.FogExp2(e.fog, e.dens) : null;
   gl.toneMappingExposure = e.exp;
   const night = env === 'night';
+  if (env === 'room' || env === 'roomNight') {
+    const sky: Env = env === 'room' ? 'day' : 'night';
+    return (
+      <>
+        <Post cam={cam} env={env} t={t} />
+        <Sky env={sky} />
+        <SkyBody env={sky} />
+        <Clouds t={t} env={sky} />
+        <hemisphereLight args={[e.hemiS, e.hemiG, e.hemiI]} />
+        <directionalLight position={e.sunP} color={e.sun} intensity={e.sunI} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-far={80} shadow-bias={-0.0004} shadow-radius={7} shadow-blurSamples={12} />
+        <House t={t} night={env === 'roomNight'} honey={honey} lamp={lamp} />
+        <Blobs ps={blobs} />
+      </>
+    );
+  }
   if (env === 'tent')
     return (
       <>

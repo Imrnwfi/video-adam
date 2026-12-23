@@ -33,6 +33,10 @@ export const SHAND = {
   spray: [[120, 520], [300, 250]],
   dig: [[150, 520], [260, 520]],
   torch: [[120, 520], [240, 290]],
+  dab: [[120, 520], [262, 236]],
+  dabBoth: [[142, 236], [262, 236]],
+  phone: [[150, 420], [250, 330]],
+  scold: [[118, 440], [350, 210]],
 } satisfies Record<string, [P, P]>;
 export type Hand = keyof typeof SHAND;
 export type Pose = {t: number; h: Hand};
@@ -44,10 +48,24 @@ export const OUTFITS: Record<string, Outfit> = {
   teeYellow: {body: '#F2C94C', pattern: 'plain', collar: 'round'},
   flannel: {body: '#C8433A', pattern: 'check', trim: '#7E241E', collar: 'v'},
   hoodie: {body: '#4E9C6E', pattern: 'stripes', trim: '#43875F', collar: 'round'},
+  kurung: {body: '#9A63C4', pattern: 'plain', collar: 'round'},
+  pyjama: {body: '#7FA8E0', pattern: 'stripes', trim: '#5E86C4', collar: 'v'},
 };
-export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly';
-export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product';
+export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly' | 'hijab';
+export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle';
 
+// pimple spots relative to the head centre [x, dy, r]
+const ACNE: [number, number, number][] = [
+  [140, 22, 8],
+  [262, 30, 9],
+  [176, -62, 7],
+  [246, -70, 6],
+  [122, 48, 6],
+  [282, 4, 6],
+  [214, 92, 6],
+  [160, 84, 5],
+  [232, -40, 5],
+];
 const S = {stroke: INK, strokeWidth: 9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
 
 export type StickProps = {
@@ -74,9 +92,15 @@ export type StickProps = {
   flies?: boolean;
   crown?: number; // 0..1 pop
   shake?: number; // body shiver px
+  acne?: number; // 0..1 pimples on the face
+  pain?: number; // 0..1 red irritated cheeks
+  dry?: number; // 0..1 cracked dry skin
+  paste?: number; // 0..1 thick white toothpaste dabs
+  honey?: number; // 0..1 golden honey smears
+  garlic?: number; // 0..1 garlic pieces on pimples
 };
 
-export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0}) => {
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -345,6 +369,54 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           <path d={`M${hR[0] + 10} ${hR[1] - 44} l12 9 -5 14 -14 0 -5 -14 Z`} fill={INK} />
         </g>
       );
+    if (holding === 'garlic')
+      return (
+        <g transform={`translate(${hR[0] + 6} ${hR[1] - 38})`}>
+          <path d="M0 -40 Q4 -30 6 -22 Q40 -16 38 14 Q34 40 0 42 Q-34 40 -38 14 Q-40 -16 -6 -22 Q-4 -30 0 -40 Z" fill="#F6F0DC" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <path d="M0 -20 Q-14 10 -4 40 M0 -20 Q14 10 6 40 M-6 -20 Q-30 6 -22 34 M6 -20 Q30 6 22 34" fill="none" stroke="#D8CDA8" strokeWidth={4} />
+          <path d="M-16 40 l-4 8 M0 42 l0 9 M16 40 l4 8" stroke="#B9A878" strokeWidth={3} />
+        </g>
+      );
+    if (holding === 'honey')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1] - 60})`}>
+          <rect x={-42} y={-50} width={84} height={100} rx={18} fill="#F2A81E" stroke={INK} strokeWidth={6} />
+          <rect x={-36} y={-44} width={20} height={80} rx={8} fill="#FFD06A" opacity={0.7} />
+          <rect x={-46} y={-70} width={92} height={24} rx={8} fill="#E8C060" stroke={INK} strokeWidth={6} />
+          <rect x={-30} y={-12} width={60} height={30} rx={4} fill="#F6E7B8" stroke={INK} strokeWidth={3} />
+          <text x={0} y={9} textAnchor="middle" fontFamily="Montserrat, sans-serif" fontWeight={900} fontSize={17} fill="#7A4A10">MADU</text>
+        </g>
+      );
+    if (holding === 'toothpaste')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1] - 20}) rotate(-60)`}>
+          <path d="M-70 -22 L40 -18 L40 18 L-70 22 Q-76 0 -70 -22 Z" fill="#FFFFFF" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <rect x={-40} y={-18} width={50} height={36} fill="#3C7DD9" />
+          <path d="M-30 -6 Q-15 -14 0 -6 Q-15 2 -30 -6 Z M-30 8 Q-15 0 0 8" fill="none" stroke="#fff" strokeWidth={3} />
+          <rect x={40} y={-13} width={26} height={26} rx={5} fill="#E85D4A" stroke={INK} strokeWidth={5} />
+        </g>
+      );
+    if (holding === 'phone')
+      return (
+        <g transform={`translate(${hR[0] - 18} ${hR[1] - 100}) rotate(-8)`}>
+          <rect x={-46} y={-80} width={92} height={170} rx={16} fill="#1E1E24" stroke={INK} strokeWidth={6} />
+          <rect x={-38} y={-68} width={76} height={146} rx={8} fill="#2A3A5A" />
+          <circle cx={0} cy={-14} r={22} fill="#FBF8F2" />
+          <circle cx={-8} cy={-18} r={3} fill={INK} />
+          <circle cx={8} cy={-18} r={3} fill={INK} />
+          <ellipse cx={0} cy={-6} rx={9} ry={5} fill="#FFFFFF" stroke="#C9D2DA" strokeWidth={2} />
+          <path d="M-4 30 L10 40 L-4 50 Z" fill="#FFFFFF" />
+          <path d="M26 34 q4 -6 8 0 q4 -6 8 0 q-8 10 -8 10 q0 0 -8 -10 Z" fill="#E8463A" transform="translate(-8 0)" />
+          <rect x={-30} y={62} width={44} height={5} rx={2} fill="#FFFFFF" opacity={0.7} />
+        </g>
+      );
+    if (holding === 'ladle')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1]}) rotate(20)`}>
+          <rect x={-7} y={-170} width={14} height={180} rx={6} fill="#B98A5C" stroke={INK} strokeWidth={5} />
+          <ellipse cx={0} cy={-190} rx={36} ry={28} fill="#C99A6C" stroke={INK} strokeWidth={6} />
+        </g>
+      );
     if (holding === 'torch')
       return (
         <g>
@@ -423,14 +495,64 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
               <stop offset="1" stopColor="#fff" stopOpacity={0} />
             </radialGradient>
           </defs>
-          <circle cx={200} cy={hy} r={118} fill="#FBF8F2" />
-          <circle cx={200} cy={hy} r={118} fill={`url(#hs${seed})`} />
-          <circle cx={200} cy={hy} r={118} fill={`url(#hl${seed})`} />
-          <circle cx={200} cy={hy} r={118} fill="none" {...S} strokeWidth={9} />
+          {hat === 'hijab' ? (
+            <>
+              <path d={`M200 ${hy - 128} C${300} ${hy - 128} ${334} ${hy - 40} ${326} ${hy + 40} C${320} ${hy + 120} ${300} ${hy + 170} ${296} ${hy + 200} L104 ${hy + 200} C${100} ${hy + 170} ${80} ${hy + 120} ${74} ${hy + 40} C${66} ${hy - 40} ${100} ${hy - 128} 200 ${hy - 128} Z`} fill={hatColor} {...S} strokeWidth={9} />
+              <path d={`M200 ${hy - 120} C280 ${hy - 120} 300 ${hy - 60} 300 ${hy - 20}`} fill="none" stroke="#fff" strokeOpacity={0.25} strokeWidth={10} />
+              <ellipse cx={200} cy={hy + 14} rx={92} ry={100} fill="#FBF8F2" />
+              <ellipse cx={200} cy={hy + 14} rx={92} ry={100} fill={`url(#hs${seed})`} />
+              <ellipse cx={200} cy={hy + 14} rx={92} ry={100} fill="none" {...S} strokeWidth={7} />
+            </>
+          ) : (
+            <>
+              <circle cx={200} cy={hy} r={118} fill="#FBF8F2" />
+              <circle cx={200} cy={hy} r={118} fill={`url(#hs${seed})`} />
+              <circle cx={200} cy={hy} r={118} fill={`url(#hl${seed})`} />
+              <circle cx={200} cy={hy} r={118} fill="none" {...S} strokeWidth={9} />
+            </>
+          )}
           <Hair />
           <Brows />
           <Eyes />
           <Mouth />
+          {pain > 0 && [138, 262].map((x) => <ellipse key={x} cx={x} cy={hy + 28} rx={40} ry={26} fill="#E8463A" opacity={0.45 * pain} />)}
+          {dry > 0 && (
+            <g opacity={dry} stroke="#B9876A" strokeWidth={3.5} fill="none" strokeLinecap="round">
+              <path d={`M112 ${hy + 10} l14 8 l-6 12 l16 6 M272 ${hy + 4} l12 10 l-8 10 l14 8 M180 ${hy - 70} l10 6 l-4 10 l12 4`} />
+              {[0, 1, 2, 3, 4, 5].map((k) => (
+                <rect key={k} x={120 + ((k * 37) % 170)} y={hy + 30 + ((k * 23) % 30)} width={6} height={4} fill="#E8DCCF" stroke="none" />
+              ))}
+            </g>
+          )}
+          {acne > 0 &&
+            ACNE.slice(0, Math.max(1, Math.round(acne * ACNE.length))).map(([x, y, rr], k) => (
+              <g key={k} opacity={Math.min(1, acne * 2)}>
+                <circle cx={x} cy={hy + y} r={rr + 5} fill="#F09A8A" opacity={0.6} />
+                <circle cx={x} cy={hy + y} r={rr} fill="#D8443A" />
+                <circle cx={x - rr * 0.3} cy={hy + y - rr * 0.35} r={rr * 0.3} fill="#FFE6D8" />
+              </g>
+            ))}
+          {garlic > 0 &&
+            ACNE.slice(0, 4).map(([x, y], k) => (
+              <g key={k} opacity={garlic} transform={`translate(${x} ${hy + y}) rotate(${k * 40})`}>
+                <path d="M-12 6 Q-14 -10 0 -14 Q14 -10 12 6 Q0 12 -12 6 Z" fill="#F6F0DC" stroke={INK} strokeWidth={3.5} />
+                <path d="M0 -12 L0 8" stroke="#D8CDA8" strokeWidth={2.5} />
+              </g>
+            ))}
+          {honey > 0 &&
+            ACNE.slice(0, 5).map(([x, y], k) => (
+              <g key={k} opacity={honey}>
+                <path d={`M${x - 20} ${hy + y - 8} Q${x} ${hy + y - 22} ${x + 20} ${hy + y - 8} Q${x + 24} ${hy + y + 14} ${x + 6} ${hy + y + 30 + (k % 2) * 14} Q${x} ${hy + y + 36} ${x - 6} ${hy + y + 22} Q${x - 24} ${hy + y + 12} ${x - 20} ${hy + y - 8} Z`} fill="#F2A81E" fillOpacity={0.78} stroke="#B8720A" strokeWidth={3} />
+                <ellipse cx={x - 7} cy={hy + y - 6} rx={6} ry={3} fill="#FFF3C8" opacity={0.85} />
+              </g>
+            ))}
+          {paste > 0 &&
+            ACNE.map(([x, y], k) => (
+              <g key={k} opacity={paste}>
+                <ellipse cx={x} cy={hy + y} rx={26 + (k % 3) * 4} ry={18} fill="#FFFFFF" stroke="#C9D2DA" strokeWidth={3} />
+                <ellipse cx={x + 4} cy={hy + y - 4} rx={12} ry={6} fill="#DFF3F8" />
+              </g>
+            ))}
           {blush && [148, 252].map((x) => <ellipse key={x} cx={x} cy={hy + 36} rx={20} ry={9} fill="#F08A8A" opacity={0.7} />)}
           {sweat && <path d={`M300 ${hy - 50} q14 24 0 34 q-14 -10 0 -34 Z`} fill="#7CC8F2" {...S} strokeWidth={5} transform={`translate(0 ${(t * 40) % 30})`} />}
           {crown > 0 && (
@@ -443,7 +565,8 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           )}
         </g>
         {arm(260, shY, hR, 1)}
-        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box') && held()}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle') && held()}
+        {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
         {holding === 'product' && product && (
           <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
             <Img src={staticFile(product)} style={{height: 260, width: 'auto', transform: 'translateX(-4px)'}} />
