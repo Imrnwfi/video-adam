@@ -175,6 +175,21 @@ const Toss: React.FC<{t0: number}> = ({t0}) => {
     </>
   );
 };
+const IngLabels: React.FC = () => (
+  <div style={{position: 'absolute', top: 250, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22}}>
+    {(
+      [
+        ['⬡ 4% NIACINAMIDE', 69.46, '#3C7DD9'],
+        ['🌿 CENTELLA', 71.48, '#4DA82E'],
+        ['● ACNEXTRACT™', 72.36, '#E8901E'],
+      ] as [string, number, string][]
+    ).map(([txt, at, c]) => (
+      <Pop key={txt} at={at}>
+        <div style={{background: c, color: '#fff', fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 58, padding: '12px 34px', borderRadius: 24, border: '6px solid #141414', boxShadow: '0 10px 0 rgba(0,0,0,0.35)', whiteSpace: 'nowrap'}}>{txt}</div>
+      </Pop>
+    ))}
+  </div>
+);
 const Flash: React.FC<{a: number; b: number; c: number}> = ({a, b, c}) => {
   const f = useCurrentFrame();
   const t = f / 30;
@@ -244,14 +259,15 @@ const off = (pos: [number, number, number], tgt: [number, number, number], frac:
 const kick = (at: number, a = 0.06, d = 0.5) => (t: number) => (t > at && t < at + d ? a * (1 - (t - at) / d) : 0);
 
 const SHOTS: Shot[] = [
-  /* 0:00 drone down into the house → Aiman at the mirror, garlic in hand */
+  /* 0:00 open on the pimply face, push in, then pull out to Aiman at the mirror with garlic */
   {
     from: 0,
     to: 5.66,
     env: 'room',
     keys: [
-      [0, [5, 14, 17], [0, 0.6, -2.2], 55],
-      [2.7, [-0.6, 5.0, 6.2], [-2.1, 1.0, -2.4], 48],
+      [0, [-2.25, 1.44, -0.7], [-2.3, 1.38, -2.4], 40],
+      [2.2, [-2.27, 1.42, -1.4], [-2.3, 1.38, -2.4], 30],
+      [3.6, [-2.05, 1.46, -0.6], off([-2.05, 1.46, -0.6], [-2.3, 1.34, -2.4], 0.15), 40],
       [5.66, [-1.55, 1.5, 1.1], [-2.0, 1.2, -2.4], 44],
     ],
     items: (t) => [char(M, {...AIMAN, expr: t > 4.98 ? 'smug' : 'neutral', acne: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}, {t: 2.9, h: 'dab'}], garlic: lin(t, 3.2, 3.7), lean: t > 2.9 ? 5 : 0})],
@@ -266,7 +282,6 @@ const SHOTS: Shot[] = [
       [7.76, [-0.95, 1.52, -0.55], off([-0.95, 1.52, -0.55], [-2.3, 1.32, -2.4], 0.3), 38],
     ],
     items: () => [char(M, {...AIMAN, expr: 'smug', acne: 1, garlic: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}], lean: -4})],
-    ui: () => <Emo at={6.3} e="👵" x={130} y={560} size={130} wob />,
   },
   /* other side: rubbing it in */
   {
@@ -291,7 +306,6 @@ const SHOTS: Shot[] = [
       [13.02, [-1.7, 1.6, 0.6], [-2.5, 1.2, -2.4], 44],
     ],
     items: (t) => [char(M, {...AIMAN, expr: t > 11.6 ? 'sad' : 'shock', acne: 1, garlic: t < 10.4 ? 1 : 0, pain: lin(t, 10.3, 10.8), sting: t < 11.6 ? 1 : 1 - lin(t, 11.6, 12.4), steam: lin(t, 10.5, 11) * (1 - lin(t, 12, 12.8)), hopAt: 10.34, poses: [{t: 0, h: 'dab'}, {t: 10.4, h: 'cheeks'}], shake: t < 11.6 ? 5 : 0, sweat: true, lean: t > 11.6 ? 9 : 0})],
-    ui: () => <Emo at={11.6} e="💔" x={250} y={430} size={150} wob />,
   },
   /* high corner: "takkan bawang je?" */
   {
@@ -303,12 +317,6 @@ const SHOTS: Shot[] = [
       [15.6, [-1.0, 2.5, 1.2], [-2.85, 0.95, -2.0], 44],
     ],
     items: (t) => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: t > 15.0 ? 'shock' : 'think', acne: 1, pain: 0.6, poses: [{t: 0, h: 'chin'}, {t: 15.0, h: 'up'}], look: 1, hopAt: 15.1})],
-    ui: () => (
-      <>
-        <Emo at={13.6} e="🤔" x={640} y={600} size={120} until={15.0} wob />
-        <Emo at={15.0} e="💡" x={430} y={500} size={140} />
-      </>
-    ),
   },
   /* tracking: runs out of the bedroom, through the bathroom, into the kitchen */
   {
@@ -385,7 +393,6 @@ const SHOTS: Shot[] = [
       char(K, {...AIMAN, expr: 'nervous', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}], sweat: true, shake: 3, hopAt: 25.5, lean: -12}),
       char(V(5.9, 0, -2.1), {...MAK, expr: 'angry', holding: 'ladle', poses: [{t: 0, h: 'scold'}], talk: true, flip: true, jump: 14, steam: 1, lean: Math.sin(t * 6) * 3}),
     ],
-    ui: () => <Emo at={27.3} e="🍯❌" x={130} y={480} size={100} />,
   },
   /* night: drone into the dim bathroom */
   {
@@ -470,14 +477,6 @@ const SHOTS: Shot[] = [
       [50.2, [-1.8, 0.45, 0.3], off([-1.8, 0.45, 0.3], [-2.3, 1.35, -2.4], 0.05), 50],
     ],
     items: (t) => [char(M, {...AIMAN, expr: t > 47.72 ? 'sad' : 'nervous', acne: 1, pain: 0.6, dry: 0.6, poses: [{t: 0, h: 'up'}, {t: 47.72, h: 'holdBoth'}], shake: t < 47.7 ? 3 : 0, lean: t > 47.72 ? 10 : 0})],
-    ui: () => (
-      <>
-        <Emo at={46.3} e="🧄" x={90} y={520} size={110} wob />
-        <Emo at={46.6} e="🍯" x={840} y={560} size={110} wob />
-        <Emo at={46.9} e="🪥" x={120} y={860} size={110} wob />
-        <Emo at={47.1} e="🍋" x={820} y={900} size={110} wob />
-      </>
-    ),
   },
   /* tak perlu seksa muka: toss it all */
   {
@@ -490,7 +489,6 @@ const SHOTS: Shot[] = [
       [56.1, [-0.9, 1.6, 1.5], [-2.25, 1.05, -2.0], 44],
     ],
     items: (t) => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: t > 54 ? 'happy' : 'sad', acne: 1, pain: 0.5, dry: 0.5, poses: [{t: 0, h: 'down'}, {t: 52.5, h: 'point'}, {t: 54.6, h: 'hips'}], lean: t < 52.5 ? 6 : 0})],
-    ui: () => <Toss t0={52.6} />,
   },
   /* extreme close-up: kulit sensitif */
   {
@@ -559,7 +557,12 @@ const SHOTS: Shot[] = [
       [71.4, S(1.6, 1.6, 5.6), S(0, 0.7, 1.6), 46],
     ],
     items: () => [],
-    ui: () => <Flash a={68.0} b={68.56} c={68.95} />,
+    ui: () => (
+      <>
+        <Flash a={68.0} b={68.56} c={68.95} />
+        <IngLabels />
+      </>
+    ),
   },
   {
     from: 71.4,
@@ -570,6 +573,7 @@ const SHOTS: Shot[] = [
       [73.46, S(-2.2, 0.85, 5.0), S(0, 0.95, 1.6), 46],
     ],
     items: () => [],
+    ui: () => <IngLabels />,
   },
   /* cross-section: they flow into the pore */
   {
@@ -661,7 +665,6 @@ const SHOTS: Shot[] = [
       [105.14, [0.3, 1.5, -0.7], off([0.3, 1.5, -0.7], [0.55, 1.36, -2.5], 0.3), 38],
     ],
     items: (t) => [char(B, {...AIMAN, expr: 'smug', acne: 1, poses: [{t: 0, h: 'point'}], lean: Math.sin(t * 7) * 3})],
-    ui: () => <Emo at={103.2} e="✋" x={190} y={600} size={140} />,
   },
   /* konsisten: a week of checks */
   {
@@ -689,7 +692,6 @@ const SHOTS: Shot[] = [
       char(V(4.3, 0, -2.3), {...AIMAN, expr: 'laugh', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}], lean: -6}),
       char(V(5.6, 0, -2.0), {...MAK, expr: t > 110.4 ? 'angry' : 'smug', holding: 'ladle', poses: [{t: 0, h: 'scold'}], flip: true, jump: t > 110.4 ? 10 : 0}),
     ],
-    ui: () => <Emo at={110.4} e="🍯" x={700} y={420} size={120} wob />,
   },
   /* CTA: crane up, both happy */
   {
@@ -726,7 +728,6 @@ const SHOTS: Shot[] = [
 /* ---------- SFX: only the user's uploaded sounds, sparingly ---------- */
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
 const SFX: [string, number, number?, number?][] = [
-  ['drone', 0, 0.4],
   ['sfx2', 10.34, 0.5], // pedih
   ['sfx3', 15.0, 0.4], // idea
   ['sfx1', 15.7, 0.4], // lari ke dapur

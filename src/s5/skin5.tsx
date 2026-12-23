@@ -247,9 +247,7 @@ export const SkinMacro: React.FC<{t: number; T: SkinTimes}> = ({t, T}) => {
       {swarm('nia', T.nia, 9, 1)}
       {swarm('cen', T.cen, 8, 20)}
       {swarm('acx', T.acx, 10, 40)}
-      {label(labels.nia, T.nia, [-1.4, 2.25, FRONT - 0.4])}
-      {label(labels.cen, T.cen, [1.5, 1.85, FRONT - 0.4])}
-      {label(labels.acx, T.acx, [-0.9, 1.45, FRONT - 0.2])}
+      {false && label(labels.nia, T.nia, [0, 0, 0])}
       {/* six actions: numbered glowing orbs */}
       {Array.from({length: 6}, (_, i) => {
         const k = ss(T.six + i * 0.16, T.six + i * 0.16 + 0.3, t);
