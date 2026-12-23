@@ -98,9 +98,16 @@ export type StickProps = {
   paste?: number; // 0..1 thick white toothpaste dabs
   honey?: number; // 0..1 golden honey smears
   garlic?: number; // 0..1 garlic pieces on pimples
+  lean?: number; // whole-body bend in degrees (pivot at the feet), + = forward/right
+  hopAt?: number; // one surprised jump starting at this time (s)
+  sting?: number; // 0..1 red pain sparks bursting from the cheeks
+  steam?: number; // 0..1 hot steam wisps rising from the face
+  sheen?: number; // 0..1 oily shine glints on the face
+  screen?: number; // 0..1 phone-screen glow on the face
+  sparkle?: number; // 0..1 sparkles around the held product
 };
 
-export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0}) => {
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -130,6 +137,8 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
   const lift = (a: number) => (walk ? Math.max(0, Math.sin(a)) * 18 : 0);
   const bob = (walk ? Math.abs(Math.sin(ph)) * 10 : 0) + (jump ? Math.abs(Math.sin(t * 7 + seed)) * jump : 0);
 
+  const hu = hopAt !== undefined ? (t - hopAt) / 0.5 : -1;
+  const hop = hu > 0 && hu < 1 ? Math.sin(hu * Math.PI) * 150 : 0;
   const blink = (t + seed * 0.7) % 3.3 < 0.12;
   const mouthOpen = talk ? (Math.sin(t * 22) + Math.sin(t * 13)) * 0.5 > 0 : false;
   const px = look * 10;
@@ -436,7 +445,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           const y0 = 560 - ((t * 60 + k * 70) % 260);
           return <path key={k} d={`M${x} ${y0} q-18 -30 0 -60 q18 -30 0 -60`} fill="none" stroke="#8BC34A" strokeWidth={10} strokeLinecap="round" opacity={0.75 * stink * Math.min(1, (y0 - 200) / 120)} />;
         })}
-      <g transform={`translate(${shx} 0)`}>
+      <g transform={`translate(${shx} ${-hop}) rotate(${lean} 200 800)`}>
         {/* legs */}
         {sit ? (
           <>
@@ -553,6 +562,30 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
                 <ellipse cx={x + 4} cy={hy + y - 4} rx={12} ry={6} fill="#DFF3F8" />
               </g>
             ))}
+          {sheen > 0 &&
+            [
+              [150, -50],
+              [252, -40],
+              [200, 20],
+              [136, 30],
+            ].map(([x, y], k) => {
+              const tw = 0.5 + 0.5 * Math.sin(t * 5 + k * 1.7);
+              return (
+                <g key={k} opacity={sheen * tw} transform={`translate(${x} ${hy + y})`}>
+                  <ellipse rx={16} ry={7} fill="#FFFBE0" opacity={0.7} />
+                  <path d="M0 -16 L3 -3 L16 0 L3 3 L0 16 L-3 3 L-16 0 L-3 -3 Z" fill="#FFFFFF" />
+                </g>
+              );
+            })}
+          {screen > 0 && <ellipse cx={220} cy={hy + 30} rx={130} ry={120} fill="url(#scr)" opacity={screen} />}
+          {screen > 0 && (
+            <defs>
+              <radialGradient id="scr" cx="0.62" cy="0.75" r="0.7">
+                <stop offset="0" stopColor="#9FD4FF" stopOpacity={0.55} />
+                <stop offset="1" stopColor="#9FD4FF" stopOpacity={0} />
+              </radialGradient>
+            </defs>
+          )}
           {blush && [148, 252].map((x) => <ellipse key={x} cx={x} cy={hy + 36} rx={20} ry={9} fill="#F08A8A" opacity={0.7} />)}
           {sweat && <path d={`M300 ${hy - 50} q14 24 0 34 q-14 -10 0 -34 Z`} fill="#7CC8F2" {...S} strokeWidth={5} transform={`translate(0 ${(t * 40) % 30})`} />}
           {crown > 0 && (
@@ -574,6 +607,37 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
         )}
         {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
       </g>
+      {sting > 0 &&
+        Array.from({length: 14}, (_, k) => {
+          const u = (t * 1.8 + k / 14) % 1;
+          const side = k % 2 ? 1 : -1;
+          const a = (k * 0.9) % 1.6 - 0.8;
+          const x0 = 200 + side * 80;
+          const x = x0 + side * Math.cos(a) * u * 170;
+          const y = hy + 20 - Math.sin(a + 0.6) * u * 150 + u * u * 60 - hop;
+          return <path key={k} d={`M${x} ${y} l${side * 10} -6 l-4 10 Z`} fill={k % 3 ? '#FF4A2E' : '#FFB02E'} opacity={sting * (1 - u)} transform={`rotate(${k * 40} ${x} ${y})`} />;
+        })}
+      {sting > 0 &&
+        [-1, 1].map((sd) => (
+          <g key={sd} opacity={sting * (0.6 + 0.4 * Math.sin(t * 20))} stroke="#FF3A2A" strokeWidth={8} strokeLinecap="round" fill="none">
+            <path d={`M${200 + sd * 150} ${hy - 10 - hop} l${sd * 34} -22 M${200 + sd * 156} ${hy + 30 - hop} l${sd * 40} 0 M${200 + sd * 150} ${hy + 70 - hop} l${sd * 34} 22`} />
+          </g>
+        ))}
+      {steam > 0 &&
+        Array.from({length: 5}, (_, k) => {
+          const u = (t * 0.7 + k / 5) % 1;
+          const x = 130 + k * 35 + Math.sin(t * 2 + k) * 14;
+          return <path key={k} d={`M${x} ${hy - 100 - u * 140 - hop} q-14 -20 0 -40 q14 -20 0 -40`} fill="none" stroke="#FFFFFF" strokeWidth={10} strokeLinecap="round" opacity={steam * 0.6 * Math.sin(u * Math.PI)} />;
+        })}
+      {sparkle > 0 &&
+        holding === 'product' &&
+        Array.from({length: 8}, (_, k) => {
+          const a = t * 2 + (k / 8) * Math.PI * 2;
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 6 + k));
+          const x = hR[0] + Math.cos(a) * (70 + (k % 3) * 20);
+          const y = hR[1] - 110 + Math.sin(a) * 140 - hop;
+          return <path key={k} d={`M${x} ${y - 16} L${x + 4} ${y - 4} L${x + 16} ${y} L${x + 4} ${y + 4} L${x} ${y + 16} L${x - 4} ${y + 4} L${x - 16} ${y} L${x - 4} ${y - 4} Z`} fill={k % 2 ? '#FFFFFF' : '#C8FF9A'} opacity={sparkle * tw} />;
+        })}
       {flies &&
         [0, 1, 2].map((k) => {
           const a = t * (4 + k) + k * 2;

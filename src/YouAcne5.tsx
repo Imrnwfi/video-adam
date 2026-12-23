@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import {Stickman, StickProps} from './s5/Stickman';
 import {camPath, Cam, Env, H, Key, makeCam, W, World} from './s5/world5';
 import {SPOT} from './s5/house5';
+import {SKIN, SkinTimes} from './s5/skin5';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import captions from './captions-youacne5.json';
@@ -54,9 +55,16 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; env: E
         const isChar = (it.h ?? 1.75) === 1.75;
         const w = isChar ? pr!.hp / 2.0 : pr!.hp;
         return (
-          <div key={i} style={{position: 'absolute', left: pr!.fx - (isChar ? w / 2 : 0), top: isChar ? pr!.fy - 2 * w : pr!.fy - pr!.hp, filter: LOOK[env]}}>
-            {it.el(w)}
-          </div>
+          <React.Fragment key={i}>
+            {isChar && (
+              <div style={{position: 'absolute', left: pr!.fx - w / 2 + w * 0.32, top: pr!.fy - 2 * w - w * 0.08, filter: `brightness(0) blur(${Math.max(3, w * 0.04)}px)`, opacity: env === 'roomNight' ? 0.42 : 0.22, transform: 'skewX(-8deg)', transformOrigin: '50% 100%'}}>
+                {it.el(w)}
+              </div>
+            )}
+            <div style={{position: 'absolute', left: pr!.fx - (isChar ? w / 2 : 0), top: isChar ? pr!.fy - 2 * w : pr!.fy - pr!.hp, filter: LOOK[env]}}>
+              {it.el(w)}
+            </div>
+          </React.Fragment>
         );
       })}
     </>
@@ -145,217 +153,275 @@ const Swirl: React.FC<{t0: number; cx: number; cy: number}> = ({t0, cx, cy}) => 
     </>
   );
 };
-// row of remedies being crossed out
-const CrossRow: React.FC<{at: number; y: number}> = ({at, y}) => (
-  <div style={{position: 'absolute', top: y, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 60}}>
-    {['🧄', '🍯', '🪥'].map((e, i) => (
-      <Pop key={i} at={at + i * 0.35}>
-        <div style={{position: 'relative', width: 170, height: 170, borderRadius: 30, background: '#fff', border: '6px solid #141414', boxShadow: '0 10px 0 rgba(0,0,0,0.35)', fontSize: 110, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          {e}
-          <Pop at={at + 1.2 + i * 0.3}>
-            <svg width={170} height={170} style={{position: 'absolute', left: -85, top: -85}}>
-              <path d="M30 30 L140 140 M140 30 L30 140" stroke="#E8463A" strokeWidth={18} strokeLinecap="round" />
-            </svg>
-          </Pop>
+// remedies tossed into the bin
+const Toss: React.FC<{t0: number}> = ({t0}) => {
+  const f = useCurrentFrame();
+  const t = f / 30;
+  if (t < t0 - 0.2) return null;
+  return (
+    <>
+      <div style={{position: 'absolute', left: 760, top: 1060, fontSize: 170, transform: `scale(${Math.min(1, (t - t0 + 0.2) / 0.3)})`}}>🗑️</div>
+      {['🧄', '🍯', '🪥'].map((e, i) => {
+        const d = (t - t0 - i * 0.7) / 0.9;
+        if (d < 0 || d > 1) return null;
+        const x = 330 + d * 500,
+          y = 760 - Math.sin(d * Math.PI) * 300 + d * 360;
+        return (
+          <div key={i} style={{position: 'absolute', left: x, top: y, fontSize: 110, transform: `rotate(${d * 540}deg) scale(${1 - d * 0.3})`}}>
+            {e}
+          </div>
+        );
+      })}
+    </>
+  );
+};
+const Flash: React.FC<{a: number; b: number; c: number}> = ({a, b, c}) => {
+  const f = useCurrentFrame();
+  const t = f / 30;
+  const o = t < b ? lin(t, a, b) : 1 - lin(t, b, c);
+  if (o <= 0) return null;
+  return <AbsoluteFill style={{background: '#FFFFFF', opacity: o}} />;
+};
+// a week of checks — consistency
+const Week: React.FC<{t0: number}> = ({t0}) => {
+  const f = useCurrentFrame();
+  const t = f / 30;
+  if (t < t0) return null;
+  const days = ['I', 'S', 'R', 'K', 'J', 'S', 'A'];
+  return (
+    <div style={{position: 'absolute', top: 250, left: 0, right: 0, display: 'flex', justifyContent: 'center'}}>
+      <Pop at={t0}>
+        <div style={{display: 'flex', gap: 10, background: '#fff', border: '6px solid #141414', borderRadius: 22, padding: 14, boxShadow: '0 10px 0 rgba(0,0,0,0.35)'}}>
+          {days.map((d, i) => {
+            const on = t > t0 + 0.4 + i * 0.4;
+            return (
+              <div key={i} style={{width: 92, height: 104, borderRadius: 14, background: on ? '#4DA82E' : '#EFEAE0', border: '4px solid #141414', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'Montserrat, sans-serif', fontWeight: 900, color: on ? '#fff' : '#141414'}}>
+                <div style={{fontSize: 28}}>{d}</div>
+                <div style={{fontSize: 40, lineHeight: 1}}>{on ? '✓' : ''}</div>
+              </div>
+            );
+          })}
         </div>
       </Pop>
-    ))}
-  </div>
-);
-const Checks: React.FC<{items: [string, number][]; y: number}> = ({items, y}) => (
-  <div style={{position: 'absolute', top: y, left: 90, display: 'flex', flexDirection: 'column', gap: 22}}>
-    {items.map(([txt, at]) => (
-      <Pop key={txt} at={at}>
-        <div style={{display: 'flex', alignItems: 'center', gap: 18, background: '#fff', border: '6px solid #141414', borderRadius: 20, padding: '10px 26px 10px 16px', boxShadow: '0 8px 0 rgba(0,0,0,0.35)', fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 42, color: '#141414', transformOrigin: '0 50%'}}>
-          <span style={{display: 'inline-flex', width: 50, height: 50, borderRadius: 12, background: '#4DA82E', color: '#fff', alignItems: 'center', justifyContent: 'center', fontSize: 36}}>✓</span>
-          {txt}
-        </div>
-      </Pop>
-    ))}
-  </div>
-);
+    </div>
+  );
+};
+const Spark: React.FC<{x: number; y: number; t0: number; n?: number; r?: number}> = ({x, y, t0, n = 10, r = 220}) => {
+  const f = useCurrentFrame();
+  const t = f / 30;
+  if (t < t0) return null;
+  return (
+    <svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0}}>
+      {Array.from({length: n}, (_, k) => {
+        const a = (k / n) * Math.PI * 2 + t * 0.6;
+        const tw = Math.abs(Math.sin(t * 5 + k * 1.3));
+        const rr = r * (0.5 + ((k * 37) % 10) / 20);
+        const px = x + Math.cos(a) * rr,
+          py = y + Math.sin(a) * rr * 1.4;
+        const s = 10 + (k % 3) * 8;
+        return <path key={k} d={`M${px} ${py - s} L${px + s * 0.25} ${py - s * 0.25} L${px + s} ${py} L${px + s * 0.25} ${py + s * 0.25} L${px} ${py + s} L${px - s * 0.25} ${py + s * 0.25} L${px - s} ${py} L${px - s * 0.25} ${py - s * 0.25} Z`} fill={k % 2 ? '#FFFFFF' : '#D8FFB0'} opacity={tw * Math.min(1, (t - t0) / 0.4)} />;
+      })}
+    </svg>
+  );
+};
 
 /* ---------- shots ---------- */
-type Shot = {from: number; to: number; env: Env; keys: Key[]; items: (t: number) => Placement[]; ui?: (t: number) => React.ReactNode; honey?: (t: number) => number; lamp?: boolean};
+type Shot = {from: number; to: number; env: Env; keys: Key[]; items: (t: number) => Placement[]; ui?: (t: number) => React.ReactNode; honey?: (t: number) => number; lamp?: boolean; shake?: (t: number) => number};
 const M = SPOT.mirror; // (-2.3, 0, -2.4)
 const K = SPOT.kitCounter; // (4.5, 0, -2.6)
 const B = SPOT.bathSink; // (0.55, 0, -2.5)
 const BEDSIT = V(-4.3, 0, -1.35);
-const FACE = (p: THREE.Vector3, d = 2.0, dx = 0): [number, number, number] => [p.x + dx, 1.5, p.z + d];
-const AT = (p: THREE.Vector3, y = 1.4): [number, number, number] => [p.x, y, p.z];
+const DRESS = SPOT.dresser.clone().add(V(-0.38, 0, 0.12));
+const S = (x: number, y: number, z: number): [number, number, number] => [SKIN.x + x, y, SKIN.z + z];
+const ST: SkinTimes = {drop: 68.7, nia: 69.46, cen: 71.48, acx: 72.36, flow: 74.44, oil: 77.16, calm: 78.86, six: 82.0, sixEnd: 83.86, unclog: 85.32, oil2: 87.08, calm2: 88.76, barrier: 90.12};
+const off = (pos: [number, number, number], tgt: [number, number, number], frac: number): [number, number, number] => {
+  const d = new THREE.Vector3(...tgt).sub(new THREE.Vector3(...pos));
+  const dist = d.length();
+  const right = new THREE.Vector3(-d.z, 0, d.x).normalize();
+  const sh = frac * dist * Math.tan((22 * Math.PI) / 180) * (1080 / 1920);
+  return [tgt[0] + right.x * sh, tgt[1], tgt[2] + right.z * sh];
+};
+const kick = (at: number, a = 0.06, d = 0.5) => (t: number) => (t > at && t < at + d ? a * (1 - (t - at) / d) : 0);
 
 const SHOTS: Shot[] = [
-  /* 0:00 drone down into the house → Aiman at the mirror with a garlic clove */
+  /* 0:00 drone down into the house → Aiman at the mirror, garlic in hand */
   {
     from: 0,
     to: 5.66,
     env: 'room',
     keys: [
-      [0, [4, 14, 17], [0, 0.6, -2.2], 55],
-      [2.7, [-1.2, 5.2, 6.5], [-2.3, 1.0, -2.4], 48],
-      [5.66, [-2.15, 1.55, 1.3], [-2.3, 1.2, -2.4], 44],
+      [0, [5, 14, 17], [0, 0.6, -2.2], 55],
+      [2.7, [-0.6, 5.0, 6.2], [-2.1, 1.0, -2.4], 48],
+      [5.66, [-1.55, 1.5, 1.1], [-2.0, 1.2, -2.4], 44],
     ],
-    items: (t) => [
-      char(M, {...AIMAN, expr: t > 4.98 ? 'smug' : 'neutral', acne: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}, {t: 2.9, h: 'dab'}], garlic: lin(t, 3.2, 3.7)}),
-    ],
-    ui: () => <Tag at={1.3} text="PETUA BAWANG PUTIH 🧄" y={300} size={48} />,
+    items: (t) => [char(M, {...AIMAN, expr: t > 4.98 ? 'smug' : 'neutral', acne: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}, {t: 2.9, h: 'dab'}], garlic: lin(t, 3.2, 3.7), lean: t > 2.9 ? 5 : 0})],
   },
-  /* petua orang dulu-dulu */
+  /* side close-up: "petua orang dulu-dulu" */
   {
     from: 5.66,
     to: 7.76,
     env: 'room',
     keys: [
-      [5.66, [-1.7, 1.5, -0.4], AT(M, 1.4), 40],
-      [7.76, [-1.95, 1.5, -0.6], AT(M, 1.42), 38],
+      [5.66, [-0.8, 1.5, -0.85], off([-0.8, 1.5, -0.85], [-2.3, 1.3, -2.4], 0.3), 40],
+      [7.76, [-0.95, 1.52, -0.55], off([-0.95, 1.52, -0.55], [-2.3, 1.32, -2.4], 0.3), 38],
     ],
-    items: () => [char(M, {...AIMAN, expr: 'smug', acne: 1, garlic: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}], talk: false})],
-    ui: () => <Tag at={5.9} text="PETUA ORANG DULU-DULU 👵" y={300} size={46} />,
+    items: () => [char(M, {...AIMAN, expr: 'smug', acne: 1, garlic: 1, holding: 'garlic', poses: [{t: 0, h: 'hold'}], lean: -4})],
+    ui: () => <Emo at={6.3} e="👵" x={130} y={560} size={130} wob />,
   },
-  /* garlic touches the pimple … */
+  /* other side: rubbing it in */
   {
     from: 7.76,
     to: 10.08,
     env: 'room',
     keys: [
-      [7.76, [-2.7, 1.5, 0.9], AT(M, 1.25), 42],
-      [10.08, [-2.55, 1.5, 0.2], AT(M, 1.3), 40],
+      [7.76, [-3.6, 1.45, -0.9], off([-3.6, 1.45, -0.9], [-2.3, 1.32, -2.4], -0.08), 40],
+      [10.08, [-3.4, 1.45, -1.2], off([-3.4, 1.45, -1.2], [-2.3, 1.34, -2.4], -0.08), 38],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: t > 9.4 ? 'nervous' : 'happy', acne: 1, garlic: 1, holding: 'garlic', poses: [{t: 0, h: 'dab'}], sweat: t > 9.4})],
+    items: (t) => [char(M, {...AIMAN, expr: t > 9.4 ? 'nervous' : 'happy', acne: 1, garlic: 1, holding: 'garlic', poses: [{t: 0, h: 'dab'}], sweat: t > 9.4, lean: 7 + Math.sin(t * 9) * 2})],
   },
-  /* PEDIH — like being dumped */
+  /* PEDIH — jump, sparks, then heartbroken */
   {
     from: 10.08,
     to: 13.02,
     env: 'room',
+    shake: kick(10.34, 0.05, 0.6),
     keys: [
-      [10.08, [-2.3, 1.42, -0.2], AT(M, 1.32), 40],
-      [13.02, [-2.3, 1.42, -0.5], AT(M, 1.34), 38],
+      [10.08, [-2.1, 1.52, -0.3], [-2.42, 1.34, -2.4], 42],
+      [11.4, [-2.1, 1.5, -0.1], [-2.42, 1.32, -2.4], 42],
+      [13.02, [-1.7, 1.6, 0.6], [-2.5, 1.2, -2.4], 44],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: t > 11.6 ? 'sad' : 'shock', acne: 1, garlic: t < 10.6 ? 1 : 0, pain: lin(t, 10.3, 10.8), poses: [{t: 0, h: 'dab'}, {t: 10.4, h: 'cheeks'}], shake: t < 11.6 ? 5 : 0, sweat: true})],
+    items: (t) => [char(M, {...AIMAN, expr: t > 11.6 ? 'sad' : 'shock', acne: 1, garlic: t < 10.4 ? 1 : 0, pain: lin(t, 10.3, 10.8), sting: t < 11.6 ? 1 : 1 - lin(t, 11.6, 12.4), steam: lin(t, 10.5, 11) * (1 - lin(t, 12, 12.8)), hopAt: 10.34, poses: [{t: 0, h: 'dab'}, {t: 10.4, h: 'cheeks'}], shake: t < 11.6 ? 5 : 0, sweat: true, lean: t > 11.6 ? 9 : 0})],
+    ui: () => <Emo at={11.6} e="💔" x={250} y={430} size={150} wob />,
+  },
+  /* high corner: "takkan bawang je?" */
+  {
+    from: 13.02,
+    to: 15.6,
+    env: 'room',
+    keys: [
+      [13.02, [-0.7, 2.7, 1.5], [-2.85, 0.9, -2.0], 46],
+      [15.6, [-1.0, 2.5, 1.2], [-2.85, 0.95, -2.0], 44],
+    ],
+    items: (t) => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: t > 15.0 ? 'shock' : 'think', acne: 1, pain: 0.6, poses: [{t: 0, h: 'chin'}, {t: 15.0, h: 'up'}], look: 1, hopAt: 15.1})],
     ui: () => (
       <>
-        <Tag at={10.34} text="PEDIH!! 🔥" y={300} size={60} color="#E8463A" until={11.6} />
-        <Emo at={11.6} e="💔" x={700} y={420} size={150} wob />
+        <Emo at={13.6} e="🤔" x={640} y={600} size={120} until={15.0} wob />
+        <Emo at={15.0} e="💡" x={430} y={500} size={140} />
       </>
     ),
   },
-  /* takkan bawang je pilihan? */
+  /* tracking: runs out of the bedroom, through the bathroom, into the kitchen */
   {
-    from: 13.02,
-    to: 17.1,
-    env: 'room',
-    keys: [
-      [13.02, [-3.4, 1.6, 2.2], [-2.8, 1.0, -2.2], 46],
-      [17.1, [-3.0, 1.55, 1.6], [-2.6, 1.05, -2.2], 44],
-    ],
-    items: (t) => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: 'think', acne: 1, pain: 0.6, poses: [{t: 0, h: 'chin'}], look: t > 15 ? 1 : 0})],
-    ui: () => <Tag at={14.3} text="TAKKAN BAWANG JE? 🤔" y={300} size={50} />,
-  },
-  /* sneak into the kitchen */
-  {
-    from: 17.1,
+    from: 15.6,
     to: 18.48,
     env: 'room',
-    keys: [
-      [17.1, [2.6, 1.6, 2.3], [2.4, 1.0, -1.6], 46],
-      [18.48, [3.4, 1.55, 2.0], [3.6, 1.0, -2.2], 46],
-    ],
     honey: () => 1,
+    keys: [
+      [15.6, [-3.1, 1.35, 1.5], [-2.2, 1.0, -1.6], 46],
+      [17.0, [0.2, 1.35, 1.7], [1.2, 1.0, -1.6], 46],
+      [18.48, [3.0, 1.4, 1.5], [4.2, 1.0, -2.2], 46],
+    ],
     items: (t) => {
-      const k = lin(t, 17.1, 18.4);
-      return [char(lerpV(V(1.4, 0, -1.4), V(3.9, 0, -2.5), k), {...AIMAN, expr: 'smug', acne: 1, pain: 0.5, walk: 1.1, look: 1})];
+      const k = lin(t, 15.7, 18.2);
+      const p = k < 0.15 ? lerpV(V(-2.6, 0, -2.0), V(-1.9, 0, -1.4), k / 0.15) : k < 0.85 ? lerpV(V(-1.9, 0, -1.4), V(3.3, 0, -1.4), (k - 0.15) / 0.7) : lerpV(V(3.3, 0, -1.4), V(4.1, 0, -2.4), (k - 0.85) / 0.15);
+      return [char(p, {...AIMAN, expr: 'laugh', acne: 1, pain: 0.5, walk: k > 0 && k < 1 ? 2.2 : 0, lean: k > 0 && k < 1 ? 12 : 0, look: 1})];
     },
   },
-  /* rembat madu mak → letak dekat jerawat */
+  /* low angle at the counter: grabs mak's honey, smears it on */
   {
     from: 18.48,
     to: 21.06,
     env: 'room',
+    honey: (t) => (t < 18.85 ? 1 : 0),
     keys: [
-      [18.48, [4.1, 1.5, 1.1], AT(K, 1.2), 44],
-      [21.06, [4.4, 1.5, 0.5], AT(K, 1.3), 42],
+      [18.48, [5.7, 0.85, -0.6], off([5.7, 0.85, -0.6], [4.5, 1.3, -2.7], 0.3), 46],
+      [21.06, [5.4, 1.4, -1.0], off([5.4, 1.4, -1.0], [4.5, 1.32, -2.6], 0.3), 40],
     ],
-    honey: (t) => (t < 18.8 ? 1 : 0),
-    items: (t) => [char(K, {...AIMAN, expr: t > 20.2 ? 'happy' : 'smug', acne: 1, pain: 0.4, holding: t > 18.8 ? 'honey' : 'none', poses: [{t: 0, h: 'reach'}, {t: 18.8, h: 'hold'}, {t: 19.9, h: 'dab'}], honey: lin(t, 20.1, 20.6), look: -1})],
-    ui: () => <Tag at={19.0} text="MADU MAK 🍯" y={300} size={56} color="#E8901E" />,
+    items: (t) => [char(K, {...AIMAN, expr: t > 20.2 ? 'happy' : 'smug', acne: 1, pain: 0.4, holding: t > 18.85 ? 'honey' : 'none', poses: [{t: 0, h: 'reach'}, {t: 18.85, h: 'hold'}, {t: 19.9, h: 'dab'}], honey: lin(t, 20.1, 20.6), look: -1, lean: t < 18.85 ? -8 : t > 19.9 ? 6 : 0})],
   },
-  /* konon-konon nak bagi cepat baik */
+  /* front close: "konon-konon nak bagi cepat baik" */
   {
     from: 21.06,
     to: 23.62,
     env: 'room',
-    keys: [
-      [21.06, [4.5, 1.42, -0.1], AT(K, 1.32), 40],
-      [23.62, [4.5, 1.42, -0.45], AT(K, 1.34), 38],
-    ],
     honey: () => 0,
-    items: () => [char(K, {...AIMAN, expr: 'laugh', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}]})],
-    ui: () => <Emo at={21.4} e="✨" x={720} y={520} size={110} wob />,
+    keys: [
+      [21.06, [3.85, 1.48, -0.6], [4.35, 1.34, -2.6], 40],
+      [23.62, [4.25, 1.48, -0.75], [4.4, 1.36, -2.6], 38],
+    ],
+    items: () => [char(K, {...AIMAN, expr: 'laugh', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}], jump: 10})],
+    ui: () => <Spark x={460} y={720} t0={21.4} n={9} r={260} />,
   },
-  /* Mak storms in */
+  /* wide: Mak storms in from the right */
   {
     from: 23.62,
-    to: 28.16,
+    to: 25.46,
     env: 'room',
-    keys: [
-      [23.62, [5.0, 1.6, 2.6], [5.0, 1.0, -2.0], 48],
-      [28.16, [5.2, 1.55, 1.9], [5.2, 1.05, -2.0], 46],
-    ],
     honey: () => 0,
+    keys: [
+      [23.62, [6.6, 1.35, 1.6], [5.1, 1.05, -2.0], 48],
+      [25.46, [6.3, 1.3, 1.2], [5.0, 1.05, -2.0], 48],
+    ],
     items: (t) => {
-      const k = lin(t, 24.6, 25.4);
+      const k = lin(t, 23.9, 25.3);
       return [
-        char(K, {...AIMAN, expr: t > 25.4 ? 'nervous' : 'sad', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}], sweat: t > 25.4, shake: t > 25.4 ? 3 : 0}),
-        char(lerpV(V(7.3, 0, -0.4), V(5.9, 0, -2.1), k), {...MAK, expr: 'angry', walk: k > 0 && k < 1 ? 1.3 : 0, holding: 'ladle', poses: [{t: 0, h: 'scold'}], talk: t > 25.4, flip: true, jump: t > 25.4 ? 10 : 0}),
+        char(K, {...AIMAN, expr: t > 24.6 ? 'nervous' : 'sad', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}], look: 1}),
+        char(lerpV(V(7.3, 0, -0.3), V(5.9, 0, -2.1), k), {...MAK, expr: 'angry', walk: k > 0 && k < 1 ? 1.6 : 0, lean: k > 0 && k < 1 ? -10 : 0, holding: 'ladle', poses: [{t: 0, h: 'scold'}], flip: true}),
       ];
     },
-    ui: () => (
-      <>
-        <Tag at={24.4} text="JERAWAT TAK HILANG 😩" y={300} size={46} until={25.46} />
-        <Tag at={25.46} text="KENA MARAH! 😡" y={300} size={60} color="#E8463A" />
-        <Emo at={27.2} e="🍯❌" x={140} y={470} size={100} />
-      </>
-    ),
   },
-  /* night: down into the bathroom → toothpaste */
+  /* LOW ANGLE: Mak looms, Aiman cowers */
+  {
+    from: 25.46,
+    to: 28.16,
+    env: 'room',
+    honey: () => 0,
+    shake: kick(25.46, 0.06, 0.7),
+    keys: [
+      [25.46, [5.0, 0.4, 1.1], [5.0, 1.35, -2.2], 56],
+      [28.16, [4.9, 0.38, 1.35], [5.0, 1.3, -2.2], 54],
+    ],
+    items: (t) => [
+      char(K, {...AIMAN, expr: 'nervous', acne: 1, honey: 1, holding: 'honey', poses: [{t: 0, h: 'hold'}], sweat: true, shake: 3, hopAt: 25.5, lean: -12}),
+      char(V(5.9, 0, -2.1), {...MAK, expr: 'angry', holding: 'ladle', poses: [{t: 0, h: 'scold'}], talk: true, flip: true, jump: 14, steam: 1, lean: Math.sin(t * 6) * 3}),
+    ],
+    ui: () => <Emo at={27.3} e="🍯❌" x={130} y={480} size={100} />,
+  },
+  /* night: drone into the dim bathroom */
   {
     from: 28.16,
     to: 31.88,
     env: 'roomNight',
     keys: [
       [28.16, [0.8, 10, 12], [0.4, 0.6, -2.2], 52],
-      [30.5, [0.45, 1.75, 2.0], AT(B, 1.15), 44],
-      [31.88, [0.5, 1.6, 1.5], AT(B, 1.2), 42],
+      [30.5, [0.0, 1.75, 2.0], [0.75, 1.15, -2.5], 44],
+      [31.88, [-0.05, 1.6, 1.4], [0.78, 1.2, -2.5], 42],
     ],
     items: (t) => [char(B, {...AIMAN_PJ, expr: t > 30.9 ? 'smug' : 'think', acne: 1, holding: t > 30.9 ? 'toothpaste' : 'none', poses: [{t: 0, h: 'chin'}, {t: 30.9, h: 'hold'}]})],
-    ui: () => <Tag at={30.98} text="UBAT GIGI PULA 🪥" y={300} size={52} />,
   },
-  /* the phone says it works */
+  /* side close-up in the dark, lit by the phone */
   {
     from: 31.88,
     to: 35.08,
     env: 'roomNight',
     keys: [
-      [31.88, [0.2, 1.5, 0.2], AT(B, 1.3), 40],
-      [35.08, [0.35, 1.5, -0.2], AT(B, 1.35), 38],
+      [31.88, [1.7, 1.42, -0.9], off([1.7, 1.42, -0.9], [0.55, 1.32, -2.5], -0.3), 40],
+      [35.08, [1.55, 1.42, -1.15], off([1.55, 1.42, -1.15], [0.55, 1.34, -2.5], -0.3), 38],
     ],
-    items: () => [char(B, {...AIMAN_PJ, expr: 'shock', acne: 1, holding: 'phone', poses: [{t: 0, h: 'phone'}], look: 1})],
-    ui: () => <Tag at={33.54} text="KATA ORANG BOLEH KECUT! 📱" y={300} size={44} />,
+    items: (t) => [char(B, {...AIMAN_PJ, expr: t > 33.54 ? 'shock' : 'neutral', acne: 1, holding: 'phone', poses: [{t: 0, h: 'phone'}], look: 1, screen: 1, hopAt: 33.6})],
   },
-  /* sapu tebal-tebal */
+  /* other side close-up: paste on thick */
   {
     from: 35.08,
     to: 37.52,
     env: 'roomNight',
     keys: [
-      [35.08, [0.55, 1.42, -0.2], AT(B, 1.32), 40],
-      [37.52, [0.55, 1.42, -0.5], AT(B, 1.34), 38],
+      [35.08, [-0.6, 1.45, -0.95], off([-0.6, 1.45, -0.95], [0.55, 1.32, -2.5], 0.3), 40],
+      [37.52, [-0.45, 1.45, -1.2], off([-0.45, 1.45, -1.2], [0.55, 1.34, -2.5], 0.3), 38],
     ],
-    items: (t) => [char(B, {...AIMAN_PJ, expr: t > 36.9 ? 'smug' : 'happy', acne: 1, paste: lin(t, 35.5, 36.8), holding: 'toothpaste', poses: [{t: 0, h: 'dab'}]})],
-    ui: () => <Tag at={35.98} text="TEBAL-TEBAL!" y={300} size={56} />,
+    items: (t) => [char(B, {...AIMAN_PJ, expr: t > 36.9 ? 'smug' : 'happy', acne: 1, paste: lin(t, 35.5, 36.8), holding: 'toothpaste', poses: [{t: 0, h: 'dab'}], lean: 6 + Math.sin(t * 10) * 2})],
   },
-  /* next morning: drone down into the bedroom */
+  /* morning: drone into the bedroom; he wakes, sees, jumps */
   {
     from: 37.52,
     to: 39.98,
@@ -363,276 +429,280 @@ const SHOTS: Shot[] = [
     lamp: false,
     keys: [
       [37.52, [-10, 8.5, 9.5], [-4.6, 0.6, -2.0], 52],
-      [39.98, [-4.1, 1.35, 1.4], [-4.3, 0.95, -1.4], 44],
+      [39.98, [-3.65, 1.3, 1.25], [-4.6, 0.95, -1.4], 44],
     ],
-    items: (t) => [char(BEDSIT, {...AIMAN_PJ, sit: true, expr: t > 38.62 ? 'shock' : 'blank', acne: 1, pain: 0.4, poses: [{t: 0, h: 'up'}, {t: 38.62, h: 'cheeks'}], shake: t > 38.62 ? 3 : 0})],
-    ui: () => <Tag at={38.62} text="JERAWAT STILL ADA 😱" y={300} size={48} />,
+    items: (t) => [char(BEDSIT, {...AIMAN_PJ, sit: true, expr: t > 38.62 ? 'shock' : 'blank', acne: 1, pain: 0.4, poses: [{t: 0, h: 'up'}, {t: 38.62, h: 'cheeks'}], shake: t > 38.62 ? 3 : 0, hopAt: 38.62})],
   },
-  /* pedih dan kering */
+  /* low side close: pedih & kering */
   {
     from: 39.98,
     to: 42.2,
     env: 'room',
     lamp: false,
     keys: [
-      [39.98, [-4.3, 1.15, 0.45], [-4.3, 0.95, -1.35], 42],
-      [42.2, [-4.3, 1.15, 0.2], [-4.3, 0.97, -1.35], 40],
+      [39.98, [-3.3, 0.95, 0.0], off([-3.3, 0.95, 0.0], [-4.3, 0.98, -1.35], -0.08), 42],
+      [42.2, [-3.45, 0.95, -0.25], off([-3.45, 0.95, -0.25], [-4.3, 1.0, -1.35], -0.08), 40],
     ],
-    items: () => [char(BEDSIT, {...AIMAN_PJ, sit: true, expr: 'sad', acne: 1, pain: 1, dry: 1, poses: [{t: 0, h: 'cheeks'}], sweat: true})],
-    ui: () => <Tag at={40.84} text="PEDIH & KERING 😣" y={300} size={52} color="#E8463A" />,
+    items: () => [char(BEDSIT, {...AIMAN_PJ, sit: true, expr: 'sad', acne: 1, pain: 1, dry: 1, sting: 0.6, steam: 0.7, poses: [{t: 0, h: 'cheeks'}], sweat: true, lean: 8})],
   },
-  /* petua siapa nak percaya? */
+  /* orbiting, confused: whose tips to trust? */
   {
     from: 42.2,
     to: 46.04,
     env: 'room',
     lamp: false,
     keys: [
-      [42.2, [-2.0, 1.5, 1.8], AT(M, 1.2), 44],
-      [46.04, [-2.2, 1.5, 1.2], AT(M, 1.25), 42],
+      [42.2, [-3.5, 2.1, 0.4], [-2.3, 1.15, -2.4], 46],
+      [44.1, [-2.3, 2.2, 0.8], [-2.3, 1.15, -2.4], 46],
+      [46.04, [-1.1, 2.1, 0.4], [-2.3, 1.15, -2.4], 46],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: 'nervous', acne: 1, pain: 0.6, dry: 0.6, poses: [{t: 0, h: 'scratch'}], tilt: Math.sin(t * 3) * 8})],
-    ui: () => (
-      <>
-        <Swirl t0={42.6} cx={540} cy={760} />
-        <Tag at={44.28} text="PETUA SIAPA NAK PERCAYA? 🤯" y={300} size={42} />
-      </>
-    ),
+    items: (t) => [char(M, {...AIMAN, expr: 'nervous', acne: 1, pain: 0.6, dry: 0.6, poses: [{t: 0, h: 'scratch'}], tilt: Math.sin(t * 3) * 8, lean: Math.sin(t * 2) * 5})],
+    ui: () => <Swirl t0={42.6} cx={540} cy={820} />,
   },
-  /* semua benda nak cuba */
+  /* low angle, arms up: anything, as long as it's gone */
   {
     from: 46.04,
     to: 50.2,
     env: 'room',
     lamp: false,
     keys: [
-      [46.04, [-2.3, 1.45, 0.0], AT(M, 1.3), 40],
-      [50.2, [-2.3, 1.45, -0.5], AT(M, 1.35), 38],
+      [46.04, [-1.9, 0.4, 0.0], off([-1.9, 0.4, 0.0], [-2.3, 1.4, -2.4], 0.05), 52],
+      [50.2, [-1.8, 0.45, 0.3], off([-1.8, 0.45, 0.3], [-2.3, 1.35, -2.4], 0.05), 50],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: t > 47.72 ? 'sad' : 'nervous', acne: 1, pain: 0.6, dry: 0.6, poses: [{t: 0, h: 'up'}, {t: 47.72, h: 'holdBoth'}], shake: t < 47.7 ? 3 : 0})],
+    items: (t) => [char(M, {...AIMAN, expr: t > 47.72 ? 'sad' : 'nervous', acne: 1, pain: 0.6, dry: 0.6, poses: [{t: 0, h: 'up'}, {t: 47.72, h: 'holdBoth'}], shake: t < 47.7 ? 3 : 0, lean: t > 47.72 ? 10 : 0})],
     ui: () => (
       <>
-        <Emo at={46.3} e="🧄" x={120} y={560} size={110} wob />
-        <Emo at={46.6} e="🍯" x={820} y={600} size={110} wob />
-        <Emo at={46.9} e="🪥" x={160} y={860} size={110} wob />
-        <Emo at={47.1} e="🍋" x={800} y={900} size={110} wob />
-        <Tag at={47.72} text="ASALKAN HILANG! 🙏" y={300} size={52} />
+        <Emo at={46.3} e="🧄" x={90} y={520} size={110} wob />
+        <Emo at={46.6} e="🍯" x={840} y={560} size={110} wob />
+        <Emo at={46.9} e="🪥" x={120} y={860} size={110} wob />
+        <Emo at={47.1} e="🍋" x={820} y={900} size={110} wob />
       </>
     ),
   },
-  /* tak perlu seksa muka */
+  /* tak perlu seksa muka: toss it all */
   {
     from: 50.2,
     to: 56.1,
     env: 'room',
     lamp: false,
     keys: [
-      [50.2, [-3.6, 1.7, 2.6], [-2.8, 1.0, -2.2], 46],
-      [56.1, [-2.8, 1.6, 2.0], [-2.5, 1.05, -2.2], 44],
+      [50.2, [-0.4, 1.7, 1.9], [-2.2, 1.0, -2.0], 46],
+      [56.1, [-0.9, 1.6, 1.5], [-2.25, 1.05, -2.0], 44],
     ],
-    items: () => [char(V(-2.5, 0, -2.0), {...AIMAN, expr: 'sad', acne: 1, pain: 0.5, dry: 0.5, poses: [{t: 0, h: 'down'}]})],
-    ui: () => (
-      <>
-        <Tag at={52.6} text="JANGAN SEKSA MUKA ✋" y={280} size={48} />
-        <CrossRow at={53.6} y={420} />
-      </>
-    ),
+    items: (t) => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: t > 54 ? 'happy' : 'sad', acne: 1, pain: 0.5, dry: 0.5, poses: [{t: 0, h: 'down'}, {t: 52.5, h: 'point'}, {t: 54.6, h: 'hips'}], lean: t < 52.5 ? 6 : 0})],
+    ui: () => <Toss t0={52.6} />,
   },
-  /* kulit muka sensitif */
+  /* extreme close-up: kulit sensitif */
   {
     from: 56.1,
     to: 58.32,
     env: 'room',
     lamp: false,
     keys: [
-      [56.1, [-2.5, 1.42, -0.1], [-2.5, 1.32, -2.0], 40],
-      [58.32, [-2.5, 1.42, -0.35], [-2.5, 1.34, -2.0], 38],
+      [56.1, [-2.35, 1.44, -0.25], [-2.72, 1.32, -2.0], 40],
+      [58.32, [-2.4, 1.44, -0.45], [-2.72, 1.34, -2.0], 38],
     ],
-    items: () => [char(V(-2.5, 0, -2.0), {...AIMAN, expr: 'nervous', acne: 1, pain: 0.5, dry: 0.5, poses: [{t: 0, h: 'cheeks'}]})],
-    ui: () => <Tag at={57.44} text="KULIT SENSITIF ⚠️" y={300} size={56} color="#E8901E" />,
+    items: () => [char(V(-2.6, 0, -2.0), {...AIMAN, expr: 'nervous', acne: 1, pain: 0.8, dry: 0.5, sting: 0.25, poses: [{t: 0, h: 'cheeks'}]})],
   },
-  /* pilih produk yang dibuat untuk kulit berjerawat */
+  /* over the shoulder: the right product, glowing on the dresser */
   {
     from: 58.32,
     to: 63.22,
     env: 'room',
     lamp: false,
     keys: [
-      [58.32, [-1.4, 1.55, 1.6], [-2.3, 1.1, -2.4], 44],
-      [63.22, [-2.9, 1.55, 1.4], [-2.3, 1.1, -2.6], 44],
+      [58.32, [-1.12, 1.65, 1.9], [-2.4, 1.05, -3.0], 44],
+      [63.22, [-1.2, 1.55, 0.9], [-2.45, 1.05, -3.2], 42],
     ],
-    items: () => [char(M, {...AIMAN, expr: 'think', acne: 1, pain: 0.3, poses: [{t: 0, h: 'chin'}, {t: 60.42, h: 'point'}]})],
-    ui: () => <Tag at={59.4} text="PILIH PRODUK YANG SESUAI ✅" y={300} size={44} />,
+    items: (t) => [char(V(-1.75, 0, -1.7), {...AIMAN, expr: t > 61.5 ? 'shock' : 'think', acne: 1, pain: 0.3, poses: [{t: 0, h: 'chin'}, {t: 60.42, h: 'point'}], look: -1, flip: true}), ...(t > 61.2 ? [bottle(DRESS, 0.5, 61.3, true)] : [])],
   },
-  /* product reveal on the dresser */
+  /* product hero: low macro orbit on the dresser */
   {
     from: 63.22,
+    to: 66.4,
+    env: 'room',
+    lamp: false,
+    keys: [
+      [63.22, [-1.95, 1.0, -2.55], [-2.68, 1.13, -3.45], 36],
+      [66.4, [-3.15, 1.05, -2.6], [-2.68, 1.13, -3.45], 34],
+    ],
+    items: () => [bottle(DRESS, 0.5, -99, true)],
+    ui: () => (
+      <>
+        <Spark x={540} y={820} t0={63.3} n={12} r={260} />
+        <Tag at={65.3} text="Y.O.U ACNEPLUS" y={270} size={60} color="#4DA82E" />
+        <Tag at={65.9} text="SPOT CARE PRO SERUM" y={390} size={46} />
+      </>
+    ),
+  },
+  /* applies it — camera dives into the cheek */
+  {
+    from: 66.4,
     to: 68.56,
     env: 'room',
     lamp: false,
     keys: [
-      [63.22, [-1.55, 1.3, -1.5], [-2.3, 1.12, -3.55], 40],
-      [68.56, [-3.05, 1.3, -1.5], [-2.3, 1.12, -3.55], 40],
+      [66.4, [-1.45, 1.45, -1.3], [-2.2, 1.38, -2.4], 40],
+      [67.6, [-1.75, 1.42, -1.75], [-2.22, 1.36, -2.4], 30],
+      [68.56, [-2.12, 1.34, -2.22], [-2.2, 1.33, -2.4], 16],
     ],
-    items: () => [bottle(SPOT.dresser.clone().add(V(0, 0, 0.12)), 0.55, 63.9, true)],
-    ui: () => (
-      <>
-        <Tag at={65.3} text="Y.O.U ACNEPLUS" y={280} size={60} color="#4DA82E" />
-        <Tag at={66.88} text="SPOT CARE PRO SERUM" y={400} size={48} />
-      </>
-    ),
+    items: () => [char(M, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}, {t: 66.9, h: 'dab'}], sparkle: 1, lean: 5})],
+    ui: () => <Flash a={68.2} b={68.56} c={68.9} />,
   },
-  /* ingredients */
+  /* SKIN MACRO — serum drop + ingredients */
   {
     from: 68.56,
-    to: 73.46,
-    env: 'room',
-    lamp: false,
+    to: 71.4,
+    env: 'skin',
     keys: [
-      [68.56, [-2.3, 1.4, 0.6], AT(M, 1.2), 44],
-      [73.46, [-2.3, 1.42, 0.0], AT(M, 1.25), 42],
+      [68.56, S(0, 4.5, 6.6), S(0, 0.4, 1.6), 50],
+      [71.4, S(1.6, 1.6, 5.6), S(0, 0.7, 1.6), 46],
     ],
-    items: () => [char(M, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}]})],
-    ui: () => (
-      <>
-        <Tag at={69.46} text="4% NIACINAMIDE" y={260} size={54} color="#4DA82E" />
-        <Tag at={71.48} text="🌿 CENTELLA" y={380} x={80} size={44} />
-        <Tag at={72.36} text="ACNEXTRACT™" y={380} x={540} size={44} />
-      </>
-    ),
+    items: () => [],
+    ui: () => <Flash a={68.0} b={68.56} c={68.95} />,
   },
-  /* what the combination does */
+  {
+    from: 71.4,
+    to: 73.46,
+    env: 'skin',
+    keys: [
+      [71.4, S(-2.8, 0.7, 4.6), S(0, 0.95, 1.6), 46],
+      [73.46, S(-2.2, 0.85, 5.0), S(0, 0.95, 1.6), 46],
+    ],
+    items: () => [],
+  },
+  /* cross-section: they flow into the pore */
   {
     from: 73.46,
-    to: 80.12,
-    env: 'room',
-    lamp: false,
+    to: 77.0,
+    env: 'skin',
     keys: [
-      [73.46, [-1.7, 1.5, 1.6], [-2.3, 1.15, -2.4], 44],
-      [80.12, [-2.8, 1.5, 1.2], [-2.3, 1.15, -2.4], 44],
+      [73.46, S(0.5, 0.2, 6.4), S(0, -0.4, 2), 44],
+      [77.0, S(0.2, -0.1, 5.3), S(0, -0.5, 2), 40],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: t > 78.86 ? 'happy' : 'smug', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}]})],
-    ui: () => <Checks y={250} items={[['JAGA KULIT MUDAH BERJERAWAT', 75.02], ['KAWAL MINYAK BERLEBIHAN', 77.16], ['MENENANGKAN KULIT', 78.86]]} />,
+    items: () => [],
   },
-  /* 6 tindakan anti-jerawat */
+  /* top: oil shrinks, redness calms */
+  {
+    from: 77.0,
+    to: 80.12,
+    env: 'skin',
+    keys: [
+      [77.0, S(2.2, 2.6, 5.4), S(0, 0, 1.3), 44],
+      [80.12, S(1.2, 2.2, 4.6), S(0, 0, 1.5), 42],
+    ],
+    items: () => [],
+  },
+  /* six actions */
   {
     from: 80.12,
     to: 83.86,
-    env: 'room',
-    lamp: false,
+    env: 'skin',
     keys: [
-      [80.12, [-2.9, 1.25, -1.7], [-2.3, 1.12, -3.55], 40],
-      [83.86, [-1.7, 1.25, -1.7], [-2.3, 1.12, -3.55], 38],
+      [80.12, S(-3.6, 2.2, 6.2), S(0, 0.8, 1.6), 48],
+      [83.86, S(3.6, 2.2, 6.2), S(0, 0.8, 1.6), 48],
     ],
-    items: () => [bottle(SPOT.dresser.clone().add(V(0, 0, 0.12)), 0.55, -99, true)],
-    ui: () => (
-      <>
-        <Tag at={80.4} text="LAGI MENARIK…" y={280} size={48} until={82.0} />
-        <Tag at={82.0} text="6 TINDAKAN ANTI-JERAWAT" y={280} size={52} color="#E8463A" />
-      </>
-    ),
+    items: () => [],
   },
-  /* applying it; the 4 actions named */
+  /* unclog + oil gone */
   {
     from: 83.86,
-    to: 91.84,
-    env: 'room',
-    lamp: false,
+    to: 87.9,
+    env: 'skin',
     keys: [
-      [83.86, [-2.3, 1.45, -0.3], AT(M, 1.35), 40],
-      [91.84, [-2.3, 1.45, -0.6], AT(M, 1.38), 38],
+      [83.86, S(0.6, -0.2, 5.2), S(0, -0.4, 2), 42],
+      [87.9, S(0.3, 0.1, 4.6), S(0, -0.3, 2), 40],
     ],
-    items: (t) => [char(M, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}, {t: 85.0, h: 'dab'}], look: t > 88 ? 1 : 0})],
-    ui: () => <Checks y={230} items={[['UNCLOG PORES', 85.32], ['KURANGKAN MINYAK BERLEBIHAN', 86.48], ['TENANGKAN KULIT', 88.76], ['KUATKAN SKIN BARRIER', 90.12]]} />,
+    items: () => [],
   },
-  /* kalau korang tengah struggle… */
+  /* calm + barrier: crane up */
+  {
+    from: 87.9,
+    to: 91.84,
+    env: 'skin',
+    keys: [
+      [87.9, S(0, 0.6, 5.4), S(0, 0, 1.6), 44],
+      [91.84, S(0, 3.0, 4.8), S(0, 0, 1.4), 46],
+    ],
+    items: () => [],
+    ui: () => <Flash a={91.6} b={91.84} c={92.1} />,
+  },
+  /* back in the room: oily, clogged, pimples keep popping up */
   {
     from: 91.84,
     to: 97.72,
     env: 'room',
     lamp: false,
     keys: [
-      [91.84, [-3.5, 1.65, 2.4], [-2.6, 1.0, -2.2], 46],
-      [97.72, [-2.7, 1.6, 1.8], [-2.5, 1.05, -2.2], 44],
+      [91.84, [-1.1, 1.5, -0.1], off([-1.1, 1.5, -0.1], [-2.3, 1.32, -2.4], 0.3), 40],
+      [94.9, [-1.3, 1.48, -0.45], off([-1.3, 1.48, -0.45], [-2.3, 1.32, -2.4], 0.3), 38],
+      [97.72, [-3.4, 1.5, -0.3], off([-3.4, 1.5, -0.3], [-2.3, 1.32, -2.4], -0.3), 38],
     ],
-    items: () => [char(V(-2.5, 0, -2.0), {...AIMAN, expr: 'nervous', acne: 1, poses: [{t: 0, h: 'scratch'}]})],
-    ui: () => (
-      <div style={{position: 'absolute', top: 260, left: 0, right: 0}}>
-        <Tag at={94.1} text="😓 KULIT BERMINYAK" y={0} size={44} />
-        <Tag at={94.88} text="🕳️ PORI TERSUMBAT" y={110} size={44} />
-        <Tag at={96.64} text="😩 JERAWAT ASYIK MUNCUL" y={220} size={44} />
-      </div>
-    ),
+    items: (t) => [char(M, {...AIMAN, expr: t > 96.64 ? 'shock' : 'nervous', acne: t > 96.64 ? 1 : 0.78, sheen: 1, poses: [{t: 0, h: 'cheeks'}, {t: 94.88, h: 'scratch'}], hopAt: 96.7, lean: Math.sin(t * 2) * 4})],
   },
-  /* masukkan dalam rutin skincare */
+  /* morning routine at the sink, sunlight */
   {
     from: 97.72,
     to: 101.16,
     env: 'room',
     keys: [
-      [97.72, [0.7, 1.55, 1.6], AT(B, 1.15), 44],
-      [101.16, [0.4, 1.5, 0.9], AT(B, 1.2), 42],
+      [97.72, [1.55, 1.5, 0.3], off([1.55, 1.5, 0.3], [0.55, 1.3, -2.5], -0.3), 44],
+      [101.16, [1.15, 1.5, -0.3], off([1.15, 1.5, -0.3], [0.55, 1.32, -2.5], -0.3), 40],
     ],
-    items: () => [char(B, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}]})],
-    ui: () => <Tag at={99.62} text="RUTIN SKINCARE ✨" y={300} size={56} color="#4DA82E" />,
+    items: () => [char(B, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}, {t: 99.3, h: 'dab'}], sparkle: 1, lean: 4})],
   },
-  /* bukan pakai sekali terus hilang */
+  /* not magic — finger wag to camera */
   {
     from: 101.16,
     to: 105.14,
     env: 'room',
     keys: [
-      [101.16, [0.55, 1.45, -0.4], AT(B, 1.38), 40],
-      [105.14, [0.55, 1.45, -0.7], AT(B, 1.4), 38],
+      [101.16, [0.25, 1.5, -0.45], off([0.25, 1.5, -0.45], [0.55, 1.34, -2.5], 0.3), 40],
+      [105.14, [0.3, 1.5, -0.7], off([0.3, 1.5, -0.7], [0.55, 1.36, -2.5], 0.3), 38],
     ],
-    items: () => [char(B, {...AIMAN, expr: 'smug', acne: 1, poses: [{t: 0, h: 'point'}], talk: false})],
-    ui: () => <Tag at={102.6} text="BUKAN SEKALI PAKAI TERUS HILANG ✋" y={300} size={36} />,
+    items: (t) => [char(B, {...AIMAN, expr: 'smug', acne: 1, poses: [{t: 0, h: 'point'}], lean: Math.sin(t * 7) * 3})],
+    ui: () => <Emo at={103.2} e="✋" x={190} y={600} size={140} />,
   },
-  /* konsisten */
+  /* konsisten: a week of checks */
   {
     from: 105.14,
     to: 108.6,
     env: 'room',
     keys: [
-      [105.14, [1.3, 1.55, 1.9], AT(B, 1.1), 46],
-      [108.6, [0.2, 1.55, 1.7], AT(B, 1.1), 46],
+      [105.14, [1.6, 1.6, 1.9], [0.25, 1.05, -2.5], 46],
+      [108.6, [-0.2, 1.6, 1.7], [0.85, 1.05, -2.5], 46],
     ],
     items: () => [char(B, {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}, {t: 106.3, h: 'dab'}]})],
-    ui: () => (
-      <>
-        <Tag at={105.38} text="KONSISTEN ✔" y={280} size={56} color="#4DA82E" />
-        <Tag at={106.72} text="IKUT KESESUAIAN KULIT" y={400} size={46} />
-      </>
-    ),
+    ui: () => <Week t0={105.38} />,
   },
-  /* jangan rembat madu mak lagi */
+  /* low angle again: Mak + ladle, Aiman grins behind the serum */
   {
     from: 108.6,
     to: 111.62,
     env: 'room',
-    keys: [
-      [108.6, [5.0, 1.55, 2.0], [4.9, 1.05, -2.2], 46],
-      [111.62, [4.7, 1.5, 1.4], [4.9, 1.1, -2.2], 44],
-    ],
     honey: () => 1,
-    items: (t) => [
-      char(V(4.3, 0, -2.3), {...AIMAN, expr: 'laugh', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}]}),
-      char(V(5.6, 0, -2.0), {...MAK, expr: t > 110.4 ? 'angry' : 'smug', holding: 'ladle', poses: [{t: 0, h: 'scold'}], flip: true}),
+    keys: [
+      [108.6, [4.9, 0.4, 0.9], [5.0, 1.35, -2.2], 56],
+      [111.62, [4.8, 0.45, 1.15], [5.0, 1.3, -2.2], 54],
     ],
-    ui: () => <Tag at={109.96} text="JANGAN REMBAT MADU MAK! 🍯" y={300} size={44} color="#E8901E" />,
+    items: (t) => [
+      char(V(4.3, 0, -2.3), {...AIMAN, expr: 'laugh', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}], lean: -6}),
+      char(V(5.6, 0, -2.0), {...MAK, expr: t > 110.4 ? 'angry' : 'smug', holding: 'ladle', poses: [{t: 0, h: 'scold'}], flip: true, jump: t > 110.4 ? 10 : 0}),
+    ],
+    ui: () => <Emo at={110.4} e="🍯" x={700} y={420} size={120} wob />,
   },
-  /* CTA */
+  /* CTA: crane up, both happy */
   {
     from: 111.62,
     to: YOUACNE5_S + 1,
     env: 'room',
-    keys: [
-      [111.62, [4.9, 1.5, 0.9], [4.9, 1.15, -2.2], 44],
-      [117.71, [4.9, 1.8, 2.4], [4.9, 1.1, -2.2], 46],
-    ],
     honey: () => 1,
+    keys: [
+      [111.62, [4.6, 1.3, 0.6], [4.95, 1.2, -2.2], 46],
+      [117.71, [4.9, 2.1, 2.6], [4.95, 1.05, -2.2], 48],
+    ],
     items: () => [
-      char(V(4.3, 0, -2.3), {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}], jump: 8}),
+      char(V(4.3, 0, -2.3), {...AIMAN, expr: 'happy', acne: 1, holding: 'product', product: SERUM, poses: [{t: 0, h: 'spray'}], jump: 8, sparkle: 1}),
       char(V(5.6, 0, -2.0), {...MAK, expr: 'happy', poses: [{t: 0, h: 'wave'}], flip: true}),
     ],
     ui: () => (
@@ -657,19 +727,16 @@ const SHOTS: Shot[] = [
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
 const SFX: [string, number, number?, number?][] = [
   ['drone', 0, 0.4],
-  ['sfx3', 1.3, 0.4],
   ['sfx2', 10.34, 0.5], // pedih
-  ['sfx3', 19.0, 0.4], // madu mak
+  ['sfx3', 15.0, 0.4], // idea
+  ['sfx1', 15.7, 0.4], // lari ke dapur
   ['sfx2', 25.46, 0.5], // kena marah
   ['drone', 28.16, 0.3],
-  ['sfx3', 30.98, 0.4],
-  ['drone', 37.52, 0.3],
   ['sfx2', 38.62, 0.45], // still ada
-  ['sfx3', 53.6, 0.35],
-  ['sfx4', 63.9, 0.55], // product reveal
-  ['sfx3', 69.46, 0.4],
-  ['sfx3', 82.0, 0.45],
-  ['sfx3', 105.38, 0.35],
+  ['sfx1', 52.6, 0.35], // buang
+  ['sfx3', 61.3, 0.45], // produk muncul
+  ['sfx4', 68.2, 0.55], // dive into the skin
+  ['sfx3', 82.0, 0.3], // six orbs
   ['sfx3', 115.68, 0.8], // beg kuning
 ];
 const BEDS: [string, number, number, number][] = [['cricket', 28.16, 37.52, 0.15]];
@@ -686,14 +753,16 @@ export const YouAcne5Video: React.FC<{watermark?: string; watermarkOpacity?: num
   const t = f / fps;
   const shot = SHOTS.find((s) => t >= s.from && t < s.to) ?? SHOTS[SHOTS.length - 1];
   const path = React.useMemo(() => camPath(shot.keys), [shot]);
-  const cam: Cam = path(t);
+  const cam0: Cam = path(t);
+  const sh = shot.shake?.(t) ?? 0;
+  const cam: Cam = sh ? {pos: cam0.pos.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)), look: cam0.look.clone().add(V(Math.sin(t * 53) * sh, Math.sin(t * 41) * sh, 0)), fov: cam0.fov} : cam0;
   const pcam = makeCam(cam);
   const items = shot.items(t);
   const fade = interpolate(t, [0, 0.35], [1, 0], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: '#000'}}>
       <ThreeCanvas width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.1, far: 600}} gl={{antialias: true, preserveDrawingBuffer: true}}>
-        <World t={t} env={shot.env} cam={cam} honey={shot.honey?.(t) ?? 1} lamp={shot.lamp ?? true} blobs={items.filter((i) => (i.h ?? 1.75) === 1.75).map((i) => i.p)} />
+        <World t={t} env={shot.env} cam={cam} honey={shot.honey?.(t) ?? 1} lamp={shot.lamp ?? true} skinT={ST} blobs={items.filter((i) => (i.h ?? 1.75) === 1.75).map((i) => i.p)} />
       </ThreeCanvas>
       <Placed cam={pcam} items={items} env={shot.env} />
       {shot.ui?.(t)}

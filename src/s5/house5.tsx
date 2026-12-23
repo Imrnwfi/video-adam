@@ -68,6 +68,8 @@ const tileTex = (a: string, b: string, n = 8, grout = '#C9CED2', checker = false
         g.fillRect(i * s, j * s, s, s);
         g.fillStyle = 'rgba(255,255,255,0.18)';
         g.fillRect(i * s + 4, j * s + 4, s * 0.4, 3);
+        g.fillStyle = `rgba(0,0,0,${0.02 + r(i * 31 + j) * 0.05})`;
+        g.fillRect(i * s, j * s, s, s);
       }
     g.strokeStyle = grout;
     g.lineWidth = 4;
@@ -86,6 +88,14 @@ const paperTex = (base: string, motif: string) =>
   tex(256, 256, (g) => {
     g.fillStyle = base;
     g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1800; i++) {
+      g.fillStyle = r(i) > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+      g.fillRect(r(i + 1) * 256, r(i + 2) * 256, 1 + r(i + 3) * 2, 1 + r(i + 4) * 2);
+    }
+    for (let x = 0; x < 256; x += 32) {
+      g.fillStyle = 'rgba(255,255,255,0.05)';
+      g.fillRect(x, 0, 3, 256);
+    }
     g.fillStyle = motif;
     for (let i = 0; i < 16; i++) {
       const x = (i % 4) * 64 + ((Math.floor(i / 4) % 2) * 32);
@@ -159,6 +169,22 @@ const posterTex = (seed: number) =>
     g.fillRect(34, 152, 60, 10);
   });
 
+const shaftTex = () =>
+  tex(64, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,236,200,0.55)');
+    gr.addColorStop(1, 'rgba(255,236,200,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 256);
+    const gx = g.createLinearGradient(0, 0, 64, 0);
+    gx.addColorStop(0, 'rgba(0,0,0,1)');
+    gx.addColorStop(0.2, 'rgba(0,0,0,0)');
+    gx.addColorStop(0.8, 'rgba(0,0,0,0)');
+    gx.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = gx;
+    g.fillRect(0, 0, 64, 256);
+  });
 /* --- little helpers --- */
 const Box: React.FC<{p: [number, number, number]; s: [number, number, number]; c: string; rough?: number; map?: THREE.Texture; e?: string; ei?: number; rot?: number; shadow?: boolean}> = ({p, s, c, rough = 0.8, map, e, ei = 0, rot = 0, shadow = true}) => (
   <mesh position={p} rotation={[0, rot, 0]} castShadow={shadow} receiveShadow>
@@ -222,6 +248,19 @@ const SideWall: React.FC<{x: number; door?: [number, number]; mat: {map?: THREE.
     </group>
   );
 };
+const Shaft: React.FC<{w: number; h: number}> = ({w, h}) => {
+  const t = useMemo(shaftTex, []);
+  return (
+    <group>
+      {[0, 1].map((k) => (
+        <mesh key={k} position={[0.25, -h * 0.4 - 0.5, 1.2]} rotation={[-0.95, 0.12, 0]}>
+          <planeGeometry args={[w * (1.1 + k * 0.3), 3.2]} />
+          <meshBasicMaterial map={t} transparent blending={THREE.AdditiveBlending} depthWrite={false} opacity={0.55 - k * 0.2} toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
 const Win: React.FC<{p: [number, number, number]; w: number; h: number; night: boolean; curtain?: string}> = ({p, w, h, night, curtain}) => {
   const t = useMemo(() => windowTex(night), [night]);
   return (
@@ -247,7 +286,8 @@ const Win: React.FC<{p: [number, number, number]; w: number; h: number; night: b
           <Box p={[0, h / 2 + 0.24, 0.16]} s={[w + 0.8, 0.04, 0.04]} c="#8A6A4A" />
         </>
       )}
-      {!night && <pointLight position={[0, 0, 0.8]} color="#DDEBFF" intensity={3} distance={4} decay={1.6} />}
+      {!night && <Shaft w={w} h={h} />}
+      {!night && <pointLight position={[0, 0, 0.8]} color="#FFE6C0" intensity={5} distance={4.5} decay={1.6} />}
     </group>
   );
 };
@@ -323,7 +363,7 @@ const Bedroom: React.FC<{night: boolean; lamp: boolean}> = ({night, lamp}) => {
       {/* ceiling-less: standing lamp */}
       <Cyl p={[-5.6, 0.75, -3.6]} r={[0.02, 0.02]} h={1.5} c="#333" />
       <Cyl p={[-5.6, 1.6, -3.6]} r={[0.14, 0.24]} h={0.3} c="#FFF1D0" e="#FFC070" ei={lamp ? 2 : 0.1} />
-      {lamp && <pointLight position={[-4.2, 2.2, -1.5]} color="#FFC890" intensity={night ? 14 : 4} distance={8} decay={1.4} castShadow={night} shadow-radius={6} />}
+      {lamp && <pointLight position={[-4.2, 2.2, -1.5]} color="#FFC890" intensity={night ? 10 : 2.5} distance={8} decay={1.4} castShadow={night} shadow-radius={6} />}
     </group>
   );
 };
@@ -361,7 +401,12 @@ const Bathroom: React.FC<{night: boolean}> = ({night}) => {
       <Box p={[1.86, 1.1, -1.6]} s={[0.05, 0.55, 0.6]} c="#F2A6B8" rough={1} />
       <Box p={[1.45, 0.3, -3.2]} s={[1.0, 0.6, 1.5]} c="#FFFFFF" rough={0.3} />
       <Box p={[1.45, 0.58, -3.2]} s={[0.84, 0.06, 1.34]} c="#9FD0E6" rough={0.1} />
-      <pointLight position={[0.5, 2.5, -1.6]} color={night ? '#FFF1DC' : '#FFFFFF'} intensity={night ? 9 : 3} distance={6} decay={1.4} />
+      <mesh position={[0.4, 2.12, -3.55]}>
+        <sphereGeometry args={[0.07, 12, 8]} />
+        <meshStandardMaterial color="#FFF4D8" emissive="#FFC878" emissiveIntensity={night ? 3 : 0.4} toneMapped={false} />
+      </mesh>
+      <Box p={[0.4, 2.2, -3.62]} s={[0.5, 0.06, 0.14]} c="#C9CED2" />
+      <pointLight position={[0.4, 2.0, -3.2]} color={night ? '#FFC98A' : '#FFFFFF'} intensity={night ? 8 : 2.5} distance={night ? 4.2 : 6} decay={1.7} castShadow={night} shadow-radius={5} />
     </group>
   );
 };
@@ -447,7 +492,7 @@ const Kitchen: React.FC<{night: boolean; honey: number}> = ({night, honey}) => {
       {/* pendant lamp */}
       <Cyl p={[5.3, 2.5, -1.25]} r={[0.01, 0.01]} h={0.6} c="#333" />
       <Cyl p={[5.3, 2.15, -1.25]} r={[0.08, 0.26]} h={0.2} c="#2E5FA8" e="#FFC070" ei={night ? 0.6 : 0.05} />
-      <pointLight position={[5.3, 2.0, -1.25]} color="#FFD8A0" intensity={night ? 12 : 4} distance={7} decay={1.4} />
+      <pointLight position={[5.3, 2.0, -1.25]} color="#FFD8A0" intensity={night ? 12 : 2.5} distance={7} decay={1.4} />
     </group>
   );
 };
