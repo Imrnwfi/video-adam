@@ -61,7 +61,7 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; env: E
         return (
           <React.Fragment key={i}>
             {isChar && (
-              <div style={{position: 'absolute', left: pr!.fx - w / 2 + w * 0.32, top: pr!.fy - 2 * w - w * 0.08, filter: `brightness(0) blur(${Math.max(3, w * 0.04)}px)`, opacity: env === 'roomNight' ? 0.42 : 0.22, transform: 'skewX(-8deg)', transformOrigin: '50% 100%'}}>
+              <div style={{position: 'absolute', left: pr!.fx - w / 2 + w * 0.14, top: pr!.fy - 2 * w - w * 0.03, filter: `brightness(0) blur(${Math.max(6, w * 0.07)}px)`, opacity: env === 'roomNight' ? 0.12 : 0.07, transform: 'skewX(-8deg) scale(0.92)', transformOrigin: '50% 100%'}}>
                 {it.el(w)}
               </div>
             )}
@@ -430,10 +430,10 @@ const SHOTS: Shot[] = [
     lamp: false,
     house: (t) => ({clock: 2.1, wardrobe: 1, glow: [-5.0, 0.95, -3.15, 1 + 2.5 * lin(t, 31.6, 32.6)]}),
     keys: [
-      [28.48, [-2.0, 2.0, -1.6], [-5.0, 0.75, -2.45], 68],
-      [33.7, [-2.3, 1.7, -2.0], [-5.0, 0.8, -2.45], 62],
+      [28.48, [-2.0, 2.0, -1.6], [-5.0, -0.1, -3.0], 68],
+      [33.7, [-2.3, 1.7, -2.0], [-5.0, -0.05, -3.0], 62],
     ],
-    items: (t) => [char(V(-5.0, 0.62, -1.5), {...AIMAN_PJ, expr: 'sad', zit: 1, zitGlow: 0.6 + 0.4 * lin(t, 31.6, 32.6), acne: 0.2, holding: 'phone', poses: [{t: 0, h: 'phone'}], screen: 0.8, lean: 90})],
+    items: (t) => [char(V(-5.0, 0.62, -1.5), {...AIMAN_PJ, expr: 'sad', zit: 1, zitGlow: 0.6 + 0.4 * lin(t, 31.6, 32.6), acne: 0.2, holding: 'phone', poses: [{t: 0, h: 'hold'}], screen: 0.6, lean: 90})],
   },
   /* "boleh nampak dari angkasa" — crane straight up out of the house, red beam into the sky */
   {
@@ -443,10 +443,10 @@ const SHOTS: Shot[] = [
     lamp: false,
     house: () => ({clock: 2.1, wardrobe: 1, glow: [-5.0, 0.95, -3.15, 14]}),
     keys: [
-      [33.7, [-2.3, 1.7, -2.0], [-5.0, 0.8, -2.45], 62],
+      [33.7, [-2.3, 1.7, -2.0], [-5.0, -0.05, -3.0], 62],
       [34.84, [-2.0, 34, 22], [-5.0, 3.0, -2.6], 50],
     ],
-    items: () => [char(V(-5.0, 0.62, -1.5), {...AIMAN_PJ, expr: 'sad', zit: 1, zitGlow: 1, acne: 0.2, holding: 'phone', poses: [{t: 0, h: 'phone'}], screen: 0.8, lean: 90})],
+    items: () => [char(V(-5.0, 0.62, -1.5), {...AIMAN_PJ, expr: 'sad', zit: 1, zitGlow: 1, acne: 0.2, holding: 'phone', poses: [{t: 0, h: 'hold'}], screen: 0.6, lean: 90})],
   },
   /* morning: god rays, the roommate walks in with coffee, shakes head */
   {
@@ -475,8 +475,8 @@ const SHOTS: Shot[] = [
     lamp: false,
     house: () => ({clock: 8.2, wardrobe: 1}),
     keys: [
-      [38.4, [-4.0, 0.85, -0.35], off([-4.0, 0.85, -0.35], [-3.15, 1.45, -1.55], 0.25), 48],
-      [40.6, [-4.0, 0.8, -0.2], off([-4.0, 0.8, -0.2], [-3.15, 1.42, -1.55], 0.25), 46],
+      [38.4, [-4.1, 1.0, 0.55], off([-4.1, 1.0, 0.55], [-3.15, 1.35, -1.55], -0.15), 48],
+      [40.6, [-4.05, 0.95, 0.35], off([-4.05, 0.95, 0.35], [-3.15, 1.33, -1.55], -0.15), 46],
     ],
     items: () => [char(V(-3.15, 0, -1.55), {...ROOMIE, expr: 'angry', holding: 'coffee', poses: [{t: 0, h: 'hold'}, {t: 38.54, h: 'point'}], talk: true, flip: true, jump: 6})],
   },

@@ -503,7 +503,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
           </>
         )}
-        {arm(140, shY, hL, -1)}
+        {hL[1] >= 300 && arm(140, shY, hL, -1)}
         {/* body */}
         <g transform={`translate(0 ${by})`}>
           <clipPath id={`bc${seed}`}>
@@ -580,13 +580,13 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           )}
           {zit > 0 &&
             (() => {
-              const [zx, zy] = zitAt === 'forehead' ? [214, hy - 78] : zitAt === 'nose' ? [206, hy + 8] : [258, hy + 34];
-              const zr = 10 + zit * 30;
+              const [zx, zy] = zitAt === 'forehead' ? [214, hy - 78] : zitAt === 'nose' ? [206, hy + 8] : [266, hy + 50];
+              const zr = 7 + zit * 15;
               const pulse = 0.7 + 0.3 * Math.sin(t * 7);
               return (
                 <g>
-                  {zitGlow > 0 && <circle cx={zx} cy={zy} r={zr * 3.2} fill="url(#zitGlow)" opacity={zitGlow * pulse} />}
-                  <circle cx={zx} cy={zy} r={zr * 1.6} fill="#F08070" opacity={0.55} />
+                  {zitGlow > 0 && <circle cx={zx} cy={zy} r={zr * 2.6} fill="url(#zitGlow)" opacity={zitGlow * pulse} />}
+                  <circle cx={zx} cy={zy} r={zr * 1.35} fill="#F08070" opacity={0.5} />
                   <circle cx={zx} cy={zy} r={zr} fill={zitGlow > 0.5 ? '#FF2A1A' : '#D4302A'} stroke="#A01E18" strokeWidth={3} />
                   {zit > 0.45 && <circle cx={zx} cy={zy - zr * 0.15} r={zr * 0.32} fill="#FFF0DC" />}
                   <ellipse cx={zx - zr * 0.4} cy={zy - zr * 0.45} rx={zr * 0.22} ry={zr * 0.13} fill="#FFFFFF" opacity={0.85} />
@@ -657,13 +657,31 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             </g>
           )}
         </g>
+        {hL[1] < 300 && arm(140, shY, hL, -1)}
         {arm(260, shY, hR, 1)}
         {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee') && held()}
         {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
         {holding === 'product' && product && (
-          <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
-            <Img src={staticFile(product)} style={{height: 260, width: 'auto', transform: 'translateX(-4px)'}} />
-          </foreignObject>
+          <g transform={`rotate(24 ${hR[0]} ${hR[1]})`}>
+            <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
+              <div style={{position: 'relative', height: 260, transform: 'translateX(-4px)'}}>
+                <Img src={staticFile(product)} style={{height: 260, width: 'auto', display: 'block'}} />
+                {/* moving light sweep, masked to the tube's shape */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    WebkitMaskImage: `url(${staticFile(product)})`,
+                    WebkitMaskSize: '100% 100%',
+                    maskImage: `url(${staticFile(product)})`,
+                    maskSize: '100% 100%',
+                    background: `linear-gradient(115deg, rgba(255,255,255,0) ${((t * 0.7) % 1.6) * 100 - 40}%, rgba(255,255,255,0.85) ${((t * 0.7) % 1.6) * 100 - 25}%, rgba(255,255,255,0) ${((t * 0.7) % 1.6) * 100 - 10}%)`,
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              </div>
+            </foreignObject>
+          </g>
         )}
         {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
       </g>
