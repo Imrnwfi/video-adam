@@ -128,3 +128,10 @@ Templat: `templates/style5/YouDate5.example.tsx` (contoh terkini, ikut bahagian 
 ## Gaya 6 — animasi siluet malam
 
 Guna bila pengguna minta "style 6". **Baca `style6.md` dulu.** Templat: `templates/style6/ui6.tsx` + `templates/style6/Tadabbur6.example.tsx`. Contoh dalam repo: `src/Tadabbur6.tsx`, `render/tadabbur6.mp4`.
+
+## Sumber sound effect (pilihan pengguna)
+Bila video perlukan SFX yang tiada dalam fail pengguna, cari di dua laman ini dahulu:
+- **Myinstants**: https://www.myinstants.com/en/index/us/ — bunyi meme/reaksi pendek (pop, boing, dramatik, lucu). Fail MP3 di `https://www.myinstants.com/media/sounds/<nama>.mp3`.
+- **Mixkit**: https://mixkit.co/free-sound-effects/ — SFX percuma kualiti tinggi (whoosh, impact, UI, ambience). Fail di `https://assets.mixkit.co/...`. Ikut lesen Mixkit (percuma untuk video).
+Hos yang perlu dibenarkan dalam environment: `www.myinstants.com`, `mixkit.co`, `assets.mixkit.co`.
+Cara: cari ikut aksi dalam babak → muat turun ke `public/<video>/sfx/` → semak durasi + kekuatan (`volumedetect`) → guna sedikit sahaja, jangan pada pertukaran babak, drone sekali setiap drone shot. Senaraikan SFX yang dipilih (nama + saat) dalam balasan supaya pengguna boleh tukar.

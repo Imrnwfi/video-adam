@@ -70,7 +70,7 @@ Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-
 
 ## 7. Audio
 - VO: jika dialog watak dirakam berasingan, sambung masuk ke narration pada titik senyap (silencedetect), gap 0.25s/0.35s. **Samakan kekuatan dialog dengan narration** (semak `volumedetect` per segmen; GoSmell perlu +9dB untuk satu dialog).
-- **SFX hanya fail pengguna.** Kenal pasti fail baru dari spektrum + durasi, tapi **sahkan dengan pengguna** — fail "spray" sebenarnya bunyi lalat.
+- **SFX: fail pengguna dahulu, kemudian Myinstants / Mixkit** (lihat 'Sumber sound effect'). Kenal pasti fail baru dari spektrum + durasi, tapi **sahkan dengan pengguna** — fail "spray" sebenarnya bunyi lalat.
 - Bunyi latar (bed) loop dengan fade 20 frame: api unggun ~0.22, cengkerik ~0.18 (jangan kuat), lalat ~0.6 masa watak busuk.
 - **Bunyi drone main sekali sahaja** pada setiap drone shot — jangan loop (pengguna tak suka berulang).
 - Aksen: pop untuk tag, impact untuk punchline, kick untuk bola, gitar bila main gitar. Tiada SFX pada pertukaran babak.
@@ -147,3 +147,10 @@ Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-
 - `directionalLight` untuk set jauh dari origin (kafe di x=-300) perlukan `target` objek sebenar (`<primitive object={target} />`).
 - Kilat skrin berwarna: `Flash color="#E8261A" max={0.55}` untuk "pop" jerawat.
 - **Masa render YouDate5 (1:11):** preview separuh skala ~40 min, render penuh ~55 min.
+
+## Sumber sound effect (pilihan pengguna)
+Bila video perlukan SFX yang tiada dalam fail pengguna, cari di dua laman ini dahulu:
+- **Myinstants**: https://www.myinstants.com/en/index/us/ — bunyi meme/reaksi pendek (pop, boing, dramatik, lucu). Fail MP3 di `https://www.myinstants.com/media/sounds/<nama>.mp3`.
+- **Mixkit**: https://mixkit.co/free-sound-effects/ — SFX percuma kualiti tinggi (whoosh, impact, UI, ambience). Fail di `https://assets.mixkit.co/...`. Ikut lesen Mixkit (percuma untuk video).
+Hos yang perlu dibenarkan dalam environment: `www.myinstants.com`, `mixkit.co`, `assets.mixkit.co`.
+Cara: cari ikut aksi dalam babak → muat turun ke `public/<video>/sfx/` → semak durasi + kekuatan (`volumedetect`) → guna sedikit sahaja, jangan pada pertukaran babak, drone sekali setiap drone shot. Senaraikan SFX yang dipilih (nama + saat) dalam balasan supaya pengguna boleh tukar.
