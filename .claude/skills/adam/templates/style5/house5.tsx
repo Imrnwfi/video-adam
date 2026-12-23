@@ -23,7 +23,7 @@ export const SPOT = {
   honey: new THREE.Vector3(4.55, 0.92, -3.5),
 };
 
-const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rx = 1, ry = 1) => {
+export const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, rx = 1, ry = 1) => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -35,11 +35,11 @@ const tex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, 
   t.anisotropy = 4;
   return t;
 };
-const r = (i: number) => {
+export const r = (i: number) => {
   const x = Math.sin(i * 91.7 + 13.1) * 43758.5453;
   return x - Math.floor(x);
 };
-const woodTex = () =>
+export const woodTex = () =>
   tex(512, 512, (g) => {
     for (let k = 0; k < 8; k++) {
       const c = 150 + r(k) * 30;
@@ -59,7 +59,7 @@ const woodTex = () =>
       g.fillRect(((k * 197) % 512) | 0, k * 64, 2, 64);
     }
   }, 3, 3);
-const tileTex = (a: string, b: string, n = 8, grout = '#C9CED2', checker = false) =>
+export const tileTex = (a: string, b: string, n = 8, grout = '#C9CED2', checker = false) =>
   tex(512, 512, (g) => {
     const s = 512 / n;
     for (let i = 0; i < n; i++)
@@ -186,13 +186,13 @@ const shaftTex = () =>
     g.fillRect(0, 0, 64, 256);
   });
 /* --- little helpers --- */
-const Box: React.FC<{p: [number, number, number]; s: [number, number, number]; c: string; rough?: number; map?: THREE.Texture; e?: string; ei?: number; rot?: number; shadow?: boolean}> = ({p, s, c, rough = 0.8, map, e, ei = 0, rot = 0, shadow = true}) => (
+export const Box: React.FC<{p: [number, number, number]; s: [number, number, number]; c: string; rough?: number; map?: THREE.Texture; e?: string; ei?: number; rot?: number; shadow?: boolean}> = ({p, s, c, rough = 0.8, map, e, ei = 0, rot = 0, shadow = true}) => (
   <mesh position={p} rotation={[0, rot, 0]} castShadow={shadow} receiveShadow>
     <boxGeometry args={s} />
     <meshStandardMaterial color={c} roughness={rough} map={map} emissive={e ?? '#000'} emissiveIntensity={ei} />
   </mesh>
 );
-const Cyl: React.FC<{p: [number, number, number]; r: [number, number]; h: number; c: string; seg?: number; rough?: number; e?: string; ei?: number; metal?: number}> = ({p, r: rr, h, c, seg = 20, rough = 0.6, e, ei = 0, metal = 0}) => (
+export const Cyl: React.FC<{p: [number, number, number]; r: [number, number]; h: number; c: string; seg?: number; rough?: number; e?: string; ei?: number; metal?: number}> = ({p, r: rr, h, c, seg = 20, rough = 0.6, e, ei = 0, metal = 0}) => (
   <mesh position={p} castShadow receiveShadow>
     <cylinderGeometry args={[rr[0], rr[1], h, seg]} />
     <meshStandardMaterial color={c} roughness={rough} metalness={metal} emissive={e ?? '#000'} emissiveIntensity={ei} />
@@ -248,7 +248,7 @@ const SideWall: React.FC<{x: number; door?: [number, number]; mat: {map?: THREE.
     </group>
   );
 };
-const Shaft: React.FC<{w: number; h: number}> = ({w, h}) => {
+export const Shaft: React.FC<{w: number; h: number}> = ({w, h}) => {
   const t = useMemo(shaftTex, []);
   return (
     <group>
@@ -293,7 +293,7 @@ const Win: React.FC<{p: [number, number, number]; w: number; h: number; night: b
 };
 
 /* --- bedroom --- */
-const Bedroom: React.FC<{night: boolean; lamp: boolean}> = ({night, lamp}) => {
+const Bedroom: React.FC<{night: boolean; lamp: boolean; clock: number; wardrobe: number}> = ({night, lamp, clock, wardrobe}) => {
   const wall = useMemo(() => paperTex('#A9C6DA', '#97B6CC'), []);
   const floor = useMemo(woodTex, []);
   const rug = useMemo(() => tileTex('#E0B45A', '#D19A3A', 6, '#C78A30', true), []);
@@ -344,10 +344,54 @@ const Bedroom: React.FC<{night: boolean; lamp: boolean}> = ({night, lamp}) => {
         <planeGeometry args={[0.38, 0.54]} />
         <meshStandardMaterial map={posters[1]} />
       </mesh>
-      <Box p={[-5.9, 1.6, -0.9]} s={[0.3, 0.05, 1.0]} c="#8A5E3A" />
+      <Box p={[-5.9, 1.6, -1.6]} s={[0.3, 0.05, 1.0]} c="#8A5E3A" />
       {Array.from({length: 7}, (_, i) => (
-        <Box key={i} p={[-5.88, 1.76, -1.3 + i * 0.12]} s={[0.22, 0.26 + r(i) * 0.08, 0.09]} c={['#E85D4A', '#3C7DD9', '#F2C94C', '#47B07A', '#8E5BB5'][i % 5]} />
+        <Box key={i} p={[-5.88, 1.76, -2.0 + i * 0.12]} s={[0.22, 0.26 + r(i) * 0.08, 0.09]} c={['#E85D4A', '#3C7DD9', '#F2C94C', '#47B07A', '#8E5BB5'][i % 5]} />
       ))}
+      {/* wall clock (hours as float; hands follow it) */}
+      <group position={[-3.25, 2.38, BACK + 0.03]}>
+        <mesh>
+          <cylinderGeometry args={[0.2, 0.2, 0.04, 32]} />
+          <meshStandardMaterial color="#2A2A2A" />
+        </mesh>
+        <mesh position={[0, 0, 0.021]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.175, 0.175, 0.01, 32]} />
+          <meshStandardMaterial color="#FFFDF6" emissive="#FFF6E0" emissiveIntensity={night ? 0.25 : 0} />
+        </mesh>
+        {Array.from({length: 12}, (_, i) => (
+          <mesh key={i} position={[Math.sin((i / 12) * Math.PI * 2) * 0.15, Math.cos((i / 12) * Math.PI * 2) * 0.15, 0.03]}>
+            <boxGeometry args={[0.012, 0.03, 0.005]} />
+            <meshBasicMaterial color="#2A2A2A" />
+          </mesh>
+        ))}
+        <mesh position={[0, 0, 0.035]} rotation={[0, 0, -(clock / 12) * Math.PI * 2]}>
+          <boxGeometry args={[0.022, 0.2, 0.006]} />
+          <meshBasicMaterial color="#1A1A1A" />
+        </mesh>
+        <mesh position={[0, 0, 0.04]} rotation={[0, 0, -(clock % 1) * Math.PI * 2]}>
+          <boxGeometry args={[0.014, 0.28, 0.006]} />
+          <meshBasicMaterial color="#D8443A" />
+        </mesh>
+      </group>
+      {/* wardrobe against the left wall, doors face +x */}
+      <group position={[-5.68, 0, -0.42]}>
+        <Box p={[0, 1.0, 0]} s={[0.6, 2.0, 1.1]} c="#B07A4E" />
+        <Box p={[0.31, 1.0, 0]} s={[0.02, 1.9, 1.02]} c="#4A3020" shadow={false} />
+        <Box p={[0.1, 1.82, 0]} s={[0.02, 0.02, 0.96]} c="#999" />
+        {[['#3C7DD9', -0.3], ['#F2F2F2', -0.1], ['#E85D4A', 0.12], ['#2F2F3A', 0.32]].map(([c, z], i) => (
+          <Box key={i} p={[0.12, 1.45, z as number]} s={[0.3, 0.7, 0.05]} c={c as string} />
+        ))}
+        {[-1, 1].map((sd) => {
+          const a = wardrobe * 1.9 * sd;
+          const hz = sd * 0.53;
+          return (
+            <group key={sd} position={[0.31, 1.0, hz]} rotation={[0, a, 0]}>
+              <Box p={[0.02, 0, -sd * 0.26]} s={[0.035, 1.92, 0.52]} c="#C98E5C" />
+              <Box p={[0.05, 0.05, -sd * 0.48]} s={[0.03, 0.18, 0.03]} c="#E8D28A" />
+            </group>
+          );
+        })}
+      </group>
       {/* rug + plant */}
       <mesh position={[-3.2, 0.012, -1.6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[0.9, 32]} />
@@ -412,7 +456,7 @@ const Bathroom: React.FC<{night: boolean}> = ({night}) => {
 };
 
 /* --- kitchen --- */
-const Kitchen: React.FC<{night: boolean; honey: number}> = ({night, honey}) => {
+const Kitchen: React.FC<{night: boolean; honey: number; fridge: number}> = ({night, honey, fridge}) => {
   const wall = useMemo(() => paperTex('#F2DDA8', '#EACB86'), []);
   const floor = useMemo(() => tileTex('#F4F1EA', '#3A3A3A', 8, '#888', true), []);
   const splash = useMemo(() => tileTex('#FFFFFF', '#FFFFFF', 12, '#C9CED2'), []);
@@ -468,8 +512,20 @@ const Kitchen: React.FC<{night: boolean; honey: number}> = ({night, honey}) => {
           <meshStandardMaterial color={['#E85D4A', '#F2C94C', '#8BC34A'][i]} roughness={0.5} />
         </mesh>
       ))}
-      {/* fridge */}
-      <Box p={[7.0, 0.95, -3.55]} s={[0.85, 1.9, 0.75]} c="#E4E8EC" rough={0.35} />
+      {/* fridge (door swings open with fridge) */}
+      <Box p={[7.0, 0.95, -3.6]} s={[0.85, 1.9, 0.68]} c="#E4E8EC" rough={0.35} />
+      {fridge > 0 && (
+        <>
+          <mesh position={[7.0, 1.0, -3.255]}>
+            <planeGeometry args={[0.74, 1.7]} />
+            <meshBasicMaterial color="#E6F6FF" />
+          </mesh>
+          <pointLight position={[7.0, 1.2, -2.7]} color="#BFE6FF" intensity={6 * fridge} distance={4} decay={1.5} />
+        </>
+      )}
+      <group position={[6.575, 0.95, -3.22]} rotation={[0, fridge * 1.7, 0]}>
+        <Box p={[0.425, 0, -0.02]} s={[0.85, 1.9, 0.06]} c="#E4E8EC" rough={0.35} />
+      </group>
       <Box p={[7.0, 1.3, -3.17]} s={[0.84, 0.02, 0.02]} c="#B9C0C8" />
       <Box p={[6.72, 1.0, -3.16]} s={[0.04, 0.4, 0.04]} c="#B9C0C8" />
       <Box p={[6.72, 1.55, -3.16]} s={[0.04, 0.22, 0.04]} c="#B9C0C8" />
@@ -568,16 +624,28 @@ const Outside: React.FC = () => {
   );
 };
 
-export const House: React.FC<{t: number; night: boolean; honey?: number; lamp?: boolean}> = ({night, honey = 1, lamp = true}) => {
+export type HouseProps = {clock?: number; wardrobe?: number; fridge?: number; glow?: [number, number, number, number] | null};
+export const House: React.FC<{t: number; night: boolean; honey?: number; lamp?: boolean} & HouseProps> = ({t, night, honey = 1, lamp = true, clock = 10.1, wardrobe = 0, fridge = 0, glow}) => {
   const bedWall = useMemo(() => paperTex('#A9C6DA', '#97B6CC'), []);
   const tileWall = useMemo(() => tileTex('#E9F3F1', '#E9F3F1', 10, '#B9CCC8'), []);
   const kitWall = useMemo(() => paperTex('#F2DDA8', '#EACB86'), []);
   return (
     <group>
       <Outside />
-      <Bedroom night={night} lamp={lamp} />
+      <Bedroom night={night} lamp={lamp} clock={clock} wardrobe={wardrobe} />
       <Bathroom night={night} />
-      <Kitchen night={night} honey={honey} />
+      <Kitchen night={night} honey={honey} fridge={fridge} />
+      {glow && (
+        <>
+          <pointLight position={[glow[0], glow[1], glow[2]]} color="#FF2A1A" intensity={glow[3] * (0.75 + 0.25 * Math.sin(t * 7))} distance={9} decay={1.3} />
+          {glow[3] > 6 && (
+            <mesh position={[glow[0], glow[1] + 40, glow[2]]}>
+              <cylinderGeometry args={[0.25, 0.9, 80, 24, 1, true]} />
+              <meshBasicMaterial color="#FF3020" transparent opacity={0.28 * Math.min(1, (glow[3] - 6) / 6)} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+          )}
+        </>
+      )}
       {/* outer + partition side walls (doorways between rooms) */}
       <SideWall x={BED_X[0]} mat={{map: bedWall}} />
       <SideWall x={BATH_X[0]} door={[-1.9, -0.9]} mat={{map: tileWall}} />

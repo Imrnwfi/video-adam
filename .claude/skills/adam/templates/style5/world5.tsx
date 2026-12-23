@@ -3,7 +3,9 @@
 import React, {useMemo} from 'react';
 import {useFrame, useThree} from '@react-three/fiber';
 import * as THREE from 'three';
-import {House} from './house5';
+import {House, HouseProps} from './house5';
+import {Cafe, CAFE} from './cafe5';
+import {ExplodedTube} from './tube5';
 import {SkinMacro, SkinTimes} from './skin5';
 const SKIN_BG = new THREE.Color('#24100F');
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -13,7 +15,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin';
+export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
 export const W = 1080,
   H = 1920;
@@ -52,6 +54,7 @@ const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun
   tent: {top: '#090E22', hor: '#28365A', fog: '#2A1C12', dens: 0.0, sun: '#FFB870', sunI: 0.0, sunP: [0, 10, 0], hemiS: '#8A7A6A', hemiG: '#3A3028', hemiI: 0.95, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   room: {top: '#5E95CC', hor: '#E6ECEE', fog: '#D6DFE3', dens: 0.004, sun: '#FFE2B8', sunI: 3.1, sunP: [-12, 15, 16], hemiS: '#E4ECF4', hemiG: '#8A7A62', hemiI: 0.8, exp: 1.0, moon: false, sunDisk: true, fireOn: false},
   skin: {top: '#000', hor: '#000', fog: '#2A1416', dens: 0.03, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFD8D0', hemiG: '#3A1A1A', hemiI: 0.4, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
+  cafe: {top: '#5E95CC', hor: '#E6ECEE', fog: '#E8DCCB', dens: 0.006, sun: '#FFE2B8', sunI: 1.6, sunP: [-298, 8, 6], hemiS: '#FFF0DC', hemiG: '#7A5A40', hemiI: 0.85, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   roomNight: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.008, sun: '#8EA4FF', sunI: 0.45, sunP: [-14, 22, 18], hemiS: '#5A6A98', hemiG: '#2A2018', hemiI: 0.32, exp: 1.0, moon: true, sunDisk: false, fireOn: false},
 };
 
@@ -214,6 +217,7 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   tent: {lift: [0.03, 0.02, 0.03], gain: [1.05, 0.98, 0.9], sat: 0.9, con: 1.06, vig: 0.55},
   room: {lift: [0.02, 0.025, 0.05], gain: [1.06, 1.0, 0.92], sat: 0.92, con: 1.09, vig: 0.48},
   roomNight: {lift: [0.01, 0.025, 0.07], gain: [1.08, 0.97, 0.88], sat: 0.9, con: 1.1, vig: 0.6},
+  cafe: {lift: [0.03, 0.02, 0.03], gain: [1.08, 1.0, 0.9], sat: 0.95, con: 1.08, vig: 0.5},
   skin: {lift: [0.03, 0.01, 0.02], gain: [1.04, 0.99, 0.96], sat: 0.95, con: 1.08, vig: 0.55},
 };
 const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
@@ -241,10 +245,10 @@ const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
     pc.updateProjectionMatrix();
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
-    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : 0.22;
+    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'cafe' ? 0.35 : 0.22;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
-    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' ? 24 : 16) * Math.min(1, 7 / focus) * (size.width / 1080);
+    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' ? 24 : 16) * Math.min(1, 7 / focus) * (size.width / 1080);
     dof.uniforms.near.value = pc.near;
     dof.uniforms.far.value = pc.far;
     dof.uniforms.res.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
@@ -1275,7 +1279,7 @@ const Props: React.FC<{night: boolean}> = ({night}) => {
   );
 };
 
-export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]; honey?: number; lamp?: boolean; skinT?: SkinTimes};
+export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]; honey?: number; lamp?: boolean; skinT?: SkinTimes; house?: HouseProps; tube?: {t0: number; img: HTMLImageElement; aspect: number}};
 
 const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
   const soft = useMemo(softTex, []);
@@ -1291,7 +1295,7 @@ const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
   );
 };
 
-export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentGlow, blobs = [], honey, lamp, skinT}) => {
+export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentGlow, blobs = [], honey, lamp, skinT, house, tube}) => {
   const {scene, gl} = useThree();
   const e = ENV[env];
   useMemo(() => {
@@ -1303,12 +1307,18 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
   gl.toneMappingExposure = e.exp;
   const night = env === 'night';
   scene.background = env === 'skin' ? SKIN_BG : null;
+  const cafeTarget = useMemo(() => {
+    const o = new THREE.Object3D();
+    o.position.set(CAFE.x + 0.5, 0, -1.5);
+    return o;
+  }, []);
   if (env === 'skin' && skinT)
     return (
       <>
         <Post cam={cam} env={env} t={t} />
         <hemisphereLight args={[e.hemiS, e.hemiG, e.hemiI]} />
         <SkinMacro t={t} T={skinT} />
+        {tube && <ExplodedTube t={t} t0={tube.t0} img={tube.img} aspect={tube.aspect} />}
       </>
     );
   if (env === 'room' || env === 'roomNight') {
@@ -1321,11 +1331,22 @@ export const World: React.FC<WorldProps> = ({t, env, cam, pitch = 1, ball, tentG
         <Clouds t={t} env={sky} />
         <hemisphereLight args={[e.hemiS, e.hemiG, e.hemiI]} />
         <directionalLight position={e.sunP} color={e.sun} intensity={e.sunI} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-far={80} shadow-bias={-0.0004} shadow-radius={7} shadow-blurSamples={12} />
-        <House t={t} night={env === 'roomNight'} honey={honey} lamp={lamp} />
+        <House t={t} night={env === 'roomNight'} honey={honey} lamp={lamp} {...house} />
         <Blobs ps={blobs} />
       </>
     );
   }
+  if (env === 'cafe')
+    return (
+      <>
+        <Post cam={cam} env={env} t={t} />
+        <hemisphereLight args={[e.hemiS, e.hemiG, e.hemiI]} />
+        <primitive object={cafeTarget} />
+        <directionalLight target={cafeTarget} position={e.sunP} color={e.sun} intensity={e.sunI} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-camera-far={40} shadow-bias={-0.0004} shadow-radius={7} shadow-blurSamples={12} />
+        <Cafe t={t} />
+        <Blobs ps={blobs} />
+      </>
+    );
   if (env === 'tent')
     return (
       <>

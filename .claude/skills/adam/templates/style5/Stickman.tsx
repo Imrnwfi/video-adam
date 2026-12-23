@@ -52,7 +52,7 @@ export const OUTFITS: Record<string, Outfit> = {
   pyjama: {body: '#7FA8E0', pattern: 'stripes', trim: '#5E86C4', collar: 'v'},
 };
 export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly' | 'hijab';
-export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle';
+export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee';
 
 // pimple spots relative to the head centre [x, dy, r]
 const ACNE: [number, number, number][] = [
@@ -105,9 +105,12 @@ export type StickProps = {
   sheen?: number; // 0..1 oily shine glints on the face
   screen?: number; // 0..1 phone-screen glow on the face
   sparkle?: number; // 0..1 sparkles around the held product
+  zit?: number; // 0..1 size of ONE big angry pimple
+  zitGlow?: number; // 0..1 red pulsing glow around it ("lampu isyarat")
+  zitAt?: 'cheek' | 'forehead' | 'nose';
 };
 
-export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0}) => {
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0, zit = 0, zitGlow = 0, zitAt = 'cheek'}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -419,6 +422,44 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           <rect x={-30} y={62} width={44} height={5} rx={2} fill="#FFFFFF" opacity={0.7} />
         </g>
       );
+    if (holding === 'ice')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1] - 30})`}>
+          <path d="M-52 -30 Q-60 -62 -20 -58 Q0 -76 24 -58 Q62 -64 54 -26 Q70 6 44 30 Q20 52 -10 40 Q-50 48 -56 14 Q-74 -6 -52 -30 Z" fill="#FFFFFF" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <path d="M-30 -30 Q-10 -10 -26 14 M14 -40 Q30 -14 18 18" fill="none" stroke="#D8DEE4" strokeWidth={4} />
+          <rect x={-22} y={-74} width={30} height={30} rx={5} fill="#BFE6FF" stroke="#5B9BD5" strokeWidth={4} transform="rotate(-14)" />
+          <rect x={10} y={-70} width={26} height={26} rx={5} fill="#D8F1FF" stroke="#5B9BD5" strokeWidth={4} transform="rotate(12)" />
+          {[0, 1, 2, 3].map((k) => (
+            <path key={k} d={`M${-40 + k * 26} ${-92 - (k % 2) * 12} l4 8 l8 4 l-8 4 l-4 8 l-4 -8 l-8 -4 l8 -4 Z`} fill="#E6F7FF" opacity={0.5 + 0.5 * Math.sin(t * 6 + k)} />
+          ))}
+        </g>
+      );
+    if (holding === 'shirt')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1] - 6})`}>
+          <path d="M0 0 q0 -22 16 -22 q14 0 14 14" fill="none" stroke="#8A8F96" strokeWidth={6} />
+          <path d="M-70 40 L0 14 L70 40" fill="none" stroke="#8A8F96" strokeWidth={6} />
+          <path d="M-62 40 L-26 26 L0 44 L26 26 L62 40 L84 92 L58 102 L52 80 L52 200 L-52 200 L-52 80 L-58 102 L-84 92 Z" fill="#F4F7FB" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <path d="M-26 26 L0 64 L26 26" fill="#DDE6F0" stroke={INK} strokeWidth={4} />
+          <path d="M0 64 L0 196" stroke="#C9D2DA" strokeWidth={4} />
+          {[90, 120, 150, 180].map((y) => (
+            <circle key={y} cx={0} cy={y} r={4} fill="#8A8F96" />
+          ))}
+          <path d="M-8 64 L8 64 L12 150 L0 168 L-12 150 Z" fill="#2F4E8C" stroke={INK} strokeWidth={4} />
+        </g>
+      );
+    if (holding === 'coffee')
+      return (
+        <g transform={`translate(${hR[0] + 10} ${hR[1] - 40})`}>
+          <path d="M-34 -30 L34 -30 L28 34 Q0 44 -28 34 Z" fill="#FFFFFF" stroke={INK} strokeWidth={6} strokeLinejoin="round" />
+          <path d="M34 -16 Q58 -14 54 6 Q50 22 30 20" fill="none" stroke={INK} strokeWidth={6} />
+          <ellipse cx={0} cy={-30} rx={34} ry={8} fill="#6B3E1E" stroke={INK} strokeWidth={5} />
+          <rect x={-30} y={-6} width={58} height={14} fill="#E8A85A" />
+          {[0, 1].map((k) => (
+            <path key={k} d={`M${-10 + k * 20} -44 q-10 -14 0 -28 q10 -14 0 -28`} fill="none" stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round" opacity={0.6 + 0.3 * Math.sin(t * 3 + k)} />
+          ))}
+        </g>
+      );
     if (holding === 'ladle')
       return (
         <g transform={`translate(${hR[0]} ${hR[1]}) rotate(20)`}>
@@ -462,7 +503,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
           </>
         )}
-        {arm(140, shY, hL, -1)}
+        {hL[1] >= 300 && arm(140, shY, hL, -1)}
         {/* body */}
         <g transform={`translate(0 ${by})`}>
           <clipPath id={`bc${seed}`}>
@@ -495,6 +536,10 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
         {/* head */}
         <g transform={`rotate(${tilt} 200 ${hy + 80})`}>
           <defs>
+            <radialGradient id="zitGlow">
+              <stop offset="0" stopColor="#FF3A20" stopOpacity={0.9} />
+              <stop offset="1" stopColor="#FF3A20" stopOpacity={0} />
+            </radialGradient>
             <radialGradient id={`hs${seed}`} cx="0.38" cy="0.32" r="0.75">
               <stop offset="0.45" stopColor="#000" stopOpacity={0} />
               <stop offset="1" stopColor="#5A3E2A" stopOpacity={0.3} />
@@ -533,6 +578,21 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
               ))}
             </g>
           )}
+          {zit > 0 &&
+            (() => {
+              const [zx, zy] = zitAt === 'forehead' ? [214, hy - 78] : zitAt === 'nose' ? [206, hy + 8] : [266, hy + 50];
+              const zr = 7 + zit * 15;
+              const pulse = 0.7 + 0.3 * Math.sin(t * 7);
+              return (
+                <g>
+                  {zitGlow > 0 && <circle cx={zx} cy={zy} r={zr * 2.6} fill="url(#zitGlow)" opacity={zitGlow * pulse} />}
+                  <circle cx={zx} cy={zy} r={zr * 1.35} fill="#F08070" opacity={0.5} />
+                  <circle cx={zx} cy={zy} r={zr} fill={zitGlow > 0.5 ? '#FF2A1A' : '#D4302A'} stroke="#A01E18" strokeWidth={3} />
+                  {zit > 0.45 && <circle cx={zx} cy={zy - zr * 0.15} r={zr * 0.32} fill="#FFF0DC" />}
+                  <ellipse cx={zx - zr * 0.4} cy={zy - zr * 0.45} rx={zr * 0.22} ry={zr * 0.13} fill="#FFFFFF" opacity={0.85} />
+                </g>
+              );
+            })()}
           {acne > 0 &&
             ACNE.slice(0, Math.max(1, Math.round(acne * ACNE.length))).map(([x, y, rr], k) => (
               <g key={k} opacity={Math.min(1, acne * 2)}>
@@ -597,13 +657,31 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             </g>
           )}
         </g>
+        {hL[1] < 300 && arm(140, shY, hL, -1)}
         {arm(260, shY, hR, 1)}
-        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle') && held()}
-        {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee') && held()}
+        {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
         {holding === 'product' && product && (
-          <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
-            <Img src={staticFile(product)} style={{height: 260, width: 'auto', transform: 'translateX(-4px)'}} />
-          </foreignObject>
+          <g transform={`rotate(24 ${hR[0]} ${hR[1]})`}>
+            <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
+              <div style={{position: 'relative', height: 260, transform: 'translateX(-4px)'}}>
+                <Img src={staticFile(product)} style={{height: 260, width: 'auto', display: 'block'}} />
+                {/* moving light sweep, masked to the tube's shape */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    WebkitMaskImage: `url(${staticFile(product)})`,
+                    WebkitMaskSize: '100% 100%',
+                    maskImage: `url(${staticFile(product)})`,
+                    maskSize: '100% 100%',
+                    background: `linear-gradient(115deg, rgba(255,255,255,0) ${((t * 0.7) % 1.6) * 100 - 40}%, rgba(255,255,255,0.85) ${((t * 0.7) % 1.6) * 100 - 25}%, rgba(255,255,255,0) ${((t * 0.7) % 1.6) * 100 - 10}%)`,
+                    mixBlendMode: 'screen',
+                  }}
+                />
+              </div>
+            </foreignObject>
+          </g>
         )}
         {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
       </g>

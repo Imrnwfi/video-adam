@@ -9,9 +9,12 @@ Spesifikasi penuh Style 5. Asal dari analisis editing video rujukan pengguna (st
 - `kem3d-test/` — scene ujian asal 10s (samurai, obor, satu drone shot).
 - `house5.tsx` — rumah dalaman "dollhouse" (bilik tidur / bilik air / dapur, dinding depan terbuka, tekstur kayu/jubin/kertas dinding, sinar cahaya tingkap, mentol bilik air malam) + `SPOT` (titik letak watak).
 - `skin5.tsx` — set makro keratan rentas kulit 3D (exploded view): pori, sebum, bonjolan jerawat, minyak, titis serum, molekul bahan, 6 orb, bata skin barrier — dikawal `SkinTimes`.
+- `cafe5.tsx` — set kafe siang (`CAFE`, `CAFE_SPOT`): dinding bata, tingkap terang + sinar cahaya, kaunter espresso, lampu gantung, meja bulat, lampu tali (bokeh), habuk dalam cahaya. Env `cafe`.
+- `tube5.tsx` — `ExplodedTube`: gambar produk dibelah dua dalam 3D, teras bercahaya, zarah bahan berputar lalu jatuh ke kulit (guna dalam env `skin`).
+- `YouDate5.example.tsx` — komposisi contoh ketiga (skrip pengguna "first date", 1:11): cerita malam dalam rumah → pagi roommate → tiub terbelah + pori → kafe. **Contoh paling lengkap untuk skrip berbabak yang pengguna tulis sendiri.**
 - `YouAcne5.example.tsx` — komposisi contoh kedua (iklan serum jerawat, cerita dalam rumah + zoom masuk kulit). **Guna ini sebagai rangka utama untuk video produk dalam rumah.**
 
-Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `render/youacne5-serum.mp4`.
+Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-camping.mp4`, `render/youacne5-serum.mp4`, `src/YouDate5.tsx`, `render/youdate5-serum.mp4`.
 
 ## 1. Identiti visual
 - **Watak 2D rata atas latar 3D yang dirender.** Kontras ni ialah identiti utama gaya ni.
@@ -115,3 +118,32 @@ Dalam repo: `src/GoSmell5.tsx`, `src/YouAcne5.tsx`, `src/s5/`, `render/gosmell5-
 **Storyboard:** pengguna minta storyboard setiap 2 saat (`range(1, durasi, 2)`, `tile=15x4`, `scale=220:-1`) — dan kadang-kadang tak nak preview video, cuma storyboard. Tanya/ikut permintaan.
 
 **Masa render YouAcne5 (rumah + kulit):** preview separuh skala ~60 min, render penuh ~75 min (concurrency 4).
+
+## 11. Pelajaran dari YouDate5 (skrip berbabak dari pengguna)
+**Skrip pengguna:** ikut babak, aksi dan arahan kamera dalam skrip, tapi **masa ikut VO sebenar** (VO 1:11 walaupun skrip tulis 1:28). Bahagikan babak ikut masa perkataan VO.
+
+**Prop baru:**
+- `house` (`HouseProps`):
+  - `clock` (jam dinding, jam float; berpusing laju = naikkan nilai dalam shot)
+  - `wardrobe` (pintu almari 0..1)
+  - `fridge` (peti ais terbuka + cahaya biru)
+  - `glow: [x, y, z, intensity]` (lampu merah berdenyut; >6 = pancaran merah ke langit)
+- Stickman:
+  - `zit` / `zitGlow` / `zitAt` (cheek | forehead | nose): SATU jerawat besar yang boleh membesar dan menyala.
+  - `holding`: ice | shirt | coffee.
+  - Baring: `lean: 90` (kaki di titik letak, kepala ke kanan skrin). Kamera dari sisi katil, fov besar (≈62–68), dan turunkan sasaran `look` supaya watak naik ke tengah, jauh dari kapsyen.
+- `bottle(p, h, pop, glow, rot)`: rotation untuk produk terbang (slow-mo = progress perlahan di tengah); pastikan rotation akhir gandaan 360 (jangan terbalik).
+
+**Komen pengguna (WAJIB):**
+- **Jerawat jangan terlalu besar:** jangan tutup mata/tangan. Saiz sekarang `7 + zit*15`, di pipi bawah (266, hy+50). Tangan/jari mesti DI ATAS muka (lengan kiri dilukis selepas kepala bila tangan di paras muka).
+- **Framing:** jangan zoom sampai muka/topi terpotong; medium close-up untuk watak bercakap. Semak setiap shot dalam storyboard: kepala penuh, watak tak bertindih kapsyen.
+- **Bayang dinding mesti halus:** opacity 0.07 siang / 0.12 malam, blur besar, offset kecil. Utamakan bayang sentuhan di lantai (`blobs`).
+- **Molekul pori:** glow lembut (sprite additive) + jejak gerakan (3 salinan pudar). Kurangkan glow bila molekul dah masuk pori (`flow`), kalau tak pori jadi silau putih.
+- **Produk dipegang:** condongkan 24° ke tepi supaya tak tindih pipi/jerawat, dan ada kilauan cahaya bergerak (light sweep) bertopeng bentuk tiub.
+
+**Teknikal:**
+- Tekstur gambar dalam three.js (cth. tiub) mesti dimuat **di luar ThreeCanvas** (`useEffect` + `delayRender` → `HTMLImageElement`) dan dihantar sebagai prop. Tekstur yang dimuat di dalam canvas selepas frame pertama TAK akan dilukis (r3f tak render semula).
+- Objek lutsinar dengan opacity 0 masih tulis depth: guna `depthWrite={false}` / `visible={...}` supaya tak tebuk lubang hitam pada objek lain.
+- `directionalLight` untuk set jauh dari origin (kafe di x=-300) perlukan `target` objek sebenar (`<primitive object={target} />`).
+- Kilat skrin berwarna: `Flash color="#E8261A" max={0.55}` untuk "pop" jerawat.
+- **Masa render YouDate5 (1:11):** preview separuh skala ~40 min, render penuh ~55 min.

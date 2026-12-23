@@ -109,6 +109,18 @@ const Channel: React.FC = () => {
 export const SkinMacro: React.FC<{t: number; T: SkinTimes}> = ({t, T}) => {
   const top = useMemo(skinTopTex, []);
   const hex = useMemo(hexGeo, []);
+  const glowTex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
   const leaf = useMemo(leafGeo, []);
   const labels = useMemo(() => ({nia: textTex('4% NIACINAMIDE', '#3C7DD9', '#fff'), cen: textTex('CENTELLA', '#4DA82E', '#fff'), acx: textTex('ACNEXTRACT™', '#E8901E', '#fff')}), []);
   const nums = useMemo(() => Array.from({length: 6}, (_, i) => textTex(`${i + 1}`, '#ffffff', '#141414')), []);
@@ -127,31 +139,49 @@ export const SkinMacro: React.FC<{t: number; T: SkinTimes}> = ({t, T}) => {
   const swarm = (kind: 'nia' | 'cen' | 'acx', at: number, n: number, seed: number) => {
     const born = ss(at - 0.4, at + 0.4, t);
     if (born <= 0) return null;
-    return Array.from({length: n}, (_, i) => {
-      const a = t * (0.6 + rr(seed + i) * 0.5) + i * ((Math.PI * 2) / n) + seed;
-      const rad = (0.7 + rr(seed + i + 7) * 0.7) * (1 - flow * 0.85);
-      const hy = (0.9 + rr(seed + i + 3) * 0.9) * (1 - flow) + flow * (-0.2 - rr(i + seed) * 0.8);
-      const x = Math.cos(a) * rad * (1 - flow * 0.9);
-      const z = FRONT - 0.5 + Math.sin(a) * rad * 0.6 * (1 - flow) + flow * 0.55;
-      const s = born * (1 - 0.3 * flow);
-      const rot: [number, number, number] = [t * 1.3 + i, t * 0.9 + i * 2, 0];
+    const col = kind === 'nia' ? ['#5FA8FF', '#3C7DD9', '#8CC4FF'] : kind === 'cen' ? ['#6CCB4A', '#2E8A2E', '#B8F59A'] : ['#FFB24A', '#E8901E', '#FFD38A'];
+    const at_ = (i: number, tt: number) => {
+      const fl = ss(T.flow, T.flow + 2.2, tt);
+      const a = tt * (0.6 + rr(seed + i) * 0.5) + i * ((Math.PI * 2) / n) + seed;
+      const rad = (0.7 + rr(seed + i + 7) * 0.7) * (1 - fl * 0.85);
+      const hy = (0.9 + rr(seed + i + 3) * 0.9) * (1 - fl) + fl * (-0.2 - rr(i + seed) * 0.8);
+      const x = Math.cos(a) * rad * (1 - fl * 0.9);
+      const z = FRONT - 0.5 + Math.sin(a) * rad * 0.6 * (1 - fl) + fl * 0.55;
+      return {p: [x, hy, z] as [number, number, number], s: born * (1 - 0.3 * fl), rot: [tt * 1.3 + i, tt * 0.9 + i * 2, 0] as [number, number, number]};
+    };
+    const body = (key: string, q: ReturnType<typeof at_>, op: number) => {
+      const m = op < 1 ? {transparent: true, opacity: op, depthWrite: false} : {};
       if (kind === 'nia')
         return (
-          <mesh key={i} geometry={hex} position={[x, hy, z]} rotation={rot} scale={s}>
-            <meshStandardMaterial color="#5FA8FF" emissive="#3C7DD9" emissiveIntensity={0.9} roughness={0.3} />
+          <mesh key={key} geometry={hex} position={q.p} rotation={q.rot} scale={q.s}>
+            <meshStandardMaterial color={col[0]} emissive={col[1]} emissiveIntensity={1.1} roughness={0.25} {...m} />
           </mesh>
         );
       if (kind === 'cen')
         return (
-          <mesh key={i} geometry={leaf} position={[x, hy, z]} rotation={rot} scale={s * 1.2}>
-            <meshStandardMaterial color="#6CCB4A" emissive="#2E8A2E" emissiveIntensity={0.6} roughness={0.5} />
+          <mesh key={key} geometry={leaf} position={q.p} rotation={q.rot} scale={q.s * 1.2}>
+            <meshStandardMaterial color={col[0]} emissive={col[1]} emissiveIntensity={1.0} roughness={0.4} {...m} />
           </mesh>
         );
       return (
-        <mesh key={i} position={[x, hy, z]} scale={s}>
-          <sphereGeometry args={[0.09, 14, 10]} />
-          <meshStandardMaterial color="#FFB24A" emissive="#E8901E" emissiveIntensity={1.1} roughness={0.3} />
+        <mesh key={key} position={q.p} scale={q.s}>
+          <sphereGeometry args={[0.09, 16, 12]} />
+          <meshStandardMaterial color={col[0]} emissive={col[1]} emissiveIntensity={1.15} roughness={0.25} {...m} />
         </mesh>
+      );
+    };
+    return Array.from({length: n}, (_, i) => {
+      const q = at_(i, t);
+      return (
+        <group key={i}>
+          {/* motion trail: faded copies a few frames behind */}
+          {flow < 0.6 && [1, 2, 3].map((j) => body(`g${j}`, at_(i, t - j * 0.035), 0.32 - j * 0.09))}
+          {body('m', q, 1)}
+          {/* soft glow halo */}
+          <sprite position={q.p} scale={[0.75 * q.s, 0.75 * q.s, 1]}>
+            <spriteMaterial map={glowTex} color={col[2]} transparent opacity={0.5 * (1 - 0.85 * flow)} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </sprite>
+        </group>
       );
     });
   };
