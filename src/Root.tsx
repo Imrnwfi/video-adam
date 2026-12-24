@@ -30,6 +30,8 @@ import {Composition, continueRender, delayRender} from 'remotion';
 import '@fontsource/kalam/700.css';
 import '@fontsource/poppins/800.css';
 import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
 import '@fontsource/montserrat/800.css';
 import '@fontsource/montserrat/900.css';
 import '@fontsource/montserrat/900-italic.css';
