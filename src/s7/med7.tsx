@@ -634,6 +634,19 @@ export const Macro: React.FC<MacroProps> = ({t, scratch = 0, pits = 0, fill = 0,
   });
   const base = color ? '#EADCC2' : '#C8C8C8';
   // targets: low cells (grooves / pits) where coffee and crystals land
+  const glowTex = useMemo(softTex, []);
+  const hexGeo = useMemo(() => {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      if (i === 0) sh.moveTo(Math.cos(a) * 0.5, Math.sin(a) * 0.5);
+      else sh.lineTo(Math.cos(a) * 0.5, Math.sin(a) * 0.5);
+    }
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, {depth: 1.1, bevelEnabled: true, bevelThickness: 0.16, bevelSize: 0.12, bevelSegments: 4});
+    g.center();
+    return g;
+  }, []);
   const targets = useMemo(() => cells.map((c, i) => ({c, k: rr(i * 3.7 + 1)})).filter(({c}) => (c.pit || c.sd < 0.25) && Math.abs(c.x) < 4.5 && Math.abs(c.z) < 5).sort((a, b) => a.k - b.k).map(({c}) => c).slice(0, 140), [cells]);
   return (
     <group position={[MACRO.x, MACRO.y, MACRO.z]}>
@@ -696,8 +709,11 @@ export const Macro: React.FC<MacroProps> = ({t, scratch = 0, pits = 0, fill = 0,
           const h = heightAt(c) - 1;
           return (
             <mesh key={`x${i}`} position={[c.x + Math.sin(t + i) * 0.1 * (1 - k), h + 0.15 + (1 - k) * 4, c.z]} rotation={[(1 - k) * 3 + i, (1 - k) * 2, 0]} scale={(0.12 + rr(i + 12) * 0.12) * (1 - 0.35 * k)}>
-              <octahedronGeometry args={[1, 0]} />
-              <meshPhysicalMaterial color="#E4E6E8" roughness={0.4} clearcoat={0.3} flatShading envMap={env} envMapIntensity={0.15} transparent opacity={crystals} />
+              <primitive object={hexGeo} attach="geometry" />
+              <meshPhysicalMaterial color="#EEF2F6" roughness={0.35} clearcoat={0.5} clearcoatRoughness={0.25} envMap={env} envMapIntensity={0.2} transparent opacity={crystals} />
+              <sprite scale={3.2}>
+                <spriteMaterial map={glowTex} color="#D8ECFF" transparent opacity={0.22 * crystals} depthWrite={false} toneMapped={false} />
+              </sprite>
             </mesh>
           );
         })}
@@ -972,6 +988,64 @@ export const Sink: React.FC<{t: number; t0: number}> = ({t, t0}) => {
     return new THREE.LatheGeometry(pts, 80);
   }, []);
   const k = ss(t0, t0 + 1.4, t);
+  const counter = useMemo(() => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-8, -6);
+    sh.lineTo(8, -6);
+    sh.lineTo(8, 6);
+    sh.lineTo(-8, 6);
+    sh.closePath();
+    const hole = new THREE.Path();
+    hole.absellipse(0, 0, 2.47, 2.47 * 0.75, 0, Math.PI * 2, false, 0);
+    sh.holes.push(hole);
+    return new THREE.ShapeGeometry(sh, 64);
+  }, []);
+  const spout = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 1.55, -2.75), new THREE.Vector3(0, 1.85, -2.3), new THREE.Vector3(0, 1.6, -1.6), new THREE.Vector3(0, 1.3, -1.55)]), 30, 0.08, 16), []);
+  const marble = useMemo(
+    () =>
+      cnv(512, 512, (g) => {
+        g.fillStyle = '#C9CDD2';
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 40; i++) {
+          g.strokeStyle = `rgba(90,96,104,${0.06 + rr(i + 9) * 0.12})`;
+          g.lineWidth = 0.6 + rr(i + 1) * 2;
+          g.beginPath();
+          let x = rr(i + 2) * 512,
+            y = 0;
+          g.moveTo(x, y);
+          while (y < 512) {
+            x += (rr(i * 7 + y) - 0.5) * 40;
+            y += 20;
+            g.lineTo(x, y);
+          }
+          g.stroke();
+        }
+      }),
+    [],
+  );
+  const tiles = useMemo(() => {
+    const x = cnv(512, 256, (g) => {
+      g.fillStyle = '#9FB3C6';
+      g.fillRect(0, 0, 512, 256);
+      g.strokeStyle = '#D8E2EA';
+      g.lineWidth = 4;
+      for (let i = 0; i <= 8; i++) {
+        g.beginPath();
+        g.moveTo(i * 64, 0);
+        g.lineTo(i * 64, 256);
+        g.stroke();
+      }
+      for (let j = 0; j <= 8; j++) {
+        g.beginPath();
+        g.moveTo(0, j * 32);
+        g.lineTo(512, j * 32);
+        g.stroke();
+      }
+    });
+    x.wrapS = x.wrapT = THREE.RepeatWrapping;
+    x.repeat.set(2, 2);
+    return x;
+  }, []);
   return (
     <group position={[SINK.x, SINK.y, SINK.z]}>
       <color attach="background" args={['#202A34']} />
@@ -981,19 +1055,63 @@ export const Sink: React.FC<{t: number; t0: number}> = ({t, t0}) => {
       <mesh geometry={basin} scale={[1, 1, 0.75]}>
         <meshPhysicalMaterial color="#DADDE0" roughness={0.14} clearcoat={1} clearcoatRoughness={0.05} side={THREE.DoubleSide} envMap={env} envMapIntensity={0.25} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}>
-        <ringGeometry args={[2.45, 6, 64]} />
-        <meshPhysicalMaterial color="#9AA2AA" roughness={0.3} clearcoat={1} envMap={env} envMapIntensity={0.2} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} geometry={counter}>
+        <meshPhysicalMaterial map={marble} roughness={0.22} clearcoat={1} clearcoatRoughness={0.1} envMap={env} envMapIntensity={0.2} />
       </mesh>
+      {/* tiled backsplash */}
+      <mesh position={[0, 3, -3.4]}>
+        <planeGeometry args={[16, 8]} />
+        <meshPhysicalMaterial map={tiles} roughness={0.2} clearcoat={0.8} envMap={env} envMapIntensity={0.2} />
+      </mesh>
+      {/* running water from the spout + ripples + film toward the drain */}
+      <mesh position={[0, 0.42 + Math.sin(t * 40) * 0.01, -1.55]}>
+        <cylinderGeometry args={[0.045, 0.06, 1.7, 14, 1, true]} />
+        <meshPhysicalMaterial color="#DCEBFF" roughness={0.05} clearcoat={1} transparent opacity={0.45} envMap={env} envMapIntensity={0.6} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => {
+        const u = (t * 1.2 + i / 4) % 1;
+        return (
+          <mesh key={`rp${i}`} position={[0, -0.42, -1.55]} rotation={[-Math.PI / 2 + 0.45, 0, 0]} scale={0.1 + u * 0.6}>
+            <ringGeometry args={[0.9, 1, 40]} />
+            <meshBasicMaterial color="#EAF4FF" transparent opacity={0.35 * (1 - u)} depthWrite={false} />
+          </mesh>
+        );
+      })}
+      {Array.from({length: 7}, (_, i) => {
+        const u = (t * 0.6 + i / 7) % 1;
+        const a = -Math.PI / 2 + (i - 3) * 0.12;
+        const r = 1.45 * (1 - u) + 0.25;
+        const y = -1.1 * Math.cos(Math.asin(Math.min(1, Math.max(0, (r - 0.15) / 2.2)))) + 0.02;
+        return (
+          <mesh key={`fl${i}`} position={[Math.cos(a) * r, y, Math.sin(a) * r * 0.75]} rotation={[-Math.PI / 2, 0, a + Math.PI / 2]} scale={[0.04, 0.35, 1]}>
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial color="#F2F8FF" transparent opacity={0.25 * Math.sin(u * Math.PI)} depthWrite={false} />
+          </mesh>
+        );
+      })}
+      {Array.from({length: 26}, (_, i) => {
+        const a = rr(i + 700) * Math.PI * 2,
+          r = 0.6 + rr(i + 701) * 1.6;
+        const y = -1.1 * Math.cos(Math.asin(Math.min(1, (r - 0.15) / 2.2))) + 0.02;
+        return (
+          <mesh key={`wd${i}`} position={[Math.cos(a) * r, y, Math.sin(a) * r * 0.75]} scale={[0.03 + rr(i) * 0.04, 0.015, 0.03 + rr(i + 1) * 0.04]}>
+            <sphereGeometry args={[1, 10, 6]} />
+            <meshPhysicalMaterial color="#FFFFFF" roughness={0.02} clearcoat={1} transparent opacity={0.5} envMap={env} envMapIntensity={0.6} />
+          </mesh>
+        );
+      })}
       {/* drain */}
       <mesh position={[0, -1.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.25, 32]} />
         <meshPhysicalMaterial color="#A8AEB4" metalness={1} roughness={0.2} envMap={env} envMapIntensity={1} />
       </mesh>
       {/* faucet */}
-      <mesh position={[0, 0.9, -1.9]} rotation={[0.3, 0, 0]}>
-        <cylinderGeometry args={[0.12, 0.14, 1.8, 24]} />
-        <meshPhysicalMaterial color="#C8CED4" metalness={1} roughness={0.12} envMap={env} envMapIntensity={1.2} />
+      <mesh position={[0, 0.8, -2.75]}>
+        <cylinderGeometry args={[0.13, 0.17, 1.6, 24]} />
+        <meshPhysicalMaterial color="#C8CED4" metalness={1} roughness={0.15} envMap={env} envMapIntensity={0.8} />
+      </mesh>
+      <mesh geometry={spout}>
+        <meshPhysicalMaterial color="#C8CED4" metalness={1} roughness={0.15} envMap={env} envMapIntensity={0.8} />
       </mesh>
       {/* blue + white foam blob sliding to the drain */}
       {k > 0 &&
