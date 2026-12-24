@@ -9,6 +9,7 @@ import {YOUACNE5_S, YouAcne5Video} from './YouAcne5';
 import {YOUDATE5_S, YouDate5Video} from './YouDate5';
 import {SKINTINT5_S, SkinTint5Video} from './SkinTint5';
 import {RITTA7_S, Ritta7Video} from './Ritta7';
+import {PUTING8_S, Puting8Video} from './Puting8';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
 import {KEM3D_S, Kem3D} from './test/Kem3D';
@@ -112,6 +113,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="YouDate5" component={YouDate5Video} durationInFrames={Math.round(YOUDATE5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="SkinTint5" component={SkinTint5Video} durationInFrames={Math.round(SKINTINT5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Ritta7" component={Ritta7Video} durationInFrames={Math.round(RITTA7_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Puting8" component={Puting8Video} durationInFrames={Math.round(PUTING8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
