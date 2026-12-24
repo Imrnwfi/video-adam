@@ -54,7 +54,7 @@ export const OUTFITS: Record<string, Outfit> = {
   sage: {body: '#79AC8A', pattern: 'plain', collar: 'round'},
 };
 export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly' | 'hijab';
-export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee' | 'tissue' | 'puff';
+export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee' | 'tissue' | 'puff' | 'thumb';
 
 // pimple spots relative to the head centre [x, dy, r]
 const ACNE: [number, number, number][] = [
@@ -441,6 +441,16 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           ))}
         </g>
       );
+    if (holding === 'thumb')
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1]})`}>
+          <rect x={-20} y={-14} width={40} height={34} rx={12} fill={INK} />
+          <rect x={-9} y={-46} width={17} height={38} rx={8} fill={INK} />
+          {[0, 1, 2].map((k) => (
+            <path key={k} d={`M${28 + k * 4} ${-40 - k * 16} l14 -8`} stroke="#F4C430" strokeWidth={6} strokeLinecap="round" opacity={0.6 + 0.4 * Math.sin(t * 8 + k)} />
+          ))}
+        </g>
+      );
     if (holding === 'tissue')
       return (
         <g transform={`translate(${hR[0]} ${hR[1] - 20}) rotate(${Math.sin(t * 5) * 6})`}>
@@ -766,8 +776,9 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
         </g>
         {hL[1] < 300 && arm(140, shY, hL, -1)}
         {arm(260, shY, hR, 1)}
-        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff') && held()}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff' || holding === 'thumb') && held()}
         {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
+        {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
         {holding === 'product' && product && (
           <g transform={`rotate(24 ${hR[0]} ${hR[1]})`}>
             <foreignObject x={hR[0] - 40} y={hR[1] - 200} width={80} height={290} style={{overflow: 'visible'}}>
@@ -790,7 +801,6 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             </foreignObject>
           </g>
         )}
-        {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
       </g>
       {sting > 0 &&
         Array.from({length: 14}, (_, k) => {

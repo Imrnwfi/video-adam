@@ -256,7 +256,7 @@ const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
     pc.updateProjectionMatrix();
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
-    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' || env === 'tint' ? 0.45 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
+    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
     dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' ? 24 : 16) * Math.min(1, 7 / focus) * (size.width / 1080);

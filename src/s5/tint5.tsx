@@ -204,7 +204,7 @@ export const TintMacro: React.FC<{t: number; T: TintTimes; img: HTMLImageElement
       <hemisphereLight args={['#FFE8D6', '#4A2A20', 0.45]} />
       <directionalLight position={[-4, 9, 6]} color="#FFE2C4" intensity={1.25} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-camera-far={40} shadow-bias={-0.0004} shadow-radius={6} target={tg} />
       <primitive object={tg} />
-      <pointLight position={[2.4, B.y + 1.2, -2.2]} color="#FFB49A" intensity={5} distance={9} decay={1.6} />
+      <pointLight position={[2.4, B.y + 1.2, -2.2]} color="#FFB49A" intensity={2.6} distance={9} decay={1.6} />
       <pointLight position={[-2.6, B.y + 0.4, 2.0]} color="#FFF2E6" intensity={2} distance={8} decay={1.6} />
       {/* rough cakey skin */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -261,10 +261,10 @@ export const TintMacro: React.FC<{t: number; T: TintTimes; img: HTMLImageElement
             <mesh castShadow>
               <boxGeometry args={[capW, capH, capW * 0.6]} />
               {[0, 1, 2, 3].map((k) => (
-                <meshStandardMaterial key={k} attach={`material-${k}`} color="#E8B4A0" metalness={0.92} roughness={0.22} envMap={env} envMapIntensity={0.9} transparent opacity={1 - capGone} />
+                <meshStandardMaterial key={k} attach={`material-${k}`} color="#B87A66" metalness={0.95} roughness={0.28} envMap={env} envMapIntensity={0.45} transparent opacity={1 - capGone} />
               ))}
-              <meshStandardMaterial attach="material-4" map={parts.cap} metalness={0.4} roughness={0.3} envMap={env} envMapIntensity={0.6} transparent opacity={1 - capGone} />
-              <meshStandardMaterial attach="material-5" color="#E8B4A0" metalness={0.92} roughness={0.22} envMap={env} transparent opacity={1 - capGone} />
+              <meshStandardMaterial attach="material-4" map={parts.cap} color="#A8A0A0" metalness={0} roughness={0.45} envMap={env} envMapIntensity={0.25} transparent opacity={1 - capGone} />
+              <meshStandardMaterial attach="material-5" color="#B87A66" metalness={0.95} roughness={0.28} envMap={env} envMapIntensity={0.45} transparent opacity={1 - capGone} />
             </mesh>
           </group>
         </group>
