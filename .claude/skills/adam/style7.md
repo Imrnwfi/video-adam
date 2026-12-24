@@ -37,3 +37,40 @@ Belum ada video contoh Style 7 dalam repo. Video pertama nanti: tambah nama komp
 - Setiap frame ada subjek 3D bertekstur (tiada latar rata).
 - Kapsyen tak bertindih dengan label atas atau callout. Callout tak keluar tepi (x 60–1020).
 - Ada disclaimer pada semua babak claim. Kad produk hanya dengan angka sebenar.
+
+## Pelajaran dari video pertama (Ritta7 — Dr.Ritta SP68, `render/ritta7-sp68.mp4`)
+Contoh penuh: `src/Ritta7.tsx` (templat `templates/style7/Ritta7.example.tsx`) + set 3D `src/s7/med7.tsx` (templat `templates/style7/med7.tsx`).
+Set dalam `med7.tsx` (satu set per syot, letak jauh antara satu sama lain):
+- `Teeth`: model rahang macam gigi palsu: lengkung U, 14 gigi atas / 12 bawah, gusi tebal macam bantal.
+- `Brush`: berus organik: kepala bujur ekstrud, leher tiub melengkung, pemegang kapsul + grip; bulu instanced melentur ikut arah sental; buih, percikan, gel jalur biru-putih.
+- `Section`: keratan rentas enamel/dentin/pulpa; enamel menipis, kristal ais + saraf berdenyut untuk "ngilu".
+- `Macro`: permukaan enamel heksagon. Ada calar, lubang, titisan kopi masuk alur, zarah biru angkat kotoran, dan kristal HAP (rod heksagon berbevel + glow halus) mengisi celah.
+- `ProductTable`: tiub produk dililit label PNG atas meja kayu, bilik air kabur di belakang.
+- B-roll 3D tanpa wajah: `TehAis` (gelas teh tarik ais, embun, meja mamak), `Squeeze` (tiub picit gel atas berus), `Sink` (buih biru meluncur ke lubang, air mengalir, kaunter marmar + jubin).
+
+Bentuk gigi (pengguna tegur banyak kali, ikut rujukan model rahang):
+- Bina dari sfera tetapi normalkan x/z dengan jejari cincin (`x/√(1−y²)`). Kalau tak, sisi gigi melengkung dan gigi nampak jarak-jarak.
+- Superellipse sisi lurus (eksponen ≈0.38 untuk gigi depan). Bucu hujung bulat kecil, tirus sikit ke arah leher. GAP ≈0.006 supaya gigi bersentuh.
+- Gigitan rapat: gigi atas tindih gigi bawah (LO_BASE ≈0.42). Hujung gusi celah gigi turun (`yg = h − 0.5 + 0.36·sc`) supaya tiada segi tiga gelap.
+- Gigi depan pendek-lebar (w 0.84, h 1.2), bukan bentuk pil panjang. Enamel putih krim, leher sedikit kuning.
+- Kuning/stain = warna verteks (gradient dari leher + celah + hingar), BUKAN bulatan tampal.
+- Kekalkan jarak kamera ikut storyboard. Gambar rujukan pengguna = contoh BENTUK sahaja, jangan zoom out.
+
+Kilauan:
+- Pengguna kata "shining sakit mata". Guna kilat lembut sahaja: gigi roughness 0.22, clearcoat 0.5, envMap 0.22; gusi envMap 0.15.
+- Bloom env `med` 0.07. Jangan tambah lampu titik spekular putih.
+- Kristal/zarah pun matte-ish (envMap ≤0.2).
+
+Prestasi render:
+- JANGAN guna `transmission` pada objek banyak (buih, percikan, berus). Frame pertama akan timeout dan render jadi berjam-jam.
+- Hadkan transmission pada gelas/gel sahaja. Render dengan `--timeout=180000`.
+- Preview ≈40 min, penuh ≈55 min (concurrency 4).
+
+Bukti sosial & CTA:
+- Guna SS sebenar pengguna (listing rating/terjual + ulasan) sebagai kad imej bulat-bucu atas syot produk. Muncul satu-satu ikut VO.
+- Jangan reka nombor. Disclaimer kecil "Kesan berbeza bagi setiap individu." pada syot dakwaan.
+- Wajah orang / tangan sebenar tak boleh dibuat 3D realistik. Minta klip pengguna, atau ganti dengan b-roll objek 3D.
+
+SFX:
+- Gosok gigi: Myinstants "GSM - Brushing Teeth". Versi asal untuk sental kuat; `atempo=0.6` + loudnorm -24 untuk gosok lembut.
+- Selain tu sedikit sahaja: pop, crack "ngilu", shimmer bila gigi cerah.
