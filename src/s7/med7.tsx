@@ -256,7 +256,7 @@ export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright 
           return (
             <mesh key={`fo${i}`} position={[Math.sin(a) * r, y, Math.cos(a) * r - R_UP]} scale={sc}>
               <sphereGeometry args={[1, 12, 10]} />
-              <meshPhysicalMaterial color="#FFFFFF" roughness={0.12} clearcoat={1} transmission={0.25} thickness={0.1} envMap={env} envMapIntensity={0.5} />
+              <meshPhysicalMaterial color="#FFFFFF" roughness={0.12} clearcoat={1} envMap={env} envMapIntensity={0.5} />
             </mesh>
           );
         })}
@@ -354,7 +354,7 @@ export const Brush: React.FC<BrushProps> = ({t, p, rot = [0, 0, 0], scrub = 0, s
       white: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((v) => v.clone().add(new THREE.Vector3(0, 0.06, -0.08)))), 60, 0.05, 10),
     };
   }, [gelCurve, gk]);
-  const white0 = <meshPhysicalMaterial color="#E4EAF0" roughness={0.22} clearcoat={1} clearcoatRoughness={0.08} transmission={0.15} thickness={0.3} envMap={env} envMapIntensity={0.35} />;
+  const white0 = <meshPhysicalMaterial color="#E4EAF0" roughness={0.22} clearcoat={1} clearcoatRoughness={0.08} envMap={env} envMapIntensity={0.35} />;
   return (
     <group position={[p[0] + dx, p[1], p[2]]} rotation={rot}>
       <mesh geometry={geo.head} position={[0, 0, 0.02]}>
@@ -381,7 +381,7 @@ export const Brush: React.FC<BrushProps> = ({t, p, rot = [0, 0, 0], scrub = 0, s
           return (
             <mesh key={i} position={[-0.75 + rr(i + 2) * 1.5, -0.22 + rr(i + 3) * 0.44 + wob, -0.2 - rr(i + 4) * 0.32]} scale={s}>
               <sphereGeometry args={[1, 12, 10]} />
-              <meshPhysicalMaterial color={gel > 0.5 && i % 3 === 0 ? '#A6D6FF' : '#FFFFFF'} roughness={0.1} clearcoat={1} transmission={0.25} thickness={0.1} envMap={env} envMapIntensity={0.5} />
+              <meshPhysicalMaterial color={gel > 0.5 && i % 3 === 0 ? '#A6D6FF' : '#FFFFFF'} roughness={0.1} clearcoat={1} envMap={env} envMapIntensity={0.5} />
             </mesh>
           );
         })}
@@ -396,7 +396,7 @@ export const Brush: React.FC<BrushProps> = ({t, p, rot = [0, 0, 0], scrub = 0, s
           return (
             <mesh key={`s${i}`} position={[vx * u * 0.6, vy * u * 0.6 - 2.2 * u * u * 0.6, -0.4 + vz * u * 0.6]} scale={(0.018 + rr(i + 8) * 0.03) * (1 - u)}>
               <sphereGeometry args={[1, 10, 8]} />
-              <meshPhysicalMaterial color="#FFFFFF" roughness={0.05} clearcoat={1} transmission={0.4} transparent opacity={splash} />
+              <meshPhysicalMaterial color="#FFFFFF" roughness={0.05} clearcoat={1} transparent opacity={splash} />
             </mesh>
           );
         })}
@@ -537,7 +537,7 @@ export const Section: React.FC<{t: number; thin?: number; cold?: number; glow?: 
             return (
               <mesh key={`c${i}`} position={[(rr(i + 1) - 0.5) * 2.4, 5.2 - u * 2.0, 0.4 + rr(i + 2) * 0.4]} rotation={[u * 4, u * 3, 0]}>
                 <boxGeometry args={[0.12, 0.12, 0.12]} />
-                <meshPhysicalMaterial color="#DDF4FF" transparent opacity={cold * 0.75 * (1 - u)} roughness={0.05} transmission={0.4} />
+                <meshPhysicalMaterial color="#DDF4FF" transparent opacity={cold * 0.75 * (1 - u)} roughness={0.05} />
               </mesh>
             );
           })}
@@ -1009,7 +1009,7 @@ export const Sink: React.FC<{t: number; t0: number}> = ({t, t0}) => {
           return (
             <mesh key={i} position={[Math.cos(a) * r, yb + sc * 0.6, Math.sin(a) * r * 0.75]} scale={sc}>
               <sphereGeometry args={[1, 12, 10]} />
-              <meshPhysicalMaterial color={i % 3 === 0 ? '#4FA3F0' : i % 3 === 1 ? '#BFE0FF' : '#FFFFFF'} roughness={0.08} clearcoat={1} transmission={0.3} thickness={0.1} envMap={env} envMapIntensity={0.6} />
+              <meshPhysicalMaterial color={i % 3 === 0 ? '#4FA3F0' : i % 3 === 1 ? '#BFE0FF' : '#FFFFFF'} roughness={0.08} clearcoat={1} envMap={env} envMapIntensity={0.6} />
             </mesh>
           );
         })}
@@ -1017,7 +1017,7 @@ export const Sink: React.FC<{t: number; t0: number}> = ({t, t0}) => {
       {t > t0 - 0.2 && t < t0 + 0.4 && (
         <mesh position={[0.6, 2.5 - ss(t0 - 0.2, t0 + 0.4, t) * 3.3, 0.5]} scale={[0.22, 0.3, 0.22]}>
           <sphereGeometry args={[1, 16, 12]} />
-          <meshPhysicalMaterial color="#8CC6FF" roughness={0.08} clearcoat={1} transmission={0.3} envMap={env} envMapIntensity={0.6} />
+          <meshPhysicalMaterial color="#8CC6FF" roughness={0.08} clearcoat={1} envMap={env} envMapIntensity={0.6} />
         </mesh>
       )}
     </group>
