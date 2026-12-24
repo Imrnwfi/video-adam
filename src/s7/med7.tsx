@@ -63,29 +63,26 @@ const Bokeh: React.FC<{t: number; n?: number; spread?: [number, number, number];
 /* ================= TEETH + GUMS ================= */
 export type TeethProps = {t: number; yellow?: number; stain?: number; bright?: number; scratch?: number; frost?: number; foam?: number};
 type TK = {w: number; h: number; d: number; k: 'inc' | 'can' | 'pre'};
-const UPPER: TK[] = [
-  {w: 0.62, h: 1.25, d: 0.85, k: 'pre'},
-  {w: 0.64, h: 1.3, d: 0.85, k: 'pre'},
-  {w: 0.72, h: 1.62, d: 0.7, k: 'can'},
-  {w: 0.64, h: 1.34, d: 0.5, k: 'inc'},
-  {w: 0.86, h: 1.52, d: 0.52, k: 'inc'},
-  {w: 0.86, h: 1.52, d: 0.52, k: 'inc'},
-  {w: 0.64, h: 1.34, d: 0.5, k: 'inc'},
-  {w: 0.72, h: 1.62, d: 0.7, k: 'can'},
-  {w: 0.64, h: 1.3, d: 0.85, k: 'pre'},
-  {w: 0.62, h: 1.25, d: 0.85, k: 'pre'},
-];
-const LOWER: TK[] = [
-  {w: 0.6, h: 1.1, d: 0.8, k: 'pre'},
-  {w: 0.6, h: 1.3, d: 0.65, k: 'can'},
-  {w: 0.5, h: 1.06, d: 0.46, k: 'inc'},
-  {w: 0.46, h: 1.0, d: 0.44, k: 'inc'},
-  {w: 0.46, h: 1.0, d: 0.44, k: 'inc'},
-  {w: 0.5, h: 1.06, d: 0.46, k: 'inc'},
-  {w: 0.6, h: 1.3, d: 0.65, k: 'can'},
-  {w: 0.6, h: 1.1, d: 0.8, k: 'pre'},
-];
-const GAP = 0.025;
+const half = (side: TK[]) => [...[...side].reverse(), ...side];
+const UPPER: TK[] = half([
+  {w: 0.84, h: 1.2, d: 0.5, k: 'inc'},
+  {w: 0.66, h: 1.06, d: 0.48, k: 'inc'},
+  {w: 0.7, h: 1.18, d: 0.68, k: 'can'},
+  {w: 0.64, h: 1.0, d: 0.85, k: 'pre'},
+  {w: 0.62, h: 0.95, d: 0.85, k: 'pre'},
+  {w: 0.95, h: 1.0, d: 1.0, k: 'pre'},
+  {w: 0.9, h: 0.92, d: 0.95, k: 'pre'},
+]);
+const LOWER: TK[] = half([
+  {w: 0.5, h: 1.18, d: 0.44, k: 'inc'},
+  {w: 0.55, h: 1.18, d: 0.46, k: 'inc'},
+  {w: 0.62, h: 1.26, d: 0.64, k: 'can'},
+  {w: 0.64, h: 1.05, d: 0.8, k: 'pre'},
+  {w: 0.66, h: 1.0, d: 0.82, k: 'pre'},
+  {w: 1.0, h: 0.92, d: 0.98, k: 'pre'},
+  {w: 0.95, h: 0.86, d: 0.95, k: 'pre'},
+]);
+const GAP = 0.006;
 const arc = (ts: TK[], R: number) => {
   const tot = ts.reduce((a, b) => a + b.w + GAP, 0);
   let s = -tot / 2;
@@ -99,8 +96,8 @@ const arc = (ts: TK[], R: number) => {
 const sgnp = (v: number, p: number) => Math.sign(v) * Math.pow(Math.abs(v), p);
 const nz = (x: number, y: number, z: number, sd: number) => 0.5 + 0.25 * Math.sin(x * 9.1 + sd) * Math.sin(y * 7.3 + sd * 1.7) + 0.25 * Math.sin(z * 11.7 + x * 3.1 + sd * 0.7) * Math.sin(y * 13.1 - sd);
 const C_EDGE = new THREE.Color('#CBD3D8'),
-  C_BODY = new THREE.Color('#F3EEE3'),
-  C_NECK = new THREE.Color('#DDBE82'),
+  C_BODY = new THREE.Color('#F8F7F3'),
+  C_NECK = new THREE.Color('#EBDDC0'),
   C_STAIN = new THREE.Color('#7A4A1C'),
   C_STAIN2 = new THREE.Color('#B0852F');
 const toothGeo = (tk: TK, stain: number, sd: number) => {
@@ -112,20 +109,25 @@ const toothGeo = (tk: TK, stain: number, sd: number) => {
       y = pos.getY(i),
       z = pos.getZ(i);
     const u = (y + 1) / 2; // 0 incisal → 1 neck
-    const xs = sgnp(x, tk.k === 'can' ? 0.85 : 0.62);
+    const ring = Math.sqrt(Math.max(0, 1 - y * y));
+    const xr = ring > 1e-4 ? x / ring : 0,
+      zr = ring > 1e-4 ? z / ring : 0;
+    const xs = sgnp(xr, tk.k === 'can' ? 0.7 : 0.38);
+    const zs = sgnp(zr, 0.8);
     let fw = 1;
-    if (tk.k === 'inc') fw = 1 - 0.32 * Math.pow(u, 1.7);
-    if (tk.k === 'pre') fw = 1 - 0.28 * Math.pow(u, 2);
-    if (tk.k === 'can') fw = (0.18 + 0.82 * ss(0, 0.5, u)) * (1 - 0.25 * u * u);
-    const sy = tk.k === 'can' ? sgnp(y, 0.8) : sgnp(y, 0.5);
-    const X = (xs * tk.w * fw) / 2 + (tk.k === 'inc' ? 0.02 * Math.sin(xs * 6 + sd) * (1 - u) * (u < 0.08 ? 1 : 0) : 0);
-    const Y = ((sy + 1) / 2) * tk.h;
-    let Z = (z * tk.d * (0.6 + 0.4 * Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5 + 0.3))) / 2;
-    if (z > 0) Z = Z * 0.82 + 0.05 * (1 - xs * xs) * (1 - u * 0.5);
+    if (tk.k === 'inc') fw = 1 - 0.14 * Math.pow(u, 1.6);
+    if (tk.k === 'pre') fw = 1 - 0.16 * Math.pow(u, 1.6);
+    if (tk.k === 'can') fw = (0.3 + 0.7 * ss(0, 0.45, u)) * (1 - 0.15 * u * u);
+    const cr = tk.k === "inc" ? 0.09 : 0.16; // rounded incisal corners
+    const fe = u < cr ? Math.sqrt(Math.max(0, 1 - Math.pow((cr - u) / cr, 2))) : 1;
+    const X = (xs * tk.w * fw * (0.55 + 0.45 * fe)) / 2;
+    const Y = u * tk.h;
+    let Z = (zs * tk.d * fe * (0.62 + 0.38 * Math.sin(Math.min(1, u * 1.3) * Math.PI * 0.5 + 0.3))) / 2;
+    if (z > 0) Z = Z * 0.72 + 0.04 * (1 - xs * xs) * (1 - u * 0.5) * fe;
     pos.setXYZ(i, X, Y, Z);
     const c = u < 0.14 ? C_EDGE.clone().lerp(C_BODY, u / 0.14) : C_BODY.clone().lerp(C_NECK, ss(0.45, 1, u));
     // ambient occlusion toward the sides (interproximal) and the gum line
-    const ao = 1 - 0.32 * Math.pow(Math.abs(xs), 5) - 0.22 * ss(0.85, 1, u);
+    const ao = 1 - 0.12 * Math.pow(Math.abs(xs), 8) - 0.15 * ss(0.88, 1, u);
     c.multiplyScalar(ao);
     if (stain > 0) {
       const n = nz(X * 4, Y * 4, Z * 4, sd);
@@ -142,10 +144,10 @@ const toothGeo = (tk: TK, stain: number, sd: number) => {
 };
 // gum: a parametric sheet following the arch, scalloped over each tooth with papillae between
 const gumGeo = (teeth: ReturnType<typeof arc>, R: number, up: 1 | -1, base: number, len: number) => {
-  const NS = 220,
-    NV = 26;
-  const s0 = teeth[0].s - teeth[0].w / 2 - 0.4,
-    s1 = teeth[teeth.length - 1].s + teeth[teeth.length - 1].w / 2 + 0.4;
+  const NS = 320,
+    NV = 30;
+  const s0 = teeth[0].s - teeth[0].w / 2 - 0.1,
+    s1 = teeth[teeth.length - 1].s + teeth[teeth.length - 1].w / 2 + 0.1;
   const pos: number[] = [],
     col: number[] = [],
     idx: number[] = [];
@@ -160,19 +162,21 @@ const gumGeo = (teeth: ReturnType<typeof arc>, R: number, up: 1 | -1, base: numb
     const f = Math.min(1, Math.max(0, (s - (tj.s - tj.w / 2 - GAP / 2)) / (tj.w + GAP)));
     return {h: a.h + (b.h - a.h) * k, d: a.d + (b.d - a.d) * k, f};
   };
-  const pale = new THREE.Color('#E99AA2'),
-    deep = new THREE.Color('#B44657');
+  const pale = new THREE.Color('#EFA0AA'),
+    deep = new THREE.Color('#D46C7C');
   for (let i = 0; i <= NS; i++) {
     const s = s0 + ((s1 - s0) * i) / NS;
     const {h, d, f} = at(s);
     const sc = Math.pow(Math.sin(Math.PI * f), 0.7);
-    const yg = h - 0.36 + 0.29 * sc;
+    const yg = h - 0.5 + 0.36 * sc;
     for (let j = 0; j <= NV; j++) {
       const v = j / NV;
-      const lift = Math.pow(v, 1.25) * len;
-      const roll = 0.13 * ss(0, 0.12, v) - 0.05 * ss(0.12, 0.4, v);
-      const emin = 0.07 * Math.pow(Math.sin(Math.PI * f), 2) * ss(0.05, 0.4, v) * (1 - ss(0.6, 1, v));
-      const b = (d / 2) * 0.82 + 0.04 + roll + emin - (j === 0 ? 0.08 : 0) - 0.25 * ss(0.7, 1, v);
+      const ph = v * Math.PI;
+      const lift = ((1 - Math.cos(ph)) / 2) * len;
+      const roll = 0.1 * ss(0, 0.08, v);
+      const pil = 0.3 * Math.pow(Math.sin(ph), 0.8) - 0.3 * ss(0.75, 1, v);
+      const emin = 0.06 * Math.pow(Math.sin(Math.PI * f), 2) * ss(0.04, 0.3, v) * (1 - ss(0.45, 0.8, v));
+      const b = (d / 2) * 0.72 + 0.03 + roll + pil + emin - (j === 0 ? 0.08 : 0);
       const a = s / R;
       const n = nz(s * 3, v * 5, 0, 3);
       const y = base + up * (yg + lift + (j === 0 ? -0.03 : 0));
@@ -196,9 +200,9 @@ const gumGeo = (teeth: ReturnType<typeof arc>, R: number, up: 1 | -1, base: numb
   g.computeVertexNormals();
   return g;
 };
-const R_UP = 3.3,
-  R_LO = 2.95,
-  LO_BASE = 0.22,
+const R_UP = 3.0,
+  R_LO = 2.72,
+  LO_BASE = 0.42,
   LO_Z = -0.36;
 export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright = 0, frost = 0, foam = 0}) => {
   const env = useEnv();
@@ -206,17 +210,16 @@ export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright 
   const lo = useMemo(() => arc(LOWER, R_LO), []);
   const sk = Math.round(stain * 12) / 12;
   const geos = useMemo(() => ({up: up.map((tk, i) => toothGeo(tk, sk, i * 1.7)), lo: lo.map((tk, i) => toothGeo(tk, sk * 0.8, i * 2.3 + 5))}), [up, lo, sk]);
-  const gums = useMemo(() => ({up: gumGeo(up, R_UP, 1, 0, 2.6), lo: gumGeo(lo, R_LO, -1, LO_BASE, 2.4)}), [up, lo]);
-  const toothCol = new THREE.Color('#FFFFFF').lerp(new THREE.Color('#F2C866'), yellow * (1 - bright) * 0.85).lerp(new THREE.Color('#F6FAFF'), bright * 0.35);
-  const toothMat = <meshPhysicalMaterial vertexColors color={toothCol} roughness={0.1} clearcoat={1} clearcoatRoughness={0.03} specularIntensity={1} envMap={env} envMapIntensity={0.55} />;
-  const gumMat = <meshPhysicalMaterial vertexColors roughness={0.32} clearcoat={1} clearcoatRoughness={0.07} sheen={0.5} sheenColor="#FFC4CC" envMap={env} envMapIntensity={0.5} side={THREE.DoubleSide} />;
+  const gums = useMemo(() => ({up: gumGeo(up, R_UP, 1, 0, 1.7), lo: gumGeo(lo, R_LO, -1, LO_BASE, 1.6)}), [up, lo]);
+  const toothCol = new THREE.Color('#FFFFFF').lerp(new THREE.Color('#F2C866'), yellow * (1 - bright) * 0.62).lerp(new THREE.Color('#F6FAFF'), bright * 0.35);
+  const toothMat = <meshPhysicalMaterial vertexColors color={toothCol} roughness={0.22} clearcoat={0.5} clearcoatRoughness={0.2} specularIntensity={0.6} envMap={env} envMapIntensity={0.22} />;
+  const gumMat = <meshPhysicalMaterial vertexColors roughness={0.45} clearcoat={0.35} clearcoatRoughness={0.3} sheen={0.3} sheenColor="#FFC4CC" envMap={env} envMapIntensity={0.15} side={THREE.DoubleSide} />;
   return (
     <group position={[TEETH.x, TEETH.y, TEETH.z]}>
       <color attach="background" args={['#160405']} />
       <hemisphereLight args={['#FFF0EA', '#3A1012', 0.3]} />
       <directionalLight position={[2.5, 4, 7]} color="#FFF4EA" intensity={1.25} />
       <pointLight position={[-1.5, 0.5, 4]} color="#FFE8D8" intensity={1.1} distance={10} decay={1.6} />
-      <pointLight position={[1.4, 1.6, 4.5]} color="#FFFFFF" intensity={2.2} distance={6} decay={2} />
       <pointLight position={[-3, 3.5, -1.5]} color="#FF9AA0" intensity={6} distance={9} decay={1.5} />
       {/* mouth interior */}
       <mesh position={[0, 0, -3.2]}>
@@ -644,7 +647,7 @@ export const Macro: React.FC<MacroProps> = ({t, scratch = 0, pits = 0, fill = 0,
       </instancedMesh>
       <instancedMesh ref={capRef} args={[undefined, undefined, cells.length]}>
         <sphereGeometry args={[CELL * 0.46, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <meshPhysicalMaterial color={base} roughness={0.16} clearcoat={1} clearcoatRoughness={0.04} specularIntensity={1} envMap={env} envMapIntensity={color ? 0.3 : 0.28} />
+        <meshPhysicalMaterial color={base} roughness={0.3} clearcoat={0.4} clearcoatRoughness={0.2} specularIntensity={0.6} envMap={env} envMapIntensity={0.15} />
       </instancedMesh>
       {/* abrasive chunks dragging across */}
       {abrasive > 0 &&
@@ -694,7 +697,7 @@ export const Macro: React.FC<MacroProps> = ({t, scratch = 0, pits = 0, fill = 0,
           return (
             <mesh key={`x${i}`} position={[c.x + Math.sin(t + i) * 0.1 * (1 - k), h + 0.15 + (1 - k) * 4, c.z]} rotation={[(1 - k) * 3 + i, (1 - k) * 2, 0]} scale={(0.12 + rr(i + 12) * 0.12) * (1 - 0.35 * k)}>
               <octahedronGeometry args={[1, 0]} />
-              <meshPhysicalMaterial color="#F4F6F8" roughness={0.15} clearcoat={1} flatShading envMap={env} envMapIntensity={0.8} transparent opacity={crystals} />
+              <meshPhysicalMaterial color="#E4E6E8" roughness={0.4} clearcoat={0.3} flatShading envMap={env} envMapIntensity={0.15} transparent opacity={crystals} />
             </mesh>
           );
         })}
