@@ -540,7 +540,7 @@ const Products: React.FC = () => {
   const t = useT();
   if (t < T.prod + 0.5 || (t >= T.klinik && t < T.shop) || t >= T.loop) return null;
   let L = {gx: 320, px: 760, top: 400, w: 250};
-  if (t >= T.shop && t < T.cta) L = {gx: 410, px: 670, top: 700, w: 190};
+  if (t >= T.shop && t < T.cta) L = {gx: 420, px: 660, top: 670, w: 160};
   if (t >= T.cta) L = {gx: 400, px: 680, top: 300 + (1 - ss(T.cta, T.cta + 0.8, t)) * 100, w: 230};
   const at = t >= T.shop && t < T.cta ? T.shop : T.prod + 0.6;
   const bottle = (src: string, x: number, a: number) => {
@@ -670,8 +670,8 @@ const CAM: CK[] = [
   [62.2, 540, 900, 1.08, 1.5],
   [T.klinik, 540, 960, 1, 0],
   [T.shop, 540, 960, 1, 0],
-  [72.4, 540, 600, 1.18],
-  [74.2, 600, 600, 1.18],
+  [72.4, 540, 680, 1.1],
+  [74.2, 580, 680, 1.1],
   [T.cta, 540, 960, 1, 0.6],
   [T.loop, 180, 300, 1.7, 0],
   [79.9, 480, 1500, 1.45, 0.35],
@@ -739,7 +739,7 @@ const SFX: [string, number, number, number?][] = [
   ['pop', 18.3, 0.45],
   ['pop', 27.45, 0.4],
   ['horn', 28.9, 0.35, 1.8],
-  ['alarm', 34.1, 0.22, 2.6],
+  ['siren', 34.1, 0.3, 3.4],
   ['stamp', 39.6, 0.45, 0.9],
   ['bubbles', 40.6, 0.35],
   ['stamp', 42.34, 0.6, 1.0],
@@ -780,7 +780,7 @@ export const Aina1Video: React.FC<{watermark?: string; watermarkOpacity?: number
           <PointerLabel text="ALOE VERA" at={53.08} to={T.warn} x={190} y={560} px={110} py={640} size={34} />
           <PointerLabel text="VITAMIN E" at={53.92} to={T.warn} x={210} y={1080} px={120} py={980} size={34} />
           <PointerLabel text="NIACINAMIDE" at={57.56} to={T.warn} x={860} y={1060} px={780} py={860} size={32} />
-          <PointerLabel text="LACTIC ACID" at={58.62} to={T.warn} x={880} y={1140} px={800} py={960} size={32} />
+          <PointerLabel text="LACTIC ACID" at={58.62} to={T.warn} x={900} y={1210} px={810} py={1110} size={32} />
           <PointerLabel text="CHAMOMILE" at={59.48} to={T.warn} x={930} y={520} px={980} py={600} size={32} />
           <PointerLabel text="CRANBERRY" at={60.24} to={T.warn} x={880} y={760} px={970} py={900} size={32} />
           <Badge text="UNTUK KEGUNAAN LUARAN SAHAJA" at={61.4} to={T.klinik} x={540} y={1160} color="navy" icon="alert" size={38} />
@@ -798,7 +798,7 @@ export const Aina1Video: React.FC<{watermark?: string; watermarkOpacity?: number
         <Burst at={82.42} x={540} y={760} />
       </ShakeWrap>
       <Hud kind="rw" label="UNDUR" from={T.dive} to={10.4} />
-      <Disclaimer text="UNTUK KEGUNAAN LUARAN SAHAJA" at={T.shop} to={T.cta} y={1420} />
+      <Disclaimer text="UNTUK KEGUNAAN LUARAN SAHAJA" at={T.shop} to={T.cta} y={1520} size={26} />
       <Caption1 phrases={PHRASES} y={capY} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <Audio src={staticFile('aina1/voice.mp3')} />

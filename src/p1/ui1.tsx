@@ -297,8 +297,8 @@ export const Halftone: React.FC<{opacity?: number}> = ({opacity = 0.1}) => (
   <div style={{position: 'absolute', inset: 0, opacity, mixBlendMode: 'multiply', backgroundImage: `radial-gradient(${INK} 28%, transparent 30%)`, backgroundSize: '12px 12px', pointerEvents: 'none'}} />
 );
 
-export const Disclaimer: React.FC<{text: string; at: number; to?: number; y?: number}> = ({text, at, to, y = 1420}) => {
+export const Disclaimer: React.FC<{text: string; at: number; to?: number; y?: number; size?: number}> = ({text, at, to, y = 1420, size = 30}) => {
   const t = useT();
   if (t < at || (to !== undefined && t > to)) return null;
-  return <div style={{position: 'absolute', top: y, width: '100%', textAlign: 'center', fontFamily: F_PIX, fontWeight: 700, fontSize: 30, color: '#fff', letterSpacing: 2, ...pixStroke(6)}}>{text}</div>;
+  return <div style={{position: 'absolute', top: y, width: '100%', textAlign: 'center', fontFamily: F_PIX, fontWeight: 700, fontSize: size, color: '#fff', letterSpacing: 2, ...pixStroke(6)}}>{text}</div>;
 };
