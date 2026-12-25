@@ -31,7 +31,7 @@ export const chunks7 = (words: Word7[], max = 4) => {
   flush();
   return out;
 };
-export const Caption7: React.FC<{words: Word7[]; y?: number; size?: number}> = ({words, y = 1372, size = 54}) => {
+export const Caption7: React.FC<{words: Word7[]; y?: number; size?: number; strong?: boolean}> = ({words, y = 1372, size = 54, strong}) => {
   const t = useT();
   const cs = React.useMemo(() => chunks7(words), [words]);
   const i = cs.findIndex((c, k) => t >= c.start - 0.05 && t < (cs[k + 1]?.start ?? c.end + 0.5) - 0.02 && t < c.end + 0.8);
@@ -39,7 +39,7 @@ export const Caption7: React.FC<{words: Word7[]; y?: number; size?: number}> = (
   const c = cs[i];
   const o = fadeIn(t, c.start - 0.05, 0.12);
   return (
-    <div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', fontFamily: FONT, fontWeight: 600, fontSize: size, lineHeight: 1.15, color: '#fff', textShadow: SHADOW, opacity: o, transform: `translateY(${(1 - o) * 8}px)`}}>
+    <div style={{position: 'absolute', left: 60, right: 60, top: y, textAlign: 'center', fontFamily: FONT, fontWeight: 600, fontSize: size, lineHeight: 1.15, color: '#fff', textShadow: strong ? '0 2px 4px rgba(0,0,0,0.85), 0 0 14px rgba(0,0,0,0.7), 0 0 30px rgba(0,0,0,0.45)' : SHADOW, opacity: o, transform: `translateY(${(1 - o) * 8}px)`}}>
       {c.text}
     </div>
   );
