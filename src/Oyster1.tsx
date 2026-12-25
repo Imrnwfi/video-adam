@@ -4,9 +4,12 @@ import {AbsoluteFill, Audio, Img, Sequence, staticFile, useVideoConfig} from 're
 import {Handle3} from './s3/ui3';
 import captions from './captions-oyster1.json';
 import {Bacteria, blob, C, cam, cellsTex, clamp, drop, ell, noiseTex, sEll, face, KakPH, line, OUT, Pix, PH, poly, PW, rect, rr, skinLayers, ss, stink, txt, vgrad} from './p1/pix1';
+import warp from './p1/warp-oyster1.json';
+import {makeWarp, WarpCtx} from './p1/ui1';
 import {Badge, BigX, buildPhrases, Burst, Caption1, ChevronWipe, Disclaimer, F_PIX, Flash, Halftone, Hud, INK, NameTag, PointerLabel, popK, SectionTag, useT, YEL, ZoomBracket} from './p1/ui1';
 
-export const OYSTER1_S = 76.6;
+const WARP = makeWarp(warp.bp);
+export const OYSTER1_S = 60.6;
 
 const KEYS = ['berbau', 'lima', 'hormon', 'haid', 'berubah', 'peluh', 'berpeluh', 'ketat', 'panas', 'kebersihan', 'cecair', 'menyenangkan', 'bakteria', 'jangkitan', 'kuat', 'hanyir', 'gatal', 'keputihan', 'doktor', 'pencuci', 'pewangi', 'keseimbangan', 'intim', 'sesuai', 'hana', 'period', 'hijau', 'daily', 'pink', 'luaran', 'beg', 'cuba'];
 const PHRASES = buildPhrases(captions as any, KEYS, 4);
@@ -248,7 +251,6 @@ const bag = (c: C, x: number, y: number, s: number) => {
   c.stroke();
   poly(c, [x - 22 * s, y - 18 * s, x + 22 * s, y - 18 * s, x + 26 * s, y + 20 * s, x - 26 * s, y + 20 * s], {fill: '#FFD23F', lw: 1.8});
   rect(c, x - 22 * s, y - 18 * s, 44 * s, 6 * s, {fill: '#F5B800', stroke: null});
-  txt(c, 'BELI', x, y + 4 * s, 12 * s, '#fff');
 };
 
 // ---------- scene renderers ----------
@@ -423,7 +425,7 @@ const drawS2 = (c: C, t: number) => {
 const S3_DROPS = [30, 60, 95, 125, 230, 255];
 const drawS3 = (c: C, t: number) => {
   const u = t - T.s3;
-  const z = 1 + 0.35 * ss(0, 8.5, u);
+  const z = 1;
   const top = 240;
   c.save();
   cam(c, 135, 250, z);
@@ -738,13 +740,94 @@ const Counter: React.FC = () => {
         return (
           <div key={n} style={{position: 'relative', transform: `translateY(${-jump}px) scale(${k * (five ? 1.15 : 1)})`}}>
             {five && t > 4.3 && (
-              <div style={{position: 'absolute', top: -150, left: '50%', transform: `translateX(-50%) scale(${popK(t, 4.3)}) rotate(${Math.sin(t * 8) * 8}deg)`, fontFamily: F_PIX, fontWeight: 700, fontSize: 130, color: YEL, WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', textShadow: `0 10px 0 ${INK}`}}>?</div>
+              <div style={{position: 'absolute', top: -150, left: '50%', transform: `translateX(-50%) scale(${popK(t, 4.3)}) rotate(${Math.sin(t * 8) * 8}deg)`, fontFamily: 'Montserrat', fontWeight: 900, fontSize: 130, color: YEL, WebkitTextStroke: `14px ${INK}`, paintOrder: 'stroke fill', textShadow: `0 10px 0 ${INK}`}}>?</div>
             )}
-            <div style={{width: 160, height: 190, background: five ? (blink ? '#FFD23F' : '#E8344E') : '#2A2F6B', border: `8px solid ${INK}`, borderRadius: 12, boxShadow: `0 12px 0 ${INK}, inset 0 -12px 0 rgba(0,0,0,0.25), inset 0 8px 0 rgba(255,255,255,0.25)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: F_PIX, fontWeight: 700, fontSize: 130, color: five && blink ? INK : '#fff', textShadow: five && blink ? 'none' : `0 8px 0 ${INK}`}}>{n}</div>
+            <div style={{width: 160, height: 190, background: five ? (blink ? '#FFD23F' : '#E8344E') : '#2A2F6B', border: `8px solid ${INK}`, borderRadius: 12, boxShadow: `0 12px 0 ${INK}, inset 0 -12px 0 rgba(0,0,0,0.25), inset 0 8px 0 rgba(255,255,255,0.25)`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 120, color: five && blink ? INK : '#fff', textShadow: five && blink ? 'none' : `0 8px 0 ${INK}`}}>{n}</div>
           </div>
         );
       })}
     </div>
+  );
+};
+
+type CK = [number, number, number, number, number?]; // [t, x, y, zoom, easeDur]
+const CAM: CK[] = [
+  [0, 540, 960, 1, 0],
+  [T.s1, 540, 960, 1, 0],
+  [8.0, 540, 640, 1.3],
+  [9.1, 520, 1000, 1.35],
+  [10.4, 540, 900, 1.12],
+  [11.38, 840, 1050, 1.4],
+  [12.6, 600, 960, 1.1],
+  [T.s2, 540, 960, 1, 0],
+  [15.9, 400, 560, 1.45],
+  [17.6, 860, 260, 1.5],
+  [18.5, 540, 700, 1.1],
+  [T.split, 540, 960, 1, 0.3],
+  [21.28, 270, 900, 1.3],
+  [23.06, 810, 900, 1.3],
+  [T.s3, 540, 960, 1, 0],
+  [25.4, 540, 960, 1.15],
+  [27.54, 220, 900, 1.65],
+  [28.56, 500, 900, 1.65],
+  [29.84, 920, 900, 1.65],
+  [30.7, 700, 800, 1.35],
+  [32.3, 540, 900, 1.08],
+  [T.s4, 540, 960, 1, 0],
+  [34.4, 700, 800, 1.25],
+  [35.9, 300, 900, 1.25],
+  [37.28, 540, 430, 1.35],
+  [38.9, 540, 960, 1.05],
+  [T.klinik, 540, 960, 1, 0],
+  [T.s5, 540, 960, 1, 0],
+  [48.5, 640, 1050, 1.3],
+  [50.6, 560, 1150, 1.4],
+  [51.4, 300, 1100, 1.4],
+  [52.26, 640, 1150, 1.35],
+  [53.72, 600, 1000, 1.12],
+  [T.think, 540, 960, 1, 0],
+  [57.4, 560, 980, 1.12],
+  [59.0, 700, 800, 1.2],
+  [T.prod, 540, 960, 1, 0],
+  [62.32, 400, 860, 1.16],
+  [63.9, 680, 860, 1.16],
+  [65.48, 540, 1150, 1.2],
+  [68.38, 540, 1100, 1.35],
+  [70.0, 540, 960, 1.04],
+  [T.cta, 540, 960, 1, 0.6],
+];
+const camAt = (t: number) => {
+  let x = 540;
+  let y = 960;
+  let z = 1;
+  for (const [kt, kx, ky, kz, d = 0.45] of CAM) {
+    if (t < kt) break;
+    const k = d <= 0 ? 1 : ss(kt, kt + d, t);
+    x += (kx - x) * k;
+    y += (ky - y) * k;
+    z += (kz - z) * k;
+  }
+  // keep the view inside the frame
+  x = clamp(x, 540 / z, 1080 - 540 / z);
+  y = clamp(y, 960 / z, 1920 - 960 / z);
+  return {x, y, z};
+};
+const CamWrap: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const t = useT();
+  const {x, y, z} = camAt(t);
+  // slow drift so the frame never sits still
+  const dx = Math.sin(t * 0.7) * 6;
+  const dy = Math.cos(t * 0.55) * 6;
+  return <div style={{position: 'absolute', inset: 0, transformOrigin: '0 0', transform: `translate(${540 + dx}px,${960 + dy}px) scale(${z * 1.012}) translate(${-x}px,${-y}px)`}}>{children}</div>;
+};
+
+const BagLabel: React.FC = () => {
+  const t = Math.floor(useT() * 12) / 12;
+  if (t < T.cta + 0.3) return null;
+  const k = popK(t, T.cta + 0.3);
+  const bounce = t > 74.84 ? Math.abs(Math.sin((t - 74.84) * 9)) * 9 * Math.exp(-(t - 74.84) * 1.2) : Math.abs(Math.sin(t * 4)) * 2;
+  return (
+    <div style={{position: 'absolute', left: 540, top: (360 - bounce + 4 * 1.3 * k) * 4, transform: `translate(-50%,-50%) scale(${k})`, fontFamily: 'Montserrat', fontWeight: 900, fontSize: 56, color: '#fff', WebkitTextStroke: `10px ${INK}`, paintOrder: 'stroke fill', letterSpacing: 2}}>BELI</div>
   );
 };
 
@@ -798,28 +881,32 @@ const SFX: [string, number, number, number?][] = [
   ['pop', 74.84, 0.55],
 ];
 
-export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
+export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = (props) => (
+  <WarpCtx.Provider value={WARP.inv}>
+    <Body {...props} />
+  </WarpCtx.Provider>
+);
+
+const Body: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const {fps} = useVideoConfig();
-  const t = useT();
   const capY = (tt: number) => (tt >= T.cta + 0.3 ? 1030 : 1300);
   return (
     <AbsoluteFill style={{background: '#1A1420'}}>
       <ShakeWrap>
+       <CamWrap>
         <Scene />
         <Products />
         <Counter />
         {/* labels */}
         <PointerLabel text="HAID" at={11.38} to={T.s2} x={890} y={900} px={888} py={1020} />
         <NameTag text="KAK pH" at={9.1} to={11.3} x={480} y={880} />
-        <Hud kind="rw" label="UNDUR" from={6.5} to={9.2} />
-        <Hud kind="ff" label="30 MINIT" from={15.9} to={18.9} />
         <BigX at={17.75} to={T.split} x={888} y={208} size={150} />
         <PointerLabel text="TIADA ANGIN" at={17.9} to={T.split} x={640} y={400} px={830} py={240} />
         <PointerLabel text="SELUAR KETAT" at={21.28} to={T.s3} x={270} y={560} px={270} py={700} />
         <PointerLabel text="TEMPAT PANAS" at={23.06} to={T.s3} x={810} y={560} px={810} py={690} />
-        <PointerLabel text="PELUH" at={27.54} to={T.s4} x={230} y={640} px={200} py={880} />
-        <PointerLabel text="LEMBAP" at={28.56} to={T.s4} x={500} y={560} px={480} py={880} />
-        <PointerLabel text="SISA CECAIR" at={29.84} to={T.s4} x={860} y={600} px={960} py={880} />
+        <PointerLabel text="PELUH" at={27.54} to={T.s4} x={240} y={760} px={240} py={925} />
+        <PointerLabel text="LEMBAP" at={28.56} to={T.s4} x={500} y={760} px={500} py={925} />
+        <PointerLabel text="SISA CECAIR" at={29.84} to={T.s4} x={900} y={760} px={920} py={925} />
         <NameTag text="KAK pH" at={29.0} to={29.8} x={720} y={630} />
         <PointerLabel text="BAKTERIA BAIK" at={34.0} to={35.4} x={300} y={520} px={240} py={650} />
         <PointerLabel text="BAKTERIA JAHAT" at={35.2} to={37.2} x={760} y={480} px={700} py={620} />
@@ -827,7 +914,7 @@ export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: numb
         <Badge text="GATAL" at={40.52} to={T.klinik} x={810} y={1110} color="red" icon="alert" size={40} rot={3} />
         <Badge text="KEPUTIHAN LUAR BIASA" at={41.32} to={T.klinik} x={540} y={1200} color="red" icon="alert" size={38} />
         <Badge text="PERIKSA DOKTOR" at={45.34} to={T.s5} x={540} y={1180} color="blue" icon="check" size={46} />
-        <Badge text="TERLALU KUAT" at={51.14} to={T.think} x={760} y={440} color="red" icon="no" size={42} rot={-4} />
+        <Badge text="TERLALU KUAT" at={51.14} to={T.think} x={420} y={720} color="red" icon="no" size={42} rot={-4} />
         <PointerLabel text="PEWANGI" at={52.26} to={T.think} x={850} y={860} px={640} py={1160} />
         <BigX at={53.72} to={T.think - 0.2} x={640} y={1060} size={360} />
         <Burst at={53.72} x={640} y={1060} />
@@ -841,6 +928,10 @@ export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: numb
         <Flash at={53.72} dur={0.1} max={0.7} />
         <Flash at={T.prod} dur={0.2} max={0.6} />
         <ChevronWipe at={T.think - 0.3} dur={0.7} />
+       </CamWrap>
+        <Hud kind="rw" label="UNDUR" from={6.5} to={9.2} />
+        <Hud kind="ff" label="30 MINIT" from={15.9} to={18.9} />
+        <BagLabel />
         <ChevronWipe at={T.s3 - 0.25} dur={0.6} />
       </ShakeWrap>
       <SectionTag n={1} from={T.s1} to={T.s2} />
@@ -850,9 +941,9 @@ export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: numb
       <SectionTag n={5} from={T.s5} to={T.think} />
       <Caption1 phrases={PHRASES} y={capY} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
-      <Audio src={staticFile('oyster1/voice.mp3')} />
+      <Audio src={staticFile('oyster1/voice_fast.mp3')} />
       {SFX.map(([s, a, v, len], i) => (
-        <Sequence key={i} from={Math.round(a * fps)}>
+        <Sequence key={i} from={Math.round(WARP.fwd(a) * fps)}>
           <Audio src={staticFile(`oyster1/sfx/${s}.mp3`)} volume={(fr) => v * Math.min(1, Math.max(0, ((len ?? 2) * fps - fr) / 8))} />
         </Sequence>
       ))}

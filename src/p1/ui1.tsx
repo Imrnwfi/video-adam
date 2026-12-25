@@ -6,10 +6,34 @@ export const F_PIX = '"Pixelify Sans", monospace';
 export const INK = '#1A1420';
 export const YEL = '#FFD23F';
 
+// story-time warp: components are written in the original VO timeline; the context maps real time → story time.
+export const WarpCtx = React.createContext<(t: number) => number>((t) => t);
 export const useT = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  return f / fps;
+  const inv = React.useContext(WarpCtx);
+  return inv(f / fps);
+};
+export const makeWarp = (bp: number[][]) => {
+  const map = (t: number, from: 0 | 1) => {
+    const to = 1 - from;
+    if (t <= bp[0][from]) return bp[0][to];
+    for (let i = 1; i < bp.length; i++) {
+      const a = bp[i - 1];
+      const b = bp[i];
+      if (t <= b[from]) {
+        if (b[from] === a[from]) return b[to];
+        return a[to] + ((t - a[from]) / (b[from] - a[from])) * (b[to] - a[to]);
+      }
+    }
+    const l = bp[bp.length - 1];
+    return l[to] + (t - l[from]);
+  };
+  // inv: in a cut gap, story time jumps; pick the end of the gap
+  return {fwd: (t: number) => map(t, 0), inv: (t: number) => {
+    for (let i = 1; i < bp.length; i++) if (bp[i][1] === bp[i - 1][1] && Math.abs(t - bp[i][1]) < 1e-6) return bp[i][0];
+    return map(t, 1);
+  }};
 };
 const cl = (v: number) => Math.max(0, Math.min(1, v));
 // stepped pop: 0 → 1.15 → 1 in ~0.25s, quantized to frames (pixel feel)
@@ -69,9 +93,9 @@ export const Caption1: React.FC<{phrases: Phrase[]; y?: number | ((t: number) =>
   const top = typeof y === 'function' ? y(t) : y;
   return (
     <div style={{position: 'absolute', left: 60, right: 60, top, textAlign: 'center', transform: `scale(${0.85 + 0.15 * k})`, transformOrigin: '50% 50%'}}>
-      <span style={{fontFamily: F_PIX, fontWeight: 700, fontSize: 62, lineHeight: 1.15, color: '#fff', letterSpacing: 1, ...pixStroke(7)}}>
+      <span style={{fontFamily: F_PIX, fontWeight: 700, fontSize: 64, lineHeight: 1.25, color: '#fff', letterSpacing: 1, ...pixStroke(11), background: 'rgba(26,20,32,0.55)', padding: '4px 22px 10px', borderRadius: 10, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone'}}>
         {p.words.map((w, j) => (
-          <span key={j} style={{color: w.k ? YEL : '#fff', opacity: t >= w.s - 0.08 ? 1 : 0}}>
+          <span key={j} style={{color: w.k ? YEL : '#fff', display: t >= w.s - 0.08 ? 'inline' : 'none'}}>
             {w.t}
             {j < p.words.length - 1 ? ' ' : ''}
           </span>
