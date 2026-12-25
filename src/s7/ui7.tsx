@@ -46,11 +46,11 @@ export const Caption7: React.FC<{words: Word7[]; y?: number; size?: number; stro
 };
 
 /* label at the top naming the subject ("Permukaan enamel", "Malam") */
-export const TopLabel7: React.FC<{text: string; at: number; until?: number; y?: number}> = ({text, at, until = 1e9, y = 340}) => {
+export const TopLabel7: React.FC<{text: string; at: number; until?: number; y?: number; strong?: boolean}> = ({text, at, until = 1e9, y = 340, strong}) => {
   const t = useT();
   if (t < at || t >= until) return null;
   const o = fadeIn(t, at, 0.25) * (1 - fadeIn(t, until - 0.2, 0.2));
-  return <div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', fontFamily: FONT, fontWeight: 600, fontSize: 40, color: '#fff', textShadow: SHADOW, opacity: o}}>{text}</div>;
+  return <div style={{position: 'absolute', left: 0, right: 0, top: y, textAlign: 'center', fontFamily: FONT, fontWeight: 600, fontSize: 40, color: '#fff', textShadow: strong ? '0 2px 4px rgba(0,0,0,0.85), 0 0 14px rgba(0,0,0,0.7), 0 0 30px rgba(0,0,0,0.45)' : SHADOW, opacity: o}}>{text}</div>;
 };
 
 /* small white pill with dark text (character name, product name) */

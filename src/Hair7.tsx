@@ -48,7 +48,7 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: () => ({})},
     ui: () => (
       <>
-        <TopLabel7 text="Bulu ketiak" at={0.3} />
+        <TopLabel7 strong text="Bulu ketiak" at={0.3} />
         <Pill7 text="Aiman" at={1.0} x={540} y={440} />
       </>
     ),
@@ -62,7 +62,7 @@ const SHOTS: Shot[] = [
       [4.0, [2.4, 1.0, 3.2], [3.0, 0.2, 0], 36],
     ],
     set: {kind: 'skin', s: (t) => ({cut: RX(t, 2.55, 3.9, -4.6, 5), razor: [RX(t, 2.55, 3.9, -4.6, 5), 0, 0]})},
-    ui: () => <TopLabel7 text="Baru cukur" at={2.6} />,
+    ui: () => <TopLabel7 strong text="Baru cukur" at={2.6} />,
   },
   /* 2–3 days later: blunt, coarse regrowth */
   {
@@ -73,7 +73,7 @@ const SHOTS: Shot[] = [
       [5.7, [-0.3, 0.38, 1.7], [0, 0.1, 0], 32],
     ],
     set: {kind: 'skin', s: (t) => ({cut: 99, regrow: lin(t, 4.05, 5.2)})},
-    ui: () => <TopLabel7 text="2–3 hari kemudian" at={4.05} />,
+    ui: () => <TopLabel7 strong text="2–3 hari kemudian" at={4.05} />,
   },
   /* cut at the surface, root stays under the skin */
   {
@@ -109,7 +109,7 @@ const SHOTS: Shot[] = [
       return (
         <>
           <Callout7 text="Kulit kemerahan" at={9.9} from={e} to={[e[0] + 60, e[1] + 260]} align="right" />
-          <TopLabel7 text="Pedih & gatal" at={10.78} />
+          <TopLabel7 strong text="Pedih & gatal" at={10.78} />
           <Disclaimer7 text="Gatal atau ruam berpanjangan? Jumpa doktor." from={10.4} to={12.2} />
         </>
       );
@@ -124,7 +124,7 @@ const SHOTS: Shot[] = [
       [15.6, [3.0, 0.42, 2.0], [3.6, 0.12, 0], 34],
     ],
     set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 0.5, razor: [RX(t, 12.3, 15.5, -4.4, 4.8), 0, 0], lines: 0.5 * lin(t, 12.6, 15.4), redness: 0.25})},
-    ui: () => <TopLabel7 text="Kulit sensitif" at={13.8} />,
+    ui: () => <TopLabel7 strong text="Kulit sensitif" at={13.8} />,
   },
   /* passes 2 & 3: thin red friction lines build up */
   {
@@ -142,8 +142,8 @@ const SHOTS: Shot[] = [
       const l = sp(cam, [0.1, 0.0, 0.4]);
       return (
         <>
-          <TopLabel7 text="Geseran pisau" at={15.6} until={16.6} />
-          <TopLabel7 text="Rasa tegang" at={16.68} />
+          <TopLabel7 strong text="Geseran pisau" at={15.6} until={16.6} />
+          <TopLabel7 strong text="Rasa tegang" at={16.68} />
           <Callout7 text="Kesan halus" at={17.44} from={l} to={[l[0] - 80, l[1] + 300]} align="right" />
         </>
       );
@@ -161,8 +161,8 @@ const SHOTS: Shot[] = [
     set: {kind: 'wax', pull: (t) => lin(t, 21.35, 21.75)},
     ui: () => (
       <>
-        <TopLabel7 text="Wax" at={20.6} until={21.8} />
-        <TopLabel7 text="Sakit" at={21.82} />
+        <TopLabel7 strong text="Wax" at={20.6} until={21.8} />
+        <TopLabel7 strong text="Sakit" at={21.82} />
       </>
     ),
   },
@@ -177,8 +177,8 @@ const SHOTS: Shot[] = [
     set: {kind: 'clock', speed: 14},
     ui: () => (
       <>
-        <TopLabel7 text="Ambil masa lama" at={22.78} until={24.4} />
-        <TopLabel7 text="Leceh" at={24.48} />
+        <TopLabel7 strong text="Ambil masa lama" at={22.78} until={24.4} />
+        <TopLabel7 strong text="Leceh" at={24.48} />
       </>
     ),
   },
@@ -193,8 +193,8 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: () => ({cut: 0.2, regrow: 0.35})},
     ui: () => (
       <>
-        <TopLabel7 text="Tak konsisten" at={25.4} until={27.5} />
-        <TopLabel7 text="Tunggu mood…" at={27.6} />
+        <TopLabel7 strong text="Tak konsisten" at={25.4} until={27.5} />
+        <TopLabel7 strong text="Tunggu mood…" at={27.6} />
       </>
     ),
   },
@@ -209,8 +209,8 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 0.4 + 2.2 * lin(t, 29.0, 31.4), party: 1 - lin(t, 30.6, 31.5)})},
     ui: () => (
       <>
-        <TopLabel7 text="Tangguh" at={29.98} until={30.8} />
-        <TopLabel7 text="Acara dah habis" at={30.82} />
+        <TopLabel7 strong text="Tangguh" at={29.98} until={30.8} />
+        <TopLabel7 strong text="Acara dah habis" at={30.82} />
       </>
     ),
   },
@@ -242,9 +242,9 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: (t) => ({cream: [-6, 6], soften: 0.15, leaves: lin(t, 36.3, 40.2)})},
     ui: () => (
       <>
-        <TopLabel7 text="Kompleks botani 3 pelembut" at={36.4} until={38.3} />
-        <TopLabel7 text="Centella Asiatica" at={38.32} until={39.76} />
-        <TopLabel7 text="Bisabolol" at={39.78} />
+        <TopLabel7 strong text="Kompleks botani 3 pelembut" at={36.4} until={38.3} />
+        <TopLabel7 strong text="Centella Asiatica" at={38.32} until={39.76} />
+        <TopLabel7 strong text="Bisabolol" at={39.78} />
       </>
     ),
   },
@@ -259,10 +259,10 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: (t) => ({cream: [-6, 6], soften: 0.15, spheres: lin(t, 40.5, 43.0), shield: lin(t, 42.2, 44.0)})},
     ui: () => (
       <>
-        <TopLabel7 text="Niacinamide" at={40.54} until={41.52} />
-        <TopLabel7 text="Glycerin" at={41.54} until={42.22} />
-        <TopLabel7 text="Trehalose" at={42.24} until={43.28} />
-        <TopLabel7 text="Ekstrak tumbuhan" at={43.3} />
+        <TopLabel7 strong text="Niacinamide" at={40.54} until={41.52} />
+        <TopLabel7 strong text="Glycerin" at={41.54} until={42.22} />
+        <TopLabel7 strong text="Trehalose" at={42.24} until={43.28} />
+        <TopLabel7 strong text="Ekstrak tumbuhan" at={43.3} />
         <Disclaimer7 text="Kesan berbeza bagi setiap individu." from={40.4} to={44.4} />
       </>
     ),
@@ -278,7 +278,7 @@ const SHOTS: Shot[] = [
     set: {kind: 'skin', s: (t) => ({cream: [-5.5, -5.5 + 11 * lin(t, 44.5, 47.6)], soften: 0.15})},
     ui: () => (
       <>
-        <TopLabel7 text="Bawah lengan · Lengan · Kaki" at={45.46} />
+        <TopLabel7 strong text="Bawah lengan · Lengan · Kaki" at={45.46} />
         <Disclaimer7 text={SAFE} from={44.4} to={48.2} />
       </>
     ),
@@ -308,7 +308,7 @@ const SHOTS: Shot[] = [
       [52.9, [2.6, 0.85, 3.0], [3.2, 0.15, 0], 34],
     ],
     set: {kind: 'skin', s: (t) => ({soften: 1, cream: [-6, 6], spat: [RX(t, 51.3, 52.8, -4.4, 5.2), 0.02, 0], cleared: RX(t, 51.3, 52.8, -4.4, 5.2)})},
-    ui: () => <TopLabel7 text="Spatula" at={52.2} />,
+    ui: () => <TopLabel7 strong text="Spatula" at={52.2} />,
   },
   /* rinse: clear drops, smooth glossy skin */
   {
@@ -319,7 +319,7 @@ const SHOTS: Shot[] = [
       [54.5, [-0.2, 1.1, 2.3], [0, 0.05, 0], 34],
     ],
     set: {kind: 'skin', s: (t) => ({cleared: 99, rinse: 1 - lin(t, 53.9, 54.4), wet: lin(t, 53.0, 53.8)})},
-    ui: () => <TopLabel7 text="Atau bilas" at={52.9} />,
+    ui: () => <TopLabel7 strong text="Atau bilas" at={52.9} />,
   },
   /* 8 proof: shop listing card from the user's screenshot */
   {
