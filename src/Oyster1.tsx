@@ -3,7 +3,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Img, Sequence, staticFile, useVideoConfig} from 'remotion';
 import {Handle3} from './s3/ui3';
 import captions from './captions-oyster1.json';
-import {Bacteria, blob, C, cam, clamp, drop, ell, face, KakPH, line, OUT, Pix, PH, poly, PW, rect, rr, skinLayers, ss, stink, txt, vgrad} from './p1/pix1';
+import {Bacteria, blob, C, cam, cellsTex, clamp, drop, ell, noiseTex, sEll, face, KakPH, line, OUT, Pix, PH, poly, PW, rect, rr, skinLayers, ss, stink, txt, vgrad} from './p1/pix1';
 import {Badge, BigX, buildPhrases, Burst, Caption1, ChevronWipe, Disclaimer, F_PIX, Flash, Halftone, Hud, INK, NameTag, PointerLabel, popK, SectionTag, useT, YEL, ZoomBracket} from './p1/ui1';
 
 export const OYSTER1_S = 76.6;
@@ -60,8 +60,7 @@ const oyster = (c: C, x: number, y: number, s: number, t: number, expr: 'shock' 
   ell(c, 0, -4, 34, 12, {fill: '#FF9DBB'});
   ell(c, 0, -6, 26, 8, {fill: '#FFC3D6', stroke: null});
   // pearl
-  ell(c, 0, -10, 9, 9, {fill: '#FFFDF7'});
-  ell(c, -3, -13, 3, 2.4, {fill: '#fff', stroke: null});
+  sEll(c, 0, -10, 9, 9, '#FFFFFF', '#C7DCD0', '#FFFFFF');
   // bottom shell
   c.beginPath();
   c.moveTo(-38, -4);
@@ -73,7 +72,7 @@ const oyster = (c: C, x: number, y: number, s: number, t: number, expr: 'shock' 
   c.stroke();
   for (let i = -3; i <= 3; i++) line(c, [i * 9, 4, i * 8.2, 28 - Math.abs(i) * 2], '#8D72B8', 1.2);
   ell(c, -16, 8, 8, 3, {fill: 'rgba(255,255,255,0.35)', stroke: null}, 0.3);
-  face(c, 0, 14, 1.1, expr, t);
+  face(c, 0, 14, 1.6, expr, t);
   c.restore();
 };
 
@@ -156,8 +155,7 @@ const sun = (c: C, x: number, y: number, s: number, t: number) => {
     const a = (i / 12) * Math.PI * 2 + t * 0.5;
     poly(c, [x + Math.cos(a - 0.12) * 24 * s, y + Math.sin(a - 0.12) * 24 * s, x + Math.cos(a) * (36 + (i % 2) * 6) * s, y + Math.sin(a) * (36 + (i % 2) * 6) * s, x + Math.cos(a + 0.12) * 24 * s, y + Math.sin(a + 0.12) * 24 * s], {fill: '#FFB02E', lw: 1.1});
   }
-  ell(c, x, y, 24 * s, 24 * s, {fill: '#FFD23F', lw: 1.6});
-  ell(c, x - 7 * s, y - 8 * s, 8 * s, 5 * s, {fill: '#FFF2A8', stroke: null});
+  sEll(c, x, y, 24 * s, 24 * s, '#F9C22B', '#F79617', '#FBFF86');
   face(c, x, y + 1 * s, 1.2 * s, 'panic', t);
 };
 
@@ -317,9 +315,9 @@ const drawS1 = (c: C, t: number) => {
     const expr = t < 9.7 ? 'happy' : t < 11.3 ? 'dizzy' : 'panic';
     const hop = t > 11.3 ? Math.abs(Math.sin(t * 9)) * 5 : 0;
     c.save();
-    c.translate(120, 262);
+    c.translate(128, 262);
     c.scale(k, k);
-    KakPH(c, 0, 0, 1.45, {expr, armL: t > 11.3 ? 2.6 : 0.4, armR: t > 11.3 ? 2.6 : 0.4, hop, tilt: expr === 'dizzy' ? Math.sin(t * 6) * 0.15 : 0}, t);
+    KakPH(c, 0, 0, 1.9, {expr, armL: t > 11.3 ? 2.6 : 0.4, armR: t > 11.3 ? 2.6 : 0.4, hop, tilt: expr === 'dizzy' ? Math.sin(t * 6) * 0.15 : 0}, t);
     c.restore();
   }
   c.restore();
@@ -422,55 +420,58 @@ const drawS2 = (c: C, t: number) => {
   c.restore();
 };
 
+const S3_DROPS = [30, 60, 95, 125, 230, 255];
 const drawS3 = (c: C, t: number) => {
   const u = t - T.s3;
   const z = 1 + 0.35 * ss(0, 8.5, u);
+  const top = 240;
   c.save();
-  cam(c, 135, 230, z);
-  vgrad(c, -60, 540, ['#F7C2AE', '#EFA58F', '#E39380'], -100, 400);
-  // pores + texture
-  for (let i = 0; i < 70; i++) {
-    const x = rr(i) * 300 - 15;
-    const y = rr(i + 99) * 520 - 30;
-    ell(c, x, y, 2.2, 1.4, {fill: '#C9766A', stroke: null});
+  cam(c, 135, 250, z);
+  // humid air above the skin
+  vgrad(c, -80, top, ['#FDCBB0', '#FCA790', '#F68181'], -100, 400);
+  for (let i = 0; i < 10; i++) {
+    const x = ((rr(i) * 360 + u * 8) % 380) - 60;
+    const y = 40 + rr(i + 6) * 150;
+    ell(c, x, y, 22, 6, {fill: 'rgba(255,255,255,0.35)', stroke: null});
   }
-  for (let i = 0; i < 40; i++) {
-    const x = rr(i + 7) * 300 - 15;
-    const y = rr(i + 55) * 520 - 30;
-    c.fillStyle = 'rgba(255,230,220,0.6)';
-    c.fillRect(x, y, 3, 1);
-  }
-  // moisture droplets → vapour
+  skinLayers(c, top, t, 0.1);
+  muscle(c, top + 292);
+  // sweat droplets sitting on the surface → vapour
   const vap = ss(27.4, 29.0, t);
-  for (let i = 0; i < 18; i++) {
-    const x = 20 + rr(i + 3) * 230;
-    const y = 60 + rr(i + 71) * 330;
-    const r = (2.2 + rr(i) * 1.6) * (1 - vap * 0.75);
-    ell(c, x, y, r * 2.2, r * 2, {fill: 'rgba(150,220,250,0.85)', lw: 0.9});
-    ell(c, x - r * 0.6, y - r * 0.6, r * 0.6, r * 0.5, {fill: '#fff', stroke: null});
+  S3_DROPS.forEach((x, i) => {
+    const r = (5 + rr(i) * 2) * (1 - vap * 0.55);
+    c.save();
+    c.beginPath();
+    c.ellipse(x, top, r * 1.3, r, 0, Math.PI, 0);
+    c.closePath();
+    c.fillStyle = '#8FD3FF';
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.7;
+    c.stroke();
+    c.restore();
+    ell(c, x - r * 0.4, top - r * 0.55, r * 0.35, r * 0.25, {fill: '#FFFFFF', stroke: null});
     if (t > 27.4) {
-      for (let j = 0; j < 3; j++) {
-        const k = ((t - 27.4) * 0.7 + rr(i * 3 + j)) % 1;
-        const px = x + Math.sin(k * 8 + i + j) * 5;
-        const py = y - k * 50;
-        c.fillStyle = `rgba(${j % 2 ? '155,224,60' : '120,190,50'},${(1 - k) * vap})`;
-        c.fillRect(Math.round(px), Math.round(py), 3, 3);
+      for (let j = 0; j < 4; j++) {
+        const k = ((t - 27.4) * 0.6 + rr(i * 4 + j)) % 1;
+        const px = x + Math.sin(k * 8 + i + j) * 6;
+        const py = top - 6 - k * 90;
+        c.fillStyle = j % 2 ? '#91DB69' : '#1EBC73';
+        if (k < 0.9 * vap + 0.05) c.fillRect(Math.round(px), Math.round(py), 3, 3);
       }
     }
-  }
-  if (t > 29.4) for (let i = 0; i < 4; i++) stink(c, 50 + i * 55, 300, 40 + ((t * 30 + i * 9) % 20), t, i * 3, '#9BE03C');
-  c.restore();
-  // Kak pH (screen-fixed) enters from right
+  });
+  if (t > 29.4) for (let i = 0; i < 4; i++) stink(c, 20 + i * 75, top - 20, 50 + ((t * 30 + i * 9) % 20), t, i * 3, '#91DB69');
+  // Kak pH walks in on the surface
   if (t > 28.3) {
-    const k = ss(28.3, 28.9, t);
-    const x = 300 - k * 140;
+    const k = ss(28.3, 29.0, t);
+    const x = 330 - k * 155;
+    const walk = k < 1 ? Math.abs(Math.sin(t * 14)) * 3 : 0;
     const fanArm = 2.1 + Math.sin(t * 16) * 0.5;
-    KakPH(c, x, 300, 1.4, {expr: t > 29.4 ? 'disgust' : 'shock', armL: t > 29.4 ? fanArm : 0.4, armR: t > 29.4 ? 2.9 : 0.4, tint: t > 30.3 ? '#E6B8C8' : undefined}, t);
-    if (t > 29.4) {
-      // hand pinching nose
-      ell(c, x + 3, 300 - 2, 4, 3.4, {fill: '#F7A6C4', lw: 1});
-    }
+    KakPH(c, x, top - 34 - walk, 1.6, {expr: t > 29.4 ? 'disgust' : 'shock', armL: t > 29.4 ? fanArm : 0.4, armR: t > 29.4 ? 2.9 : 0.4}, t);
+    if (t > 29.4) ell(c, x + 3, top - 34 + 2, 4, 3.6, {fill: '#F7A6C4', lw: 1.6});
   }
+  c.restore();
 };
 
 const drawS4 = (c: C, t: number) => {
@@ -480,18 +481,9 @@ const drawS4 = (c: C, t: number) => {
   c.save();
   cam(c, 135 + whip * 260, 240, 1 + 0.04 * ss(0, 10, u));
   vgrad(c, -100, 600, ['#5E1E4A', '#8A2C5E', '#B9466C'], -400, 700);
-  // tissue wall at bottom
-  c.beginPath();
-  c.moveTo(-400, 600);
-  for (let x = -400; x <= 700; x += 6) c.lineTo(x, 380 + Math.sin(x * 0.05 + t) * 6);
-  c.lineTo(700, 600);
-  c.closePath();
-  c.fillStyle = '#E27CA0';
-  c.fill();
-  c.strokeStyle = OUT;
-  c.lineWidth = 1.4;
-  c.stroke();
-  for (let i = 0; i < 30; i++) ell(c, -200 + i * 30, 400 + (i % 2) * 14, 8, 6, {fill: '#F3A0BD', stroke: '#9C3A62', lw: 0.8});
+  cellsTex(c, -400, -60, 1100, 440, '#7A3045', '#45293F', '#A24B6F', 90, 21, 7, 16);
+  noiseTex(c, -400, -60, 1100, 440, ['#831C5D', '#A24B6F'], 700, 4);
+  skinLayers(c, 372, t, 0, -400, 700);
   // floating particles
   for (let i = 0; i < 26; i++) {
     const x = -100 + rr(i) * 470;
@@ -505,7 +497,7 @@ const drawS4 = (c: C, t: number) => {
     const by = 170 + Math.floor(i / 3) * 90 + Math.sin(t * 2 + i) * 4;
     const side = bx < 135 ? -1 : -1;
     const nx = bx + side * push * (bx + 40) * 0.9;
-    Bacteria(c, nx, by - push * (i % 2 ? 30 : -10), 1.05, 'good', t, i, push > 0.3 ? 'shock' : 'happy');
+    Bacteria(c, nx, by - push * (i % 2 ? 30 : -10), 1.5, 'good', t, i, push > 0.3 ? 'shock' : 'happy');
   }
   for (let i = 0; i < 5; i++) {
     const st = 34.36 + i * 0.18;
@@ -513,7 +505,7 @@ const drawS4 = (c: C, t: number) => {
     if (k <= 0) continue;
     const tx = 70 + (i % 3) * 70 + (i > 2 ? 35 : 0);
     const ty = 160 + Math.floor(i / 3) * 95;
-    Bacteria(c, 360 - (360 - tx) * k + Math.sin(t * 3 + i) * 3, ty + Math.cos(t * 2.5 + i) * 4, 1.15, 'bad', t, i);
+    Bacteria(c, 360 - (360 - tx) * k + Math.sin(t * 3 + i) * 3, ty + Math.cos(t * 2.5 + i) * 4, 1.55, 'bad', t, i);
   }
   c.restore();
   if (alarm) {
@@ -566,10 +558,15 @@ const drawS5 = (c: C, t: number, shake: number) => {
   c.save();
   cam(c, 135 + shake, 240, 1.02 + 0.03 * ss(0, 9, u));
   // tiles
-  rect(c, -100, -100, 470, 460, {fill: '#CFEAF5', stroke: null});
-  for (let x = -100; x < 370; x += 30) line(c, [x, -100, x, 360], '#A8D2E4', 1.2);
-  for (let y = -100; y < 360; y += 30) line(c, [-100, y, 370, y], '#A8D2E4', 1.2);
-  rect(c, -100, 330, 470, 200, {fill: '#F1E6D6', lw: 1.6});
+  rect(c, -100, -100, 470, 460, {fill: '#8FD3FF', stroke: null});
+  for (let x = -100; x < 370; x += 30) for (let y = -100; y < 360; y += 30) {
+    c.fillStyle = '#C7DCD0';
+    c.fillRect(x + 2, y + 2, 6, 2);
+  }
+  for (let x = -100; x < 370; x += 30) line(c, [x, -100, x, 360], '#4D9BE6', 1.6);
+  for (let y = -100; y < 360; y += 30) line(c, [-100, y, 370, y], '#4D9BE6', 1.6);
+  rect(c, -100, 330, 470, 200, {fill: '#FBB954', lw: 1.6});
+  noiseTex(c, -100, 340, 470, 190, ['#E6904E', '#F9C22B'], 300, 2);
   rect(c, -100, 330, 470, 8, {fill: '#FFFFFF', stroke: null});
   // soap bottle drops in
   const fall = ss(48.3, 48.6, t);
@@ -590,20 +587,20 @@ const drawS5 = (c: C, t: number, shake: number) => {
   }
   // Kak pH
   const jump = t > 51.4 && t < 52.4 ? Math.sin(((t - 51.4) / 1) * Math.PI) * 26 : 0;
-  KakPH(c, 50, 296, 1.05, {expr: t > 51.4 ? 'shock' : t > 48.6 ? 'think' : 'happy', hop: jump, armL: t > 51.4 ? 2.8 : 0.3, armR: t > 51.4 ? 2.8 : 0.3}, t);
+  KakPH(c, 52, 290, 1.4, {expr: t > 51.4 ? 'shock' : t > 48.6 ? 'think' : 'happy', hop: jump, armL: t > 51.4 ? 2.8 : 0.3, armR: t > 51.4 ? 2.8 : 0.3}, t);
   c.restore();
 };
 
 const drawThink = (c: C, t: number) => {
   const u = t - T.think;
-  vgrad(c, -10, 490, ['#DDFBE8', '#BFF0D2']);
+  vgrad(c, -10, 490, ['#8FF8E2', '#30E1B9']);
   sparkles(c, u, 26, '#fff');
   for (let i = 0; i < 9; i++) {
     const x = rr(i) * 270;
     const y = 480 - ((u * 20 + rr(i + 4) * 480) % 520);
     ell(c, x, y, 5 + rr(i) * 4, 5 + rr(i) * 4, {fill: 'rgba(255,255,255,0.5)', stroke: '#9AD8B8', lw: 0.8});
   }
-  KakPH(c, 135, 280 + Math.sin(u * 3) * 2, 1.7, {expr: t > 59.0 ? 'happy' : 'think', armR: t > 59.0 ? 2.8 : 1.9, armL: 0.3}, t);
+  KakPH(c, 120, 262 + Math.sin(u * 3) * 2, 2.4, {expr: t > 59.0 ? 'happy' : 'think', armR: t > 59.0 ? 2.8 : 1.9, armL: 0.3}, t);
   // thought bubble
   const k = popK(t, 56.6);
   if (k > 0) {
@@ -625,15 +622,14 @@ const drawThink = (c: C, t: number) => {
 const drawProd = (c: C, t: number) => {
   const u = t - T.prod;
   // diagonal pastel split
-  c.fillStyle = '#C9F3D6';
-  c.fillRect(0, 0, PW, PH);
+  vgrad(c, 0, PH, ['#8FF8E2', '#30E1B9'], 0, PW);
   c.beginPath();
   c.moveTo(165, 0);
   c.lineTo(PW, 0);
   c.lineTo(PW, PH);
   c.lineTo(105, PH);
   c.closePath();
-  c.fillStyle = '#FFD3E4';
+  c.fillStyle = '#EAADED';
   c.fill();
   for (let i = 0; i < 12; i++) {
     const x = rr(i + 2) * 270;
@@ -767,7 +763,7 @@ const ShakeWrap: React.FC<{children: React.ReactNode}> = ({children}) => {
 };
 
 const Scene: React.FC = () => {
-  const t = useT();
+  const t = Math.floor(useT() * 12) / 12;
   const draw = (c: C) => {
     if (t < T.count) drawHook(c, t);
     else if (t < T.s1) drawCount(c, t);
@@ -780,7 +776,7 @@ const Scene: React.FC = () => {
     else if (t < T.prod) drawThink(c, t);
     else drawProd(c, t);
   };
-  return <Pix draw={draw} />;
+  return <Pix draw={draw} dither={46} />;
 };
 
 const SFX: [string, number, number, number?][] = [
@@ -810,7 +806,6 @@ export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: numb
     <AbsoluteFill style={{background: '#1A1420'}}>
       <ShakeWrap>
         <Scene />
-        <Halftone opacity={0.09} />
         <Products />
         <Counter />
         {/* labels */}
@@ -822,10 +817,10 @@ export const Oyster1Video: React.FC<{watermark?: string; watermarkOpacity?: numb
         <PointerLabel text="TIADA ANGIN" at={17.9} to={T.split} x={640} y={400} px={830} py={240} />
         <PointerLabel text="SELUAR KETAT" at={21.28} to={T.s3} x={270} y={560} px={270} py={700} />
         <PointerLabel text="TEMPAT PANAS" at={23.06} to={T.s3} x={810} y={560} px={810} py={690} />
-        <PointerLabel text="PELUH" at={27.54} to={T.s4} x={300} y={420} px={330} py={560} />
-        <PointerLabel text="LEMBAP" at={28.56} to={T.s4} x={760} y={430} px={720} py={600} />
-        <PointerLabel text="SISA CECAIR" at={29.84} to={T.s4} x={380} y={720} px={460} py={850} />
-        <NameTag text="KAK pH" at={28.5} to={29.8} x={640} y={1010} />
+        <PointerLabel text="PELUH" at={27.54} to={T.s4} x={230} y={640} px={200} py={880} />
+        <PointerLabel text="LEMBAP" at={28.56} to={T.s4} x={500} y={560} px={480} py={880} />
+        <PointerLabel text="SISA CECAIR" at={29.84} to={T.s4} x={860} y={600} px={960} py={880} />
+        <NameTag text="KAK pH" at={29.0} to={29.8} x={720} y={630} />
         <PointerLabel text="BAKTERIA BAIK" at={34.0} to={35.4} x={300} y={520} px={240} py={650} />
         <PointerLabel text="BAKTERIA JAHAT" at={35.2} to={37.2} x={760} y={480} px={700} py={620} />
         <Badge text="BAU HANYIR" at={38.92} to={T.klinik} x={300} y={1030} color="red" icon="alert" size={40} rot={-3} />

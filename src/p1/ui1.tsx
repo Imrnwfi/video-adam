@@ -69,7 +69,7 @@ export const Caption1: React.FC<{phrases: Phrase[]; y?: number | ((t: number) =>
   const top = typeof y === 'function' ? y(t) : y;
   return (
     <div style={{position: 'absolute', left: 60, right: 60, top, textAlign: 'center', transform: `scale(${0.85 + 0.15 * k})`, transformOrigin: '50% 50%'}}>
-      <span style={{fontFamily: F_PIX, fontWeight: 700, fontSize: 72, lineHeight: 1.1, color: '#fff', letterSpacing: 3, ...pixStroke(7)}}>
+      <span style={{fontFamily: F_PIX, fontWeight: 700, fontSize: 62, lineHeight: 1.15, color: '#fff', letterSpacing: 1, ...pixStroke(7)}}>
         {p.words.map((w, j) => (
           <span key={j} style={{color: w.k ? YEL : '#fff', opacity: t >= w.s - 0.08 ? 1 : 0}}>
             {w.t}
