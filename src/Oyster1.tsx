@@ -18,7 +18,7 @@ const PHRASES = buildPhrases(captions as any, KEYS, 4);
 const T = {hook: 0, count: 3.94, s1: 6.44, s2: 14.62, split: 19.0, s3: 24.14, s4: 33.12, klinik: 43.08, s5: 46.82, think: 55.94, prod: 59.86, cta: 71.5};
 
 // ---------- backgrounds / props ----------
-const muscle = (c: C, y0: number) => {
+export const muscle = (c: C, y0: number) => {
   rect(c, -100, y0, 470, 400, {fill: '#B5473F', stroke: null});
   for (let i = 0; i < 26; i++) {
     const y = y0 + 6 + i * 9;
@@ -27,7 +27,7 @@ const muscle = (c: C, y0: number) => {
   line(c, [-100, y0, 370, y0], OUT, 1.4);
 };
 
-const sparkles = (c: C, t: number, n: number, col = '#fff', area = [0, 0, PW, PH]) => {
+export const sparkles = (c: C, t: number, n: number, col = '#fff', area = [0, 0, PW, PH]) => {
   for (let i = 0; i < n; i++) {
     const x = area[0] + rr(i) * area[2];
     const y = area[1] + ((rr(i + 40) * area[3] - t * (6 + rr(i + 3) * 10)) % area[3] + area[3]) % area[3];
@@ -39,7 +39,7 @@ const sparkles = (c: C, t: number, n: number, col = '#fff', area = [0, 0, PW, PH
   }
 };
 
-const oyster = (c: C, x: number, y: number, s: number, t: number, expr: 'shock' | 'happy' = 'shock') => {
+export const oyster = (c: C, x: number, y: number, s: number, t: number, expr: 'shock' | 'happy' = 'shock') => {
   c.save();
   c.translate(x, y);
   c.scale(s, s);
@@ -79,7 +79,7 @@ const oyster = (c: C, x: number, y: number, s: number, t: number, expr: 'shock' 
   c.restore();
 };
 
-const sunburst = (c: C, cx: number, cy: number, t: number, a: string, b: string) => {
+export const sunburst = (c: C, cx: number, cy: number, t: number, a: string, b: string) => {
   c.fillStyle = a;
   c.fillRect(-100, -100, PW + 200, PH + 200);
   c.fillStyle = b;
@@ -94,7 +94,7 @@ const sunburst = (c: C, cx: number, cy: number, t: number, a: string, b: string)
   }
 };
 
-const dial = (c: C, x: number, y: number, r: number, ang: number) => {
+export const dial = (c: C, x: number, y: number, r: number, ang: number) => {
   // ang: 0 (left/green) .. 1 (right/red)
   ell(c, x, y, r + 6, r + 6, {fill: '#2A2F6B', lw: 1.6});
   const seg = ['#59C94A', '#B4E03A', '#FFD23F', '#FF9A3C', '#E8344E'];
@@ -119,14 +119,14 @@ const dial = (c: C, x: number, y: number, r: number, ang: number) => {
   txt(c, 'HORMON', x, y + r * 0.32, 9, '#fff');
 };
 
-const calendar = (c: C, x: number, y: number, s: number) => {
+export const calendar = (c: C, x: number, y: number, s: number) => {
   rect(c, x - 14 * s, y - 12 * s, 28 * s, 26 * s, {fill: '#fff', lw: 1.3}, 2);
   rect(c, x - 14 * s, y - 12 * s, 28 * s, 7 * s, {fill: '#E8344E', lw: 1.3}, 2);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) c.fillStyle = '#C9B3C6', c.fillRect(x - 10 * s + i * 6 * s, y - 1 * s + j * 4.5 * s, 3 * s, 2 * s);
   drop(c, x + 4 * s, y + 5 * s, 1.6 * s, '#E8344E');
 };
 
-const fan = (c: C, x: number, y: number, s: number, t: number) => {
+export const fan = (c: C, x: number, y: number, s: number, t: number) => {
   rect(c, x - 2 * s, y, 4 * s, 18 * s, {fill: '#9AA6C8'});
   rect(c, x - 9 * s, y + 17 * s, 18 * s, 4 * s, {fill: '#9AA6C8'}, 1);
   ell(c, x, y, 15 * s, 15 * s, {fill: '#DDF3FF', lw: 1.4});
@@ -141,7 +141,7 @@ const fan = (c: C, x: number, y: number, s: number, t: number) => {
   }
 };
 
-const jeans = (c: C, x: number, y: number, s: number) => {
+export const jeans = (c: C, x: number, y: number, s: number) => {
   poly(c, [x - 22 * s, y - 34 * s, x + 22 * s, y - 34 * s, x + 26 * s, y + 38 * s, x + 6 * s, y + 38 * s, x, y - 6 * s, x - 6 * s, y + 38 * s, x - 26 * s, y + 38 * s], {fill: '#3E6CC2', lw: 1.6});
   rect(c, x - 22 * s, y - 34 * s, 44 * s, 7 * s, {fill: '#2F55A0', lw: 1.3});
   rect(c, x - 2 * s, y - 33 * s, 4 * s, 5 * s, {fill: '#FFD23F', lw: 0.8});
@@ -153,7 +153,7 @@ const jeans = (c: C, x: number, y: number, s: number) => {
   for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) line(c, [x + sd * (32 + i * 3) * s, y - 10 * s + i * 8 * s, x + sd * (38 + i * 3) * s, y - 12 * s + i * 8 * s], '#fff', 1.2);
 };
 
-const sun = (c: C, x: number, y: number, s: number, t: number) => {
+export const sun = (c: C, x: number, y: number, s: number, t: number) => {
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + t * 0.5;
     poly(c, [x + Math.cos(a - 0.12) * 24 * s, y + Math.sin(a - 0.12) * 24 * s, x + Math.cos(a) * (36 + (i % 2) * 6) * s, y + Math.sin(a) * (36 + (i % 2) * 6) * s, x + Math.cos(a + 0.12) * 24 * s, y + Math.sin(a + 0.12) * 24 * s], {fill: '#FFB02E', lw: 1.1});
@@ -162,7 +162,7 @@ const sun = (c: C, x: number, y: number, s: number, t: number) => {
   face(c, x, y + 1 * s, 1.2 * s, 'panic', t);
 };
 
-const siren = (c: C, x: number, y: number, s: number, t: number) => {
+export const siren = (c: C, x: number, y: number, s: number, t: number) => {
   const on = Math.sin(t * 14) > -0.2;
   const a = t * 6;
   c.save();
@@ -189,7 +189,7 @@ const siren = (c: C, x: number, y: number, s: number, t: number) => {
   ell(c, x - 4 * s, y - 6 * s, 3 * s, 2 * s, {fill: 'rgba(255,255,255,0.7)', stroke: null});
 };
 
-const soapBottle = (c: C, x: number, y: number, s: number, rot: number) => {
+export const soapBottle = (c: C, x: number, y: number, s: number, rot: number) => {
   c.save();
   c.translate(x, y);
   c.rotate(rot);
@@ -208,7 +208,7 @@ const soapBottle = (c: C, x: number, y: number, s: number, rot: number) => {
   c.restore();
 };
 
-const foam = (c: C, x: number, y: number, r: number, t: number, seed: number) => {
+export const foam = (c: C, x: number, y: number, r: number, t: number, seed: number) => {
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2 + seed;
     ell(c, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.35, r * (0.55 + rr(i + seed) * 0.25), r * (0.5 + rr(i + seed + 4) * 0.2), {fill: '#FFFFFF', lw: 1.1});
@@ -217,7 +217,7 @@ const foam = (c: C, x: number, y: number, r: number, t: number, seed: number) =>
   ell(c, x - r * 0.3, y - r * 0.2, r * 0.2, r * 0.14, {fill: '#DDF6FF', stroke: null});
 };
 
-const aloe = (c: C, x: number, y: number, s: number) => {
+export const aloe = (c: C, x: number, y: number, s: number) => {
   for (const [a, l] of [[-0.6, 34], [-0.2, 44], [0.25, 40], [0.65, 30]] as [number, number][]) {
     c.save();
     c.translate(x, y);
@@ -232,7 +232,7 @@ const aloe = (c: C, x: number, y: number, s: number) => {
   }
 };
 
-const cranberry = (c: C, x: number, y: number, s: number) => {
+export const cranberry = (c: C, x: number, y: number, s: number) => {
   for (const [dx, dy] of [[-8, 4], [7, 5], [0, -5]]) {
     ell(c, x + dx * s, y + dy * s, 8 * s, 8 * s, {fill: '#C8143C', lw: 1.3});
     ell(c, x + dx * s - 3 * s, y + dy * s - 3 * s, 2.5 * s, 2 * s, {fill: '#FF8AA8', stroke: null});
@@ -240,7 +240,7 @@ const cranberry = (c: C, x: number, y: number, s: number) => {
   poly(c, [x, y - 12 * s, x + 12 * s, y - 20 * s, x + 6 * s, y - 9 * s], {fill: '#4DA83A', lw: 1});
 };
 
-const bag = (c: C, x: number, y: number, s: number) => {
+export const bag = (c: C, x: number, y: number, s: number) => {
   c.beginPath();
   c.arc(x, y - 18 * s, 9 * s, Math.PI, 0);
   c.strokeStyle = OUT;

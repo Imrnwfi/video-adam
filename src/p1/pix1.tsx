@@ -307,7 +307,7 @@ export const face = (c: C, x: number, y: number, s: number, e: Expr, t: number) 
 
 // ---------- recurring characters ----------
 // Kak pH: round pink cell with a bow and a "pH" heart badge.
-export type KakPose = {expr: Expr; armL?: number; armR?: number; hop?: number; tilt?: number; tint?: string};
+export type KakPose = {expr: Expr; armL?: number; armR?: number; hop?: number; tilt?: number; tint?: string; glasses?: number};
 export const KakPH = (c: C, x: number, y: number, s: number, p: KakPose, t: number) => {
   const body = p.tint ?? '#F7A6C4';
   c.save();
@@ -338,6 +338,15 @@ export const KakPH = (c: C, x: number, y: number, s: number, p: KakPose, t: numb
   ell(c, 0, -19 * s, 2.8 * s, 2.8 * s, {fill: '#FF6B81'});
   // badge
   face(c, 0, -3 * s, s * 1.45, p.expr, t);
+  if (p.glasses !== undefined && p.expr !== 'cool') {
+    const S = s * 1.45;
+    c.save();
+    c.translate(0, -3 * s);
+    c.rotate(p.glasses);
+    for (const dx of [-6 * S, 6 * S]) ell(c, dx, 0, 4.3 * S, 4.1 * S, {fill: 'rgba(143,211,255,0.28)', stroke: '#2E222F', lw: 1.8});
+    line(c, [-1.8 * S, -0.5 * S, 1.8 * S, -0.5 * S], '#2E222F', 1.6);
+    c.restore();
+  }
   c.restore();
 };
 
