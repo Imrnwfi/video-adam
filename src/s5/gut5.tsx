@@ -269,22 +269,23 @@ export const Gut: React.FC<GutState> = ({t, stoolU, dark, hard, water, pinchU, p
     }
     pos.needsUpdate = true;
     logGeo.computeVertexNormals();
+    logGeo.computeBoundingSphere();
   }
   const lumps = logPts.map((p, i) => ({p, i, s: 0.3}));
   const greenOn = flow > 0;
   return (
     <group>
-      <mesh geometry={G.inner}>
+      <mesh geometry={G.inner} frustumCulled={false}>
         <meshPhysicalMaterial color={inC} map={tex} roughness={0.32} clearcoat={0.7} clearcoatRoughness={0.25} sheen={0.6} sheenColor="#FFC8C8" side={THREE.DoubleSide} envMap={env} envMapIntensity={0.35} emissive={new THREE.Color('#FF7088')} emissiveIntensity={heal * 0.12} />
       </mesh>
-      <mesh geometry={G.outer}>
+      <mesh geometry={G.outer} frustumCulled={false}>
         <meshPhysicalMaterial color={outC} roughness={0.5} sheen={0.5} side={THREE.DoubleSide} envMap={env} envMapIntensity={0.25} />
       </mesh>
-      <mesh geometry={G.rim}>
+      <mesh geometry={G.rim} frustumCulled={false}>
         <meshPhysicalMaterial color={rimC} roughness={0.45} side={THREE.DoubleSide} envMap={env} envMapIntensity={0.25} />
       </mesh>
       {head > 0.005 && tail < 0.995 && (
-        <mesh geometry={logGeo}>
+        <mesh geometry={logGeo} frustumCulled={false}>
           <meshPhysicalMaterial color={stoolC} roughness={0.75 - soft * 0.4} clearcoat={soft * 0.6} side={THREE.DoubleSide} envMap={env} envMapIntensity={0.2} />
         </mesh>
       )}
