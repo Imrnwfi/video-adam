@@ -9,7 +9,7 @@ import {aloe, bag, cranberry, foam, muscle, siren, soapBottle, sparkles} from '.
 
 export const AINA1_S = 84.4;
 
-const KEYS = ['aina', 'seluar', 'ketat', 'seharian', 'rimas', 'gatal', 'pelik', 'undur', 'kulit', 'panas', 'peluh', 'sauna', 'kak', 'tenang', 'seimbang', 'bakteria', 'serang', 'parti', 'panik', 'alarm', 'bau', 'sabun', 'keras', 'ph', 'hana', 'awan', 'lembut', 'period', 'aloe', 'daily', 'niacinamide', 'cranberry', 'luaran', 'hanyir', 'klinik', 'doktor', '111', 'bintang', 'promo', 'beg', 'jeans', 'adoi'];
+const KEYS = ['aina', 'seluar', 'ketat', 'rimas', 'gatal', 'pelik', 'undur', 'kulit', 'panas', 'peluh', 'sauna', 'kak', 'tenang', 'seimbang', 'bakteria', 'serang', 'parti', 'panik', 'alarm', 'bau', 'sabun', 'keras', 'ph', 'hana', 'awan', 'lembut', 'period', 'aloe', 'daily', 'niacinamide', 'cranberry', 'luaran', 'hanyir', 'klinik', 'doktor', '111', 'bintang', 'promo', 'beg', 'jeans', 'adoi'];
 const PHRASES = buildPhrases(captions as any, KEYS, 4);
 
 const T = {hook: 0, aina: 2.94, dive: 8.44, kak: 17.98, attack: 25.4, soap: 38.7, prod: 44.08, warn: 61.06, klinik: 64.34, shop: 70.28, cta: 75.2, loop: 78.28};
