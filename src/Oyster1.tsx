@@ -9,7 +9,7 @@ import {makeWarp, WarpCtx} from './p1/ui1';
 import {Badge, BigX, buildPhrases, Burst, Caption1, ChevronWipe, Disclaimer, F_PIX, Flash, Halftone, Hud, INK, NameTag, PointerLabel, popK, SectionTag, useT, YEL, ZoomBracket} from './p1/ui1';
 
 const WARP = makeWarp(warp.bp);
-export const OYSTER1_S = 66.1;
+export const OYSTER1_S = 69.7;
 
 const KEYS = ['berbau', 'lima', 'hormon', 'haid', 'berubah', 'peluh', 'berpeluh', 'ketat', 'panas', 'kebersihan', 'cecair', 'menyenangkan', 'bakteria', 'jangkitan', 'kuat', 'hanyir', 'gatal', 'keputihan', 'doktor', 'pencuci', 'pewangi', 'keseimbangan', 'intim', 'sesuai', 'hana', 'period', 'hijau', 'daily', 'pink', 'luaran', 'beg', 'cuba'];
 const PHRASES = buildPhrases(captions as any, KEYS, 4);
