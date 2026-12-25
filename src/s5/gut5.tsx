@@ -736,17 +736,26 @@ export const FRUITS: {kind: 'nenas' | 'epal' | 'kiwi' | 'markisa'; at: number; l
   {kind: 'markisa', at: 34.66, label: 'Markisa', color: '#7A2E6E'},
 ];
 // where a fruit is (world) at time t
+const FRUIT_SPOT: [number, number][] = [
+  [-0.42, 0.15],
+  [0.4, -0.2],
+  [-0.1, -0.45],
+  [0.3, 0.38],
+];
 export const fruitPos = (t: number, i: number) => {
   const f = FRUITS[i];
   const a = (i / 4) * Math.PI * 2 + 0.6 + t * 0.35;
   const hover = new THREE.Vector3(GLASS_X + Math.cos(a) * 1.9, 3.7 + 0.35 * Math.sin(t * 1.6 + i) + (i % 2) * 0.3, Math.sin(a) * 1.9);
-  const top = new THREE.Vector3(GLASS_X + (i - 1.5) * 0.15, 3.6, 0);
+  const spot = FRUIT_SPOT[i];
+  const top = new THREE.Vector3(GLASS_X + spot[0], 3.6, spot[1]);
   const k1 = ss(f.at - 0.35, f.at, t);
-  // slow-mo fall: ease in the middle
+  // slow-mo fall, then sit half-submerged and bob on the surface
   const fall = ss(f.at, f.at + 0.7, t);
   const p = hover.clone().lerp(top, k1);
-  p.y -= fall * (3.6 - LIQ_Y + 0.4);
-  return {p, inLiquid: t > f.at + 0.55, gone: ss(f.at + 0.5, f.at + 1.3, t)};
+  p.y -= fall * (3.6 - LIQ_Y + 0.12);
+  const since = t - (f.at + 0.7);
+  if (since > 0) p.y += Math.sin(since * 5) * 0.06 * Math.exp(-since * 1.2) + Math.sin(t * 1.7 + i) * 0.025 - Math.min(0.08, since * 0.03);
+  return {p, inLiquid: t > f.at + 0.55, gone: 0, since};
 };
 export const GlassSet: React.FC<{t: number; show: number; fruitsK: number; swirl: number; pour: number}> = ({t, show, fruitsK, swirl, pour}) => {
   const env = useEnvMap();
@@ -833,35 +842,42 @@ export const GlassSet: React.FC<{t: number; show: number; fruitsK: number; swirl
         FRUITS.map((f, i) => {
           const fp = fruitPos(t, i);
           if (fp.gone >= 1) return null;
-          const sc = nz(0.75 * fruitsK * (1 - fp.gone));
+          const sc = nz(0.6 * fruitsK);
+          const tr = fp.since > 0 ? f.at + 0.7 : t; // stop tumbling once it floats
           return (
-            <group key={f.kind} position={[fp.p.x - GLASS_X, fp.p.y, fp.p.z]} rotation={[0.4 + t * 0.6 + i, t * 0.8 + i * 2, 0.2]} scale={sc}>
+            <group key={f.kind} position={[fp.p.x - GLASS_X, fp.p.y, fp.p.z]} rotation={[fp.since > 0 ? -1.2 : 0.4 + tr * 0.6 + i, tr * 0.8 + i * 2 + (fp.since > 0 ? t * 0.3 : 0), 0.2]} scale={sc}>
               <Fruit kind={f.kind} />
             </group>
           );
         })}
       {/* splashes */}
       {FRUITS.map((f, i) => {
-        const u = (t - (f.at + 0.5)) / 0.9;
+        const u = (t - (f.at + 0.6)) / 1.1;
         if (u <= 0 || u >= 1) return null;
-        const x0 = (i - 1.5) * 0.15;
+        const sp = FRUIT_SPOT[i];
         return (
-          <group key={`s${i}`} position={[x0, LIQ_Y, 0]}>
-            {Array.from({length: 16}, (_, j) => {
-              const a = (j / 16) * Math.PI * 2;
-              const v = 0.9 + rr(j + i * 20) * 0.6;
-              const d = u * v * 0.9;
-              const y = Math.sin(u * Math.PI) * (0.6 + rr(j + 5) * 0.5);
+          <group key={`s${i}`} position={[sp[0], LIQ_Y, sp[1]]}>
+            {Array.from({length: 12}, (_, j) => {
+              const a = (j / 12) * Math.PI * 2;
+              const v = 0.7 + rr(j + i * 20) * 0.5;
+              const d = u * v * 0.45;
+              const y = Math.sin(u * Math.PI) * (0.25 + rr(j + 5) * 0.25);
               return (
-                <mesh key={j} position={[Math.cos(a) * d, y, Math.sin(a) * d]} scale={nz(0.06 * (1 - u * 0.6))}>
+                <mesh key={j} position={[Math.cos(a) * d, y, Math.sin(a) * d]} scale={nz(0.035 * (1 - u * 0.6))}>
                   <sphereGeometry args={[1, 10, 8]} />
                   <meshPhysicalMaterial color="#D8F27A" roughness={0.05} clearcoat={1} transparent opacity={0.9} />
                 </mesh>
               );
             })}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} scale={nz(0.2 + u * 0.8)}>
-              <ringGeometry args={[0.8, 0.95, 48]} />
-              <meshBasicMaterial color="#F4FFC0" transparent opacity={0.7 * (1 - u)} depthWrite={false} />
+            {[0, 0.3].map((d, r) => (
+              <mesh key={`r${r}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} scale={nz(0.15 + Math.max(0, u - d) * 0.55)}>
+                <ringGeometry args={[0.8, 0.92, 48]} />
+                <meshBasicMaterial color="#F4FFC0" transparent opacity={0.6 * (1 - u) * (u > d ? 1 : 0)} depthWrite={false} />
+              </mesh>
+            ))}
+            <mesh visible={false}>
+              <ringGeometry args={[0.8, 0.95, 8]} />
+              <meshBasicMaterial />
             </mesh>
           </group>
         );

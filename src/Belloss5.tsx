@@ -139,8 +139,8 @@ const SHOTS: Shot[] = [
     to: 99,
     env: 'fresh',
     keys: [
-      [47.12, [SX + 0.15, 2.1, 7.8], [SX + 0.15, 1.75, 0], 46],
-      [51.8, [SX + 0.15, 1.7, 6.8], [SX + 0.15, 1.2, 0], 46],
+      [47.12, [SX - 0.05, 1.3, 8.4], [SX - 0.05, 0.6, 0], 46],
+      [51.8, [SX - 0.05, 1.1, 7.6], [SX - 0.05, 0.55, 0], 46],
     ],
   },
 ];
@@ -300,7 +300,7 @@ const Caption5: React.FC<{t: number}> = ({t}) => {
   }
   if (!cur) return null;
   const k = Math.min(1, (t - st) / 0.12);
-  return <div style={{position: 'absolute', left: 0, right: 0, top: 1300, textAlign: 'center', fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 78, color: '#fff', WebkitTextStroke: '7px #111', paintOrder: 'stroke fill', textShadow: '0 4px 10px rgba(0,0,0,0.6)', transform: `scale(${0.8 + 0.2 * k})`}}>{cur}</div>;
+  return <div style={{position: 'absolute', left: 0, right: 0, top: t > 47.12 ? 1075 : 1300, textAlign: 'center', fontFamily: 'Montserrat, sans-serif', fontWeight: 800, fontSize: 78, color: '#fff', WebkitTextStroke: '7px #111', paintOrder: 'stroke fill', textShadow: '0 4px 10px rgba(0,0,0,0.6)', transform: `scale(${0.8 + 0.2 * k})`}}>{cur}</div>;
 };
 const Pill: React.FC<{t: number; at: number; until: number; x: number; y: number; text: string; color: string; size?: number}> = ({t, at, until, x, y, text, color, size = 52}) => {
   const f = useCurrentFrame();
@@ -350,10 +350,10 @@ const SFX: [string, number, number, number?][] = [
   ['squish', 3.3, 0.45],
   ['squish', 8.6, 0.35],
   ['sparkle', 23.9, 0.35],
-  ['splash', 32.7, 0.4],
-  ['splash', 33.54, 0.35],
-  ['splash', 34.32, 0.35],
-  ['splash', 35.16, 0.4],
+  ['splash', 32.8, 0.4],
+  ['splash', 33.64, 0.35],
+  ['splash', 34.42, 0.35],
+  ['splash', 35.26, 0.4],
   ['pour', 37.0, 0.3, 1.6],
   ['pour', 39.0, 0.28, 2.8],
   ['pop', 46.26, 0.55],
@@ -396,8 +396,8 @@ export const Belloss5Video: React.FC<{watermark?: string; watermarkOpacity?: num
   // stickman at the end (beside the box)
   const stick = (() => {
     if (t < 47.12) return null;
-    const foot = proj(pcam, V(SX + 0.95, 0.3, 0.9));
-    const head = proj(pcam, V(SX + 0.95, 0.3 + 1.75, 0.9));
+    const foot = proj(pcam, V(SX + 0.85, 0.3, 0.9));
+    const head = proj(pcam, V(SX + 0.85, 0.3 + 1.75, 0.9));
     const hp = foot.y - head.y;
     const w = hp / 2;
     const k = spring({frame: f - Math.round(47.3 * fps), fps, config: {damping: 12, mass: 0.5}});
@@ -419,13 +419,13 @@ export const Belloss5Video: React.FC<{watermark?: string; watermarkOpacity?: num
       {!corner.behind && t > 42.4 && <Halal t={t} x={corner.x + 30} y={corner.y - 30} />}
       {stick}
       {t > 47.3 && (
-        <div style={{position: 'absolute', left: 540, top: 1650 - bagBounce, transform: `translate(-50%,-50%) scale(${bagIn})`}}>
-          <BeliBag size={300} />
+        <div style={{position: 'absolute', left: 540, top: 1385 - bagBounce, transform: `translate(-50%,-50%) scale(${bagIn})`}}>
+          <BeliBag size={250} />
         </div>
       )}
       {t > 47.6 && (
-        <div style={{position: 'absolute', left: 540, top: 1470, transform: 'translate(-50%,-50%)'}}>
-          <DownArrow size={110} />
+        <div style={{position: 'absolute', left: 540, top: 1215, transform: 'translate(-50%,-50%)'}}>
+          <DownArrow size={90} />
         </div>
       )}
       <Caption5 t={t} />
