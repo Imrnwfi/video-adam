@@ -196,16 +196,25 @@ const useSkinTex = (hairs: Hair[]) =>
     const normal = new THREE.CanvasTexture(nc);
     // soft red blotches (irritation), fine razor lines (friction)
     const red = cnv(512, 512, (g) => {
-      for (let i = 0; i < 70; i++) {
-        const x = 128 + rr(i + 71) * 256,
-          y = 150 + rr(i + 72) * 212,
-          r = 30 + rr(i + 73) * 70;
-        const gr = g.createRadialGradient(x, y, 0, x, y, r);
-        gr.addColorStop(0, 'rgba(214,60,58,0.35)');
-        gr.addColorStop(1, 'rgba(214,60,58,0)');
-        g.fillStyle = gr;
-        g.fillRect(x - r, y - r, r * 2, r * 2);
-      }
+      g.save();
+      g.translate(256, 256);
+      g.scale(1.4, 1);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 200);
+      gr.addColorStop(0, 'rgba(214,58,56,0.6)');
+      gr.addColorStop(0.55, 'rgba(214,58,56,0.38)');
+      gr.addColorStop(1, 'rgba(214,58,56,0)');
+      g.fillStyle = gr;
+      g.fillRect(-256, -256, 512, 512);
+      g.restore();
+      // low-frequency variation so it reads as skin flushing, not a disc
+      const id = g.getImageData(0, 0, 512, 512);
+      for (let y = 0; y < 512; y++)
+        for (let x = 0; x < 512; x++) {
+          const o = (y * 512 + x) * 4;
+          const n = 0.8 + 0.2 * Math.sin(x * 0.021 + Math.sin(y * 0.013) * 2) * Math.sin(y * 0.017 + 1.3);
+          id.data[o + 3] *= n;
+        }
+      g.putImageData(id, 0, 0);
     });
     const lines = cnv(1024, 1024, (g) => {
       for (let i = 0; i < 90; i++) {
@@ -229,8 +238,13 @@ const hairGeo = (() => {
   g.translate(0, 0.5, 0);
   return g;
 })();
+const sharpGeo = (() => {
+  const g = new THREE.CylinderGeometry(0.0, 1.15, 1, 8, 1);
+  g.translate(0, 0.5, 0);
+  return g;
+})();
 const blade = new THREE.Object3D();
-const Hairs: React.FC<{hairs: Hair[]; len: (h: Hair) => number; bend?: number; color?: string}> = ({hairs, len, bend = 1, color = '#1A120E'}) => {
+const Hairs: React.FC<{hairs: Hair[]; len: (h: Hair) => number; bend?: number; color?: string; sharp?: boolean}> = ({hairs, len, bend = 1, color = '#1A120E', sharp}) => {
   const ref = React.useRef<THREE.InstancedMesh>(null);
   React.useLayoutEffect(() => {
     const m = ref.current;
@@ -247,7 +261,7 @@ const Hairs: React.FC<{hairs: Hair[]; len: (h: Hair) => number; bend?: number; c
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={ref} args={[hairGeo, undefined, hairs.length]} frustumCulled={false}>
+    <instancedMesh ref={ref} args={[sharp ? sharpGeo : hairGeo, undefined, hairs.length]} frustumCulled={false}>
       <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.5} clearcoatRoughness={0.4} sheen={0.6} sheenColor="#5A4A40" />
     </instancedMesh>
   );
@@ -300,7 +314,7 @@ const spatulaGeo = (() => {
 export const Spatula: React.FC<{p: [number, number, number]; rot?: [number, number, number]; env: THREE.Texture; s?: number}> = ({p, rot = [0, 0, 0], env, s = 1}) => (
   <group position={p} rotation={rot} scale={s}>
     <mesh geometry={spatulaGeo}>
-      <meshPhysicalMaterial color="#BDD5EF" roughness={0.32} clearcoat={0.6} clearcoatRoughness={0.3} envMap={env} envMapIntensity={0.35} />
+      <meshPhysicalMaterial color="#8FB6E6" roughness={0.32} clearcoat={0.6} clearcoatRoughness={0.3} envMap={env} envMapIntensity={0.35} />
     </mesh>
     {[1.45, 1.6, 1.75].map((y, i) => (
       <mesh key={i} position={[0, y, 0.05]}>
@@ -443,7 +457,8 @@ export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor 
           <meshBasicMaterial map={tex.lines} transparent opacity={Math.min(1, lines)} depthWrite={false} />
         </mesh>
       )}
-      <Hairs hairs={HAIRS} len={len} />
+      <Hairs hairs={HAIRS} len={(h) => (h.x < cut && h.x >= cleared ? 0 : len(h))} />
+      <Hairs hairs={HAIRS} len={(h) => (h.x < cut && h.x >= cleared ? len(h) : 0)} sharp={regrow > 0.05} />
       {razor && <Razor p={razor} rot={razorRot} env={env} />}
       {cream && <Cream x0={Math.max(cream[0], spat ? spat[0] : -99)} x1={cream[1]} env={env} />}
       {spat && (
@@ -458,7 +473,7 @@ export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor 
         Array.from({length: 46}, (_, i) => {
           const u = (t * 0.35 + rr(i + 301)) % 1;
           return (
-            <sprite key={`h${i}`} position={[(rr(i + 302) - 0.5) * 6, 0.05 + u * 1.6, (rr(i + 303) - 0.5) * 4]} scale={0.05 + rr(i + 304) * 0.08}>
+            <sprite key={`h${i}`} position={[HAIRS[(i * 7) % HAIRS.length].x * 0.7, 0.05 + u * 1.6, HAIRS[(i * 7) % HAIRS.length].z * 0.7]} scale={0.05 + rr(i + 304) * 0.08}>
               <spriteMaterial map={soft} color={i % 3 ? '#FF6A4A' : '#FFB070'} transparent opacity={heat * 0.85 * Math.sin(u * Math.PI)} depthWrite={false} toneMapped={false} />
             </sprite>
           );
@@ -474,35 +489,32 @@ export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor 
           );
         })}
       {leaves > 0 &&
-        Array.from({length: 7}, (_, i) => {
+        Array.from({length: 10}, (_, i) => {
           const k = ss(rr(i + 501) * 0.4, rr(i + 501) * 0.4 + 0.6, leaves);
-          return i % 2 ? (
-            <Leaf key={`l${i}`} p={[(rr(i + 502) - 0.5) * 4.5, 2.4 - k * 1.6 + Math.sin(t + i) * 0.06, (rr(i + 503) - 0.5) * 2.4]} r={t * 0.3 + i} s={0.55 * Math.min(1, k * 3)} />
-          ) : (
-            <Flower key={`l${i}`} p={[(rr(i + 502) - 0.5) * 4.5, 2.4 - k * 1.5 + Math.sin(t + i) * 0.06, (rr(i + 503) - 0.5) * 2.4]} r={t * 0.4 + i} s={0.9 * Math.min(1, k * 3)} />
-          );
+          const p: [number, number, number] = [(rr(i + 502) - 0.5) * 3.4, 2.2 - k * 1.3 + Math.sin(t * 0.9 + i) * 0.08, (rr(i + 503) - 0.5) * 1.8];
+          return i % 2 ? <Leaf key={`l${i}`} p={p} r={t * 0.3 + i} s={0.8 * Math.min(1, k * 3)} /> : <Flower key={`l${i}`} p={p} r={t * 0.4 + i} s={1.25 * Math.min(1, k * 3)} />;
         })}
       {spheres > 0 &&
         Array.from({length: 26}, (_, i) => {
           const k = ss(rr(i + 601) * 0.5, rr(i + 601) * 0.5 + 0.5, spheres);
-          const y = 2.6 - k * 2.35 + Math.sin(t * 1.3 + i) * 0.03;
-          const r = 0.08 + rr(i + 602) * 0.16;
+          const r = 0.1 + rr(i + 602) * 0.18;
+          const y = 2.4 - k * (2.4 - 0.12 - r * 0.6) + Math.sin(t * 1.3 + i) * 0.02;
           return (
-            <mesh key={`s${i}`} position={[(rr(i + 603) - 0.5) * 5, y, (rr(i + 604) - 0.5) * 3]} scale={r * Math.min(1, k * 4)}>
+            <mesh key={`s${i}`} position={[(rr(i + 603) - 0.5) * 3.6, y, (rr(i + 604) - 0.5) * 2.2]} scale={r * Math.min(1, k * 4)}>
               <sphereGeometry args={[1, 24, 16]} />
-              <meshPhysicalMaterial color={['#DFF4FF', '#E8FFF5', '#F5EBFF'][i % 3]} transparent opacity={0.5} roughness={0.05} clearcoat={1} iridescence={0.6} iridescenceIOR={1.3} envMap={env} envMapIntensity={0.5} />
+              <meshPhysicalMaterial color={['#8FD0FF', '#8FF0CF', '#C9B5FF'][i % 3]} transparent opacity={0.42} roughness={0.04} clearcoat={1} iridescence={0.8} iridescenceIOR={1.3} envMap={env} envMapIntensity={0.5} />
             </mesh>
           );
         })}
       {shield > 0 && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.22, 0]}>
           <planeGeometry args={[7, 5]} />
-          <meshPhysicalMaterial map={soft} color="#CFF0FF" transparent opacity={shield * 0.4} roughness={0.05} clearcoat={1} envMap={env} envMapIntensity={0.6} depthWrite={false} />
+          <meshPhysicalMaterial map={soft} color="#9FDDFF" transparent opacity={shield * 0.3} roughness={0.05} clearcoat={1} envMap={env} envMapIntensity={0.6} depthWrite={false} />
         </mesh>
       )}
       {(spheres > 0 || shield > 0) &&
-        Array.from({length: 30}, (_, i) => (
-          <sprite key={`p${i}`} position={[(rr(i + 701) - 0.5) * 5, 0.3 + ((t * 0.2 + rr(i + 702)) % 1) * 1.6, (rr(i + 703) - 0.5) * 3]} scale={0.04 + rr(i) * 0.05}>
+        Array.from({length: 50}, (_, i) => (
+          <sprite key={`p${i}`} position={[(rr(i + 701) - 0.5) * 4, 2.2 - ((t * 0.35 + rr(i + 702)) % 1) * 2.0, (rr(i + 703) - 0.5) * 2.4]} scale={0.05 + rr(i) * 0.06}>
             <spriteMaterial map={soft} color="#FFFFFF" transparent opacity={0.7 * Math.max(spheres, shield)} depthWrite={false} toneMapped={false} />
           </sprite>
         ))}
@@ -647,7 +659,7 @@ export const Section: React.FC<{t: number; stub?: number; regrow?: number; redne
               <meshPhysicalMaterial color="#C8414A" roughness={0.4} />
             </mesh>
             <mesh position={[0, up / 2 - 0.01, -0.06]}>
-              <cylinderGeometry args={[stub ? 0.05 : 0.03, 0.05, up, 12]} />
+              <cylinderGeometry args={[stub ? 0.0 : 0.03, 0.055, up, 12]} />
               <meshPhysicalMaterial color="#1A120E" roughness={0.32} clearcoat={0.5} />
             </mesh>
           </group>
@@ -655,13 +667,13 @@ export const Section: React.FC<{t: number; stub?: number; regrow?: number; redne
       })}
       {/* hairs on the top surface behind the cut face */}
       <group position={[0, 0, 0]}>
-        <Hairs hairs={HAIRS.filter((h) => Math.abs(h.x) < SW / 2 - 0.1 && Math.abs(h.z) < SD / 2 - 0.1)} len={(h) => (stub ? 0.015 + regrow * (0.2 + h.k * 0.15) : h.L)} />
+        <Hairs hairs={HAIRS.filter((h) => Math.abs(h.x) < SW / 2 - 0.1 && Math.abs(h.z) < SD / 2 - 0.1)} len={(h) => (stub ? 0.015 + regrow * (0.2 + h.k * 0.15) : h.L)} sharp={!!stub} />
       </group>
       {heat > 0 &&
         Array.from({length: 40}, (_, i) => {
           const u = (t * 0.35 + rr(i + 961)) % 1;
           return (
-            <sprite key={`h${i}`} position={[(rr(i + 962) - 0.5) * 6, 0.05 + u * 1.8, (rr(i + 963) - 0.5) * 2]} scale={0.05 + rr(i + 964) * 0.08}>
+            <sprite key={`h${i}`} position={[FOL[i % 5] + (rr(i + 962) - 0.5) * 0.5 + Math.sin(t * 2 + i) * 0.05, 0.05 + u * 0.9, (rr(i + 963) - 0.5) * 2]} scale={0.03 + rr(i + 964) * 0.04}>
               <spriteMaterial map={soft} color={i % 3 ? '#FF6A4A' : '#FFB070'} transparent opacity={heat * 0.85 * Math.sin(u * Math.PI)} depthWrite={false} toneMapped={false} />
             </sprite>
           );
@@ -806,7 +818,8 @@ const TubeMesh: React.FC<{tex: THREE.Texture; aspect: number; H: number; env: TH
     </>
   );
 };
-export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: HTMLImageElement | null; spin?: number; sweep?: number; mist?: number; rise?: number}> = ({t, tube, box, spin = 0, sweep = -1, mist = 1, rise = 1}) => {
+export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: HTMLImageElement | null; spin?: number; sweep?: number; mist?: number; rise?: number; float?: number}> = ({t, tube, box, spin = 0, sweep = -1, mist = 1, rise = 1, float = 0}) => {
+  const fl = (ph: number) => float * (0.08 + 0.08 * Math.sin(t * 1.6 + ph));
   const env = useEnv();
   const tubeTex = useImgTex(tube);
   const boxTex = useImgTex(box);
@@ -830,13 +843,13 @@ export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: H
     BD = 0.9;
   return (
     <group position={[PROD.x, PROD.y, PROD.z]}>
-      <Backdrop top="#9FCBEF" bot="#EAF5FF" />
-      <hemisphereLight args={['#FFFFFF', '#B8D4EE', 0.9]} />
-      <directionalLight position={[-3, 6, 5]} color="#FFFFFF" intensity={2.0} />
-      <directionalLight position={[3, 3, -4]} color="#BFE0FF" intensity={1.8} />
+      <Backdrop top="#6FA7DA" bot="#D6EAFA" />
+      <hemisphereLight args={['#FFFFFF', '#A9C8E6', 0.55]} />
+      <directionalLight position={[-3, 6, 5]} color="#FFFFFF" intensity={1.35} />
+      <directionalLight position={[3, 3, -4]} color="#BFE0FF" intensity={1.6} />
       <mesh position={[0, 3, -7]}>
         <planeGeometry args={[30, 16]} />
-        <meshBasicMaterial color="#CFE6FA" />
+        <meshBasicMaterial color="#A8CDEE" />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[30, 20]} />
@@ -844,7 +857,7 @@ export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: H
       </mesh>
       {/* box at back-left */}
       {boxTex && (
-        <mesh position={[-1.05, BH / 2 + 0.01, -0.7]} rotation={[0, 0.32, 0]}>
+        <mesh position={[-1.05, BH / 2 + 0.01 + fl(0), -0.7]} rotation={[0, 0.32, 0]}>
           <boxGeometry args={[BW, BH, BD]} />
           {[0, 1, 2, 3, 4, 5].map((i) =>
             i === 4 ? (
@@ -857,11 +870,11 @@ export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: H
       )}
       {/* tube centre: rises in and spins */}
       {tubeTex && (
-        <group position={[0.35, TH / 2 + 0.01 + (1 - rise) * -0.6, 0.35]} rotation={[0, spin, 0]} scale={0.6 + 0.4 * rise}>
+        <group position={[0.35, TH / 2 + 0.01 + (1 - rise) * -0.6 + fl(2), 0.35]} rotation={[0, spin, 0]} scale={0.6 + 0.4 * rise}>
           <TubeMesh tex={tubeTex} aspect={360 / 1090} H={TH} env={env} />
         </group>
       )}
-      <Spatula p={[1.55, 0.02, 0.5]} rot={[-0.08, -0.5, -0.12]} env={env} s={0.95} />
+      <Spatula p={[1.55, 0.02 + fl(4), 0.5]} rot={[-0.08, -0.5, -0.12]} env={env} s={0.95} />
       {/* ice cubes */}
       {[
         [-1.9, 0.3, 0.9, 0.3],

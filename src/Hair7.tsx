@@ -30,7 +30,7 @@ type Set =
   | {kind: 'sect'; stub: number; regrow?: (t: number) => number; red?: (t: number) => number; heat?: (t: number) => number; lines?: (t: number) => number}
   | {kind: 'wax'; pull: (t: number) => number}
   | {kind: 'clock'; speed: number; dim?: (t: number) => number}
-  | {kind: 'prod'; spin?: (t: number) => number; sweep?: (t: number) => number; rise?: (t: number) => number};
+  | {kind: 'prod'; spin?: (t: number) => number; sweep?: (t: number) => number; rise?: (t: number) => number; float?: number};
 type Shot = {from: number; to: number; keys: Key[]; set: Set; ui?: (t: number, cam: THREE.PerspectiveCamera) => React.ReactNode; shake?: (t: number) => number};
 
 const RX = (t: number, a: number, b: number, x0 = -4.6, x1 = 4.6) => x0 + (x1 - x0) * lin(t, a, b);
@@ -42,8 +42,8 @@ const SHOTS: Shot[] = [
     from: 0,
     to: 2.5,
     keys: [
-      [0, [-3.4, 0.55, 3.0], [-2.4, 0.35, 0], 38],
-      [2.5, [-0.6, 0.5, 2.6], [0.4, 0.3, 0], 36],
+      [0, [-4.4, 0.5, 2.9], [-3.4, 0.32, 0], 36],
+      [2.5, [1.6, 0.48, 2.6], [2.6, 0.3, 0], 34],
     ],
     set: {kind: 'skin', s: () => ({})},
     ui: () => (
@@ -238,8 +238,8 @@ const SHOTS: Shot[] = [
     from: 40.4,
     to: 44.4,
     keys: [
-      [40.4, [1.3, 1.4, 3.0], [0, 0.35, 0], 36],
-      [44.4, [0.3, 0.95, 2.2], [0, 0.25, 0], 34],
+      [40.4, [1.0, 2.2, 2.6], [0, 0.3, 0], 38],
+      [44.4, [0.2, 1.7, 2.0], [0, 0.25, 0], 36],
     ],
     set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 1, cream: [-6, 6], spheres: lin(t, 40.5, 43.0), shield: lin(t, 42.2, 44.0)})},
     ui: () => (
@@ -314,7 +314,7 @@ const SHOTS: Shot[] = [
       [54.5, P(-1.7, 2.1, 6.4), P(0.2, 1.4, 0), 38],
       [59.4, P(0.8, 1.9, 5.6), P(0.2, 1.5, 0), 36],
     ],
-    set: {kind: 'prod', spin: (t) => -0.25 + 0.5 * lin(t, 54.5, 59.4)},
+    set: {kind: 'prod', spin: (t) => -0.25 + 0.5 * lin(t, 54.5, 59.4), float: 1},
     ui: (t) => (
       <>
         <SS t={t} at={54.7} y={300} />
@@ -330,13 +330,13 @@ const SHOTS: Shot[] = [
       [59.4, P(0.3, 1.8, 4.9), P(0.2, 1.45, 0), 36],
       [HAIR7_S, P(0.4, 2.1, 6.4), P(0.2, 1.4, 0), 38],
     ],
-    set: {kind: 'prod', spin: (t) => 0.15 * Math.sin(t * 0.8)},
+    set: {kind: 'prod', spin: (t) => 0.15 * Math.sin(t * 0.8), float: 1},
     ui: (t) => (
       <>
-        <div style={{position: 'absolute', left: 700, top: 1090, transform: `translateY(${-Math.abs(Math.sin(t * 4)) * 14}px)`, opacity: lin(t, 62.2, 62.5)}}>
-          <BeliBag size={210} />
+        <div style={{position: 'absolute', left: 770, top: 1300, transform: `translateY(${-Math.abs(Math.sin(t * 4)) * 14}px)`, opacity: lin(t, 62.2, 62.5)}}>
+          <BeliBag size={190} />
         </div>
-        <div style={{position: 'absolute', left: 750, top: 960, opacity: lin(t, 62.3, 62.6)}}>
+        <div style={{position: 'absolute', left: 820, top: 1170, opacity: lin(t, 62.3, 62.6)}}>
           <DownArrow size={110} />
         </div>
         <Disclaimer7 text={SAFE} from={59.4} to={HAIR7_S + 1} />
@@ -400,7 +400,7 @@ const World: React.FC<{t: number; set: Set; cam: Cam; tube: HTMLImageElement | n
       {set.kind === 'sect' && <Section t={t} stub={set.stub} regrow={set.regrow?.(t) ?? 0} redness={set.red?.(t) ?? 0} heat={set.heat?.(t) ?? 0} lines={set.lines?.(t) ?? 0} />}
       {set.kind === 'wax' && <WaxSet t={t} pull={set.pull(t)} />}
       {set.kind === 'clock' && <ClockSet t={t} speed={set.speed} dim={set.dim?.(t) ?? 0} />}
-      {set.kind === 'prod' && <ProdSet t={t} tube={tube} box={box} spin={set.spin?.(t) ?? 0} sweep={set.sweep?.(t) ?? -1} rise={set.rise?.(t) ?? 1} />}
+      {set.kind === 'prod' && <ProdSet t={t} tube={tube} box={box} spin={set.spin?.(t) ?? 0} sweep={set.sweep?.(t) ?? -1} rise={set.rise?.(t) ?? 1} float={set.float ?? 0} />}
     </>
   );
 };
@@ -444,7 +444,7 @@ export const Hair7Video: React.FC<{watermark?: string; watermarkOpacity?: number
       </ThreeCanvas>
       <Grade7 />
       {shot.ui?.(t, pcam)}
-      <Caption7 words={words} strong />
+      <Caption7 words={words} strong y={t >= 62.2 ? 1100 : 1372} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
       <AbsoluteFill style={{background: '#fff', opacity: flash * 0.8}} />
       <AbsoluteFill style={{background: '#000', opacity: interpolate(t, [0, 0.25], [1, 0], {extrapolateRight: 'clamp'})}} />
