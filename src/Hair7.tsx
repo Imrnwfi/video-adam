@@ -166,34 +166,49 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* time wasted: wall clock spinning */
+  /* time wasted: wall clock time-lapse (short) */
   {
     from: 22.7,
-    to: 26.3,
+    to: 25.3,
     keys: [
       [22.7, C(1.3, 0.7, 5.2), C(0, 0, 0), 34],
-      [26.3, C(0.3, 0.2, 4.0), C(0, 0, 0), 32],
+      [25.3, C(0.3, 0.2, 3.9), C(0, 0, 0), 32],
     ],
-    set: {kind: 'clock', speed: 5},
+    set: {kind: 'clock', speed: 14},
     ui: () => (
       <>
-        <TopLabel7 text="Ambil masa lama" at={22.78} until={23.82} />
-        <TopLabel7 text="Leceh & tak konsisten" at={24.48} />
+        <TopLabel7 text="Ambil masa lama" at={22.78} until={24.4} />
+        <TopLabel7 text="Leceh" at={24.48} />
       </>
     ),
   },
-  /* waiting for the mood… the event's over */
+  /* inconsistent: patchy result, half still long */
   {
-    from: 26.3,
-    to: 31.8,
+    from: 25.3,
+    to: 28.9,
     keys: [
-      [26.3, C(-1.7, -0.5, 3.8), C(0, 0, 0), 36],
-      [31.8, C(-0.6, -0.2, 2.9), C(0.1, 0, 0), 34],
+      [25.3, [-3.2, 1.3, 3.3], [-0.6, 0.2, 0], 36],
+      [28.9, [2.2, 1.1, 3.0], [0.6, 0.2, 0], 36],
     ],
-    set: {kind: 'clock', speed: 14, dim: (t) => lin(t, 29.8, 31.4)},
+    set: {kind: 'skin', s: () => ({cut: 0.2, regrow: 0.35})},
     ui: () => (
       <>
-        <TopLabel7 text="Tunggu mood…" at={27.6} until={29.9} />
+        <TopLabel7 text="Tak konsisten" at={25.4} until={27.5} />
+        <TopLabel7 text="Tunggu mood…" at={27.6} />
+      </>
+    ),
+  },
+  /* put off till the event's over: hair grows back, party lights go out */
+  {
+    from: 28.9,
+    to: 31.8,
+    keys: [
+      [28.9, [-0.6, 0.55, 2.4], [0, 0.35, 0], 36],
+      [31.8, [0.4, 0.6, 2.9], [0, 0.45, 0], 36],
+    ],
+    set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 0.4 + 2.2 * lin(t, 29.0, 31.4), party: 1 - lin(t, 30.6, 31.5)})},
+    ui: () => (
+      <>
         <TopLabel7 text="Tangguh" at={29.98} until={30.8} />
         <TopLabel7 text="Acara dah habis" at={30.82} />
       </>
@@ -224,7 +239,7 @@ const SHOTS: Shot[] = [
       [38.3, [0, 1.8, 3.7], [0, 0.4, 0], 38],
       [40.4, [2.5, 1.7, 3.0], [0, 0.4, 0], 38],
     ],
-    set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 1, cream: [-6, 6], leaves: lin(t, 36.3, 40.2)})},
+    set: {kind: 'skin', s: (t) => ({cream: [-6, 6], soften: 0.15, leaves: lin(t, 36.3, 40.2)})},
     ui: () => (
       <>
         <TopLabel7 text="Kompleks botani 3 pelembut" at={36.4} until={38.3} />
@@ -241,7 +256,7 @@ const SHOTS: Shot[] = [
       [40.4, [1.0, 2.2, 2.6], [0, 0.3, 0], 38],
       [44.4, [0.2, 1.7, 2.0], [0, 0.25, 0], 36],
     ],
-    set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 1, cream: [-6, 6], spheres: lin(t, 40.5, 43.0), shield: lin(t, 42.2, 44.0)})},
+    set: {kind: 'skin', s: (t) => ({cream: [-6, 6], soften: 0.15, spheres: lin(t, 40.5, 43.0), shield: lin(t, 42.2, 44.0)})},
     ui: () => (
       <>
         <TopLabel7 text="Niacinamide" at={40.54} until={41.52} />
@@ -260,7 +275,7 @@ const SHOTS: Shot[] = [
       [44.4, [-2.4, 1.4, 3.3], [-0.6, 0.2, 0], 36],
       [48.2, [0.6, 1.2, 3.0], [0.6, 0.2, 0], 34],
     ],
-    set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 1, cream: [-5.5, -5.5 + 11 * lin(t, 44.5, 47.6)]})},
+    set: {kind: 'skin', s: (t) => ({cream: [-5.5, -5.5 + 11 * lin(t, 44.5, 47.6)], soften: 0.15})},
     ui: () => (
       <>
         <TopLabel7 text="Bawah lengan · Lengan · Kaki" at={45.46} />
@@ -273,10 +288,10 @@ const SHOTS: Shot[] = [
     from: 48.2,
     to: 51.2,
     keys: [
-      [48.2, [0.8, 2.6, 2.4], [0, 0, 0.1], 38],
-      [51.2, [0.2, 2.1, 1.8], [0, 0, 0.1], 36],
+      [48.2, [1.8, 1.0, 2.8], [0, 0.15, 0], 36],
+      [51.2, [0.6, 0.8, 2.2], [0, 0.15, 0], 34],
     ],
-    set: {kind: 'skin', s: () => ({cut: 99, regrow: 1, cream: [-6, 6]})},
+    set: {kind: 'skin', s: (t) => ({cream: [-6, 6], soften: 0.15 + 0.85 * lin(t, 48.6, 51.0)})},
     ui: (t) => (
       <>
         <Timer t={t} at={48.5} />
@@ -292,7 +307,7 @@ const SHOTS: Shot[] = [
       [51.2, [-3.2, 0.85, 3.0], [-2.4, 0.15, 0], 34],
       [52.9, [2.6, 0.85, 3.0], [3.2, 0.15, 0], 34],
     ],
-    set: {kind: 'skin', s: (t) => ({cut: 99, regrow: 1, cream: [-6, 6], spat: [RX(t, 51.3, 52.8, -4.4, 5.2), 0.02, 0], cleared: RX(t, 51.3, 52.8, -4.4, 5.2)})},
+    set: {kind: 'skin', s: (t) => ({soften: 1, cream: [-6, 6], spat: [RX(t, 51.3, 52.8, -4.4, 5.2), 0.02, 0], cleared: RX(t, 51.3, 52.8, -4.4, 5.2)})},
     ui: () => <TopLabel7 text="Spatula" at={52.2} />,
   },
   /* rinse: clear drops, smooth glossy skin */
@@ -383,8 +398,7 @@ const SFX: [string, number, number, number?][] = [
   ['razor', 15.7, 0.45, 1.6],
   ['razor', 17.5, 0.45, 1.7],
   ['rip', 21.35, 0.55, 1.0],
-  ['clock', 22.75, 0.6, 3.5],
-  ['clockfast', 26.35, 0.28, 5.2],
+  ['clockfast', 22.75, 0.4, 2.5],
   ['sparkle', 33.7, 0.3, 1.8],
   ['bubbles', 44.6, 0.35, 1.7],
   ['splash', 52.95, 0.25, 1.6],
@@ -392,7 +406,7 @@ const SFX: [string, number, number, number?][] = [
 ];
 
 const World: React.FC<{t: number; set: Set; cam: Cam; tube: HTMLImageElement | null; box: HTMLImageElement | null}> = ({t, set, cam, tube, box}) => {
-  const env: Env = set.kind === 'prod' ? 'fresh' : 'med';
+  const env: Env = set.kind === 'prod' ? 'ice' : 'med';
   return (
     <>
       <Post cam={cam} env={env} t={t} />

@@ -88,6 +88,53 @@ const Bokeh: React.FC<{t: number; n?: number; spread?: [number, number, number];
   );
 };
 
+/* soft bathroom behind the macro sets: blurred tiled wall, warm/white light bokeh;
+   party = colourful event lights (fade as the event ends) */
+const useTileTex = () =>
+  useMemo(() => {
+    const c = cnv(512, 512, (g) => {
+      g.fillStyle = '#C9D9DA';
+      g.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 4; y++)
+        for (let x = 0; x < 4; x++) {
+          const gr = g.createLinearGradient(x * 128, y * 128, x * 128 + 128, y * 128 + 128);
+          gr.addColorStop(0, '#E4EFEF');
+          gr.addColorStop(1, '#BFD0D2');
+          g.fillStyle = gr;
+          g.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
+        }
+    });
+    c.wrapS = c.wrapT = THREE.RepeatWrapping;
+    c.repeat.set(9, 5);
+    return c;
+  }, []);
+const Bath: React.FC<{t: number; party?: number; dim?: number}> = ({t, party = 0, dim = 0}) => {
+  const tiles = useTileTex();
+  const k = 1 - dim;
+  return (
+    <>
+      <Backdrop top="#8FA6AB" bot="#3B3430" />
+      <mesh position={[0, 3.5, -11]}>
+        <planeGeometry args={[40, 22]} />
+        <meshBasicMaterial map={tiles} color={new THREE.Color(0.62 * k + 0.12, 0.62 * k + 0.12, 0.62 * k + 0.12)} />
+      </mesh>
+      {/* vanity light strip + mirror glow */}
+      <mesh position={[0, 7.5, -10.8]}>
+        <planeGeometry args={[14, 0.6]} />
+        <meshBasicMaterial color="#FFF2DE" transparent opacity={0.8 * k} toneMapped={false} />
+      </mesh>
+      <group position={[0, 4, -6]}>
+        <Bokeh t={t} n={22} spread={[16, 8, 3]} c={['#FFF3E0', '#FFFFFF', '#CFE6EA', '#FFD9B0']} o={0.32 * k} />
+      </group>
+      {party > 0 && (
+        <group position={[0, 4, -5]}>
+          <Bokeh t={t} n={30} spread={[16, 8, 3]} c={['#FFB36B', '#FF7FA8', '#FFE08A', '#8FC9FF']} o={0.6 * party} />
+        </group>
+      )}
+    </>
+  );
+};
+
 /* ================= SKIN SURFACE TEXTURES ================= */
 const PLANE = 14; // skin plane size (units); hairs live in the middle
 type Hair = {x: number; z: number; r: number; L: number; rx: number; rz: number; k: number};
@@ -232,38 +279,66 @@ const useSkinTex = (hairs: Hair[]) =>
     return {color, normal, red, lines};
   }, [hairs]);
 
-/* hairs as instanced tapered cylinders; length decided per hair */
-const hairGeo = (() => {
-  const g = new THREE.CylinderGeometry(0.62, 1, 1, 8, 1);
-  g.translate(0, 0.5, 0);
+/* hairs: natural curved, tapered strands (4 curl variants); stubble = short tapered strand */
+const strandGeo = (pts: [number, number, number][], r0: number, r1: number, seg = 24) => {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, seg, 1, 7, false);
+  // taper: scale each ring's radius from r0 at the root to r1 at the tip
+  const pos = g.attributes.position;
+  const ring = 8;
+  for (let i = 0; i <= seg; i++) {
+    const c = curve.getPointAt(i / seg);
+    const r = r0 + (r1 - r0) * Math.pow(i / seg, 1.3);
+    for (let j = 0; j < ring; j++) {
+      const k = i * ring + j;
+      if (k >= pos.count) break;
+      pos.setXYZ(k, c.x + (pos.getX(k) - c.x) * r, c.y + (pos.getY(k) - c.y) * r, c.z + (pos.getZ(k) - c.z) * r);
+    }
+  }
+  g.computeVertexNormals();
   return g;
-})();
-const sharpGeo = (() => {
-  const g = new THREE.CylinderGeometry(0.0, 1.15, 1, 8, 1);
-  g.translate(0, 0.5, 0);
-  return g;
-})();
+};
+const CURLS: THREE.BufferGeometry[] = [
+  strandGeo([[0, 0, 0], [0.03, 0.3, 0], [0.13, 0.6, 0.03], [0.3, 0.85, 0.06], [0.48, 1.0, 0.1]], 0.02, 0.003),
+  strandGeo([[0, 0, 0], [-0.02, 0.32, 0.02], [0.06, 0.62, 0.0], [0.2, 0.86, -0.06], [0.22, 1.02, -0.18]], 0.02, 0.003),
+  strandGeo([[0, 0, 0], [0.05, 0.28, 0.03], [0.2, 0.52, 0.1], [0.38, 0.7, 0.2], [0.52, 0.8, 0.36]], 0.021, 0.003),
+  strandGeo([[0, 0, 0], [0.01, 0.35, -0.01], [-0.05, 0.66, 0.04], [0.04, 0.9, 0.12], [0.18, 1.0, 0.14]], 0.019, 0.003),
+];
+const STUB = strandGeo([[0, 0, 0], [0.01, 0.4, 0], [0.04, 0.75, 0.01], [0.08, 1.0, 0.02]], 0.017, 0.002, 10);
 const blade = new THREE.Object3D();
-const Hairs: React.FC<{hairs: Hair[]; len: (h: Hair) => number; bend?: number; color?: string; sharp?: boolean}> = ({hairs, len, bend = 1, color = '#1A120E', sharp}) => {
-  const ref = React.useRef<THREE.InstancedMesh>(null);
+const Hairs: React.FC<{hairs: Hair[]; len: (h: Hair) => number; bend?: number; color?: string; sharp?: boolean; droop?: (h: Hair) => number}> = ({hairs, len, bend = 1, color = '#1A120E', sharp, droop}) => {
+  const groups = React.useMemo(() => (sharp ? [hairs] : [0, 1, 2, 3].map((v) => hairs.filter((_, i) => i % 4 === v))), [hairs, sharp]);
+  const refs = React.useRef<(THREE.InstancedMesh | null)[]>([]);
   React.useLayoutEffect(() => {
-    const m = ref.current;
-    if (!m) return;
-    hairs.forEach((h, i) => {
-      const L = len(h);
-      blade.position.set(h.x, -0.04, h.z);
-      const lean = Math.min(1, L / 0.6) * bend;
-      blade.rotation.set(h.rx * lean, 0, h.rz * lean);
-      blade.scale.set(L > 0.001 ? h.r : 0, L > 0.001 ? L + 0.04 : 0, L > 0.001 ? h.r : 0);
-      blade.updateMatrix();
-      m.setMatrixAt(i, blade.matrix);
+    groups.forEach((hs, gi) => {
+      const m = refs.current[gi];
+      if (!m) return;
+      hs.forEach((h, i) => {
+        const L = len(h);
+        const d = droop ? droop(h) : 0;
+        blade.position.set(h.x, -0.03, h.z);
+        const lean = Math.min(1, L / 0.6) * bend * 0.6;
+        blade.rotation.set(h.rx * lean + d * 0.5, h.k * Math.PI * 2, h.rz * lean + d * 1.45);
+        if (L <= 0.001) blade.scale.set(0, 0, 0);
+        else if (sharp) blade.scale.set(h.r / 0.017, L + 0.03, h.r / 0.017);
+        else {
+          const u = L * (1 - 0.4 * d);
+          blade.scale.set(u, u, u);
+        }
+        blade.updateMatrix();
+        m.setMatrixAt(i, blade.matrix);
+      });
+      m.instanceMatrix.needsUpdate = true;
     });
-    m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={ref} args={[sharp ? sharpGeo : hairGeo, undefined, hairs.length]} frustumCulled={false}>
-      <meshPhysicalMaterial color={color} roughness={0.32} clearcoat={0.5} clearcoatRoughness={0.4} sheen={0.6} sheenColor="#5A4A40" />
-    </instancedMesh>
+    <>
+      {groups.map((hs, gi) => (
+        <instancedMesh key={gi} ref={(r) => (refs.current[gi] = r)} args={[sharp ? STUB : CURLS[gi], undefined, hs.length]} frustumCulled={false}>
+          <meshPhysicalMaterial color={color} roughness={0.36} clearcoat={0.45} clearcoatRoughness={0.4} sheen={0.6} sheenColor="#6A5A50" />
+        </instancedMesh>
+      ))}
+    </>
   );
 };
 
@@ -327,7 +402,7 @@ export const Spatula: React.FC<{p: [number, number, number]; rot?: [number, numb
 
 /* cream slab (glossy white) covering x0..x1 on the skin */
 const creamGeo = (() => {
-  const g = new THREE.PlaneGeometry(1, 1, 120, 60);
+  const g = new THREE.PlaneGeometry(1, 1, 200, 90);
   g.rotateX(-Math.PI / 2);
   g.translate(0.5, 0, 0);
   const p = g.attributes.position;
@@ -335,8 +410,8 @@ const creamGeo = (() => {
     const u = p.getX(i),
       w = p.getZ(i) + 0.5;
     const edge = Math.min(ss(0, 0.06, u), ss(1, 0.94, u)) * Math.min(ss(0, 0.08, w), ss(1, 0.92, w));
-    const n = Math.sin(u * 40 + w * 9) * 0.25 + Math.sin(u * 17 - w * 23) * 0.25 + Math.sin(u * 71 + w * 37) * 0.1;
-    p.setY(i, edge * (0.1 + n * 0.035));
+    const n = Math.sin(u * 22 + Math.sin(w * 7) * 2.2) * 0.5 + Math.sin(u * 9 - w * 13) * 0.3 + Math.sin(u * 57 + w * 31) * 0.08;
+    p.setY(i, edge * (0.22 + n * 0.12));
   }
   g.computeVertexNormals();
   return g;
@@ -344,7 +419,7 @@ const creamGeo = (() => {
 const Cream: React.FC<{x0: number; x1: number; z0?: number; z1?: number; env: THREE.Texture}> = ({x0, x1, z0 = -3.2, z1 = 3.2, env}) =>
   x1 - x0 > 0.02 ? (
     <mesh geometry={creamGeo} position={[x0, 0, (z0 + z1) / 2]} scale={[x1 - x0, 1, z1 - z0]}>
-      <meshPhysicalMaterial color="#D9DEE4" roughness={0.22} clearcoat={1} clearcoatRoughness={0.12} envMap={env} envMapIntensity={0.25} />
+      <meshPhysicalMaterial color="#B3BCC7" roughness={0.12} clearcoat={1} clearcoatRoughness={0.04} envMap={env} envMapIntensity={0.5} />
     </mesh>
   ) : null;
 
@@ -409,14 +484,18 @@ export type SkinProps = {
   leaves?: number;
   spheres?: number;
   shield?: number;
+  soften?: number; // hairs under the cream relax and lean
+  party?: number; // warm party bokeh behind (dims as the event ends)
 };
-export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor = null, razorRot, redness = 0, heat = 0, lines = 0, cream = null, spat = null, spatRot, cleared = -99, rinse = 0, wet = 0, leaves = 0, spheres = 0, shield = 0}) => {
+export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor = null, razorRot, redness = 0, heat = 0, lines = 0, cream = null, spat = null, spatRot, cleared = -99, rinse = 0, wet = 0, leaves = 0, spheres = 0, shield = 0, soften = 0, party = 0}) => {
+  const droop = (h: Hair) => (cream && h.x >= cream[0] && h.x <= cream[1] ? soften * (0.6 + 0.4 * h.k) : 0);
   const env = useEnv();
   const tex = useSkinTex(HAIRS);
   const soft = useMemo(softTex, []);
   const len = (h: Hair) => {
     if (h.x < cleared) return 0;
     if (h.x < cut) return 0.015 + regrow * (0.22 + h.k * 0.16);
+    if (cream && h.x >= cream[0] && h.x <= cream[1]) return h.L * 0.55;
     return h.L;
   };
   const dropGeo = useMemo(() => new THREE.SphereGeometry(1, 14, 10), []);
@@ -437,7 +516,7 @@ export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor 
   });
   return (
     <group position={[SKIN.x, SKIN.y, SKIN.z]}>
-      <Backdrop top="#2A1712" bot="#0E0705" />
+      <Bath t={t} party={party} />
       <hemisphereLight args={['#FFEFE6', '#3A1E18', 0.55]} />
       <directionalLight position={[-4, 6, 3]} color="#FFF1E6" intensity={2.1} />
       <directionalLight position={[5, 2.5, -5]} color="#BFD6FF" intensity={1.6} />
@@ -457,8 +536,7 @@ export const SkinMacro: React.FC<SkinProps> = ({t, cut = -99, regrow = 0, razor 
           <meshBasicMaterial map={tex.lines} transparent opacity={Math.min(1, lines)} depthWrite={false} />
         </mesh>
       )}
-      <Hairs hairs={HAIRS} len={(h) => (h.x < cut && h.x >= cleared ? 0 : len(h))} />
-      <Hairs hairs={HAIRS} len={(h) => (h.x < cut && h.x >= cleared ? len(h) : 0)} sharp={regrow > 0.05} />
+      <Hairs hairs={HAIRS} len={len} droop={droop} />
       {razor && <Razor p={razor} rot={razorRot} env={env} />}
       {cream && <Cream x0={Math.max(cream[0], spat ? spat[0] : -99)} x1={cream[1]} env={env} />}
       {spat && (
@@ -600,7 +678,7 @@ export const Section: React.FC<{t: number; stub?: number; regrow?: number; redne
   const above = (i: number) => (stub ? 0.03 + regrow * (0.3 + rr(i + 901) * 0.15) : 0.9 + rr(i + 901) * 0.3);
   return (
     <group position={[SECT.x, SECT.y, SECT.z]}>
-      <Backdrop top="#1D2430" bot="#07090C" />
+      <Bath t={t} dim={0.35} />
       <hemisphereLight args={['#FFF3EC', '#2A1C1A', 0.6]} />
       <directionalLight position={[-3, 6, 6]} color="#FFF1E6" intensity={2.2} />
       <directionalLight position={[4, 3, -4]} color="#BFD6FF" intensity={1.2} />
@@ -690,7 +768,7 @@ export const WaxSet: React.FC<{t: number; pull: number}> = ({t, pull}) => {
   const stuck = useMemo(() => makeHairs(60, 3.2, 1.3, 7), []);
   return (
     <group position={[WAX.x, WAX.y, WAX.z]}>
-      <Backdrop top="#151821" bot="#050608" />
+      <Bath t={t} dim={0.45} />
       <hemisphereLight args={['#E8EEFF', '#1A1414', 0.35]} />
       <directionalLight position={[-2, 5, 4]} color="#FFE9DA" intensity={1.6} />
       <directionalLight position={[3, 2, -5]} color="#9CC4FF" intensity={3.2} />
@@ -719,9 +797,6 @@ export const WaxSet: React.FC<{t: number; pull: number}> = ({t, pull}) => {
             </group>
           )}
         </group>
-      </group>
-      <group position={[0, 2, -2]}>
-        <Bokeh t={t} spread={[12, 6, 4]} c={['#9CC4FF', '#FFFFFF', '#6E8AB8']} o={0.25} />
       </group>
     </group>
   );
@@ -890,7 +965,7 @@ export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: H
       {sweep > -1 && sweep < 1 && (
         <mesh position={[0.35 + sweep * 1.6, TH / 2, 1.0]} rotation={[0, 0, 0.35]}>
           <planeGeometry args={[0.7, 4.2]} />
-          <meshBasicMaterial map={streak} transparent opacity={0.45} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          <meshBasicMaterial map={streak} transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
         </mesh>
       )}
       {/* cold mist + snow glints */}
@@ -898,13 +973,13 @@ export const ProdSet: React.FC<{t: number; tube: HTMLImageElement | null; box: H
         const u = (t * 0.12 + rr(i + 1001)) % 1;
         return (
           <sprite key={`m${i}`} position={[(rr(i + 1002) - 0.5) * 7 + u * 0.8, 0.25 + rr(i + 1003) * 0.6, (rr(i + 1004) - 0.5) * 3 + 0.8]} scale={1.2 + rr(i + 1005) * 1.4}>
-            <spriteMaterial map={soft} color="#FFFFFF" transparent opacity={mist * 0.28 * Math.sin(u * Math.PI)} depthWrite={false} />
+            <spriteMaterial map={soft} color="#FFFFFF" transparent opacity={mist * 0.16 * Math.sin(u * Math.PI)} depthWrite={false} />
           </sprite>
         );
       })}
       {Array.from({length: 34}, (_, i) => (
         <sprite key={`g${i}`} position={[(rr(i + 1101) - 0.5) * 7, 0.5 + rr(i + 1102) * 4 - ((t * 0.15) % 1) * 0.3, (rr(i + 1103) - 0.5) * 3]} scale={0.04 + 0.05 * Math.abs(Math.sin(t * 3 + i))}>
-          <spriteMaterial map={soft} color="#FFFFFF" transparent opacity={0.85} depthWrite={false} toneMapped={false} />
+          <spriteMaterial map={soft} color="#FFFFFF" transparent opacity={0.45} depthWrite={false} />
         </sprite>
       ))}
     </group>

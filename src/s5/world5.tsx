@@ -18,7 +18,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh';
+export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh' | 'ice';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
 export const W = 1080,
   H = 1920;
@@ -68,6 +68,7 @@ const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun
   gut: {top: '#000', hor: '#000', fog: '#1A0606', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFE6E0', hemiG: '#3A0E0E', hemiI: 0.5, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   dull: {top: '#000', hor: '#000', fog: '#2A2A30', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#C8CCD8', hemiG: '#2A2420', hemiI: 0.5, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   fresh: {top: '#000', hor: '#000', fog: '#F0FFF4', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#CFE8D2', hemiI: 0.8, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
+  ice: {top: '#000', hor: '#000', fog: '#EAF4FF', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#CFE0F2', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   roomNight: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.008, sun: '#8EA4FF', sunI: 0.45, sunP: [-14, 22, 18], hemiS: '#5A6A98', hemiG: '#2A2018', hemiI: 0.32, exp: 1.0, moon: true, sunDisk: false, fireOn: false},
 };
 
@@ -242,6 +243,7 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   gut: {lift: [0.02, 0.005, 0.01], gain: [1.05, 0.98, 0.95], sat: 0.95, con: 1.08, vig: 0.55},
   dull: {lift: [0.03, 0.035, 0.05], gain: [0.98, 1.0, 1.02], sat: 0.7, con: 1.05, vig: 0.6},
   fresh: {lift: [0.0, 0.01, 0.0], gain: [1.0, 1.01, 0.99], sat: 1.04, con: 1.04, vig: 0.22},
+  ice: {lift: [0.0, 0.0, 0.0], gain: [0.97, 0.98, 1.0], sat: 1.06, con: 1.1, vig: 0.2},
 };
 export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
   const {gl, scene, camera, size} = useThree();
@@ -268,7 +270,7 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) =
     pc.updateProjectionMatrix();
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
-    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'med' || env === 'medBW' ? 0.07 : env === 'pastel' ? 0.12 : env === 'gut' ? 0.3 : env === 'dull' ? 0.35 : env === 'fresh' ? 0.16 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
+    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'med' || env === 'medBW' ? 0.07 : env === 'pastel' ? 0.12 : env === 'gut' ? 0.3 : env === 'dull' ? 0.35 : env === 'fresh' ? 0.16 : env === 'ice' ? 0.0 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
     dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080);
