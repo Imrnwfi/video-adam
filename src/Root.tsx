@@ -11,6 +11,7 @@ import {SKINTINT5_S, SkinTint5Video} from './SkinTint5';
 import {RITTA7_S, Ritta7Video} from './Ritta7';
 import {PUTING8_S, Puting8Video} from './Puting8';
 import {BELLOSS5_S, Belloss5Video} from './Belloss5';
+import {OYSTER1_S, Oyster1Video} from './Oyster1';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
 import {KEM3D_S, Kem3D} from './test/Kem3D';
@@ -40,6 +41,7 @@ import '@fontsource/montserrat/900.css';
 import '@fontsource/montserrat/900-italic.css';
 import '@fontsource/dm-serif-display/400-italic.css';
 import '@fontsource/anton/400.css';
+import '@fontsource/pixelify-sans/700.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
@@ -57,6 +59,7 @@ if (typeof document !== 'undefined') {
     document.fonts.load('italic 900 40px Montserrat'),
     document.fonts.load('italic 400 40px "DM Serif Display"'),
     document.fonts.load('400 40px Anton'),
+    document.fonts.load('700 40px "Pixelify Sans"'),
   ]).then(() => continueRender(h));
 }
 
@@ -116,6 +119,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Ritta7" component={Ritta7Video} durationInFrames={Math.round(RITTA7_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Puting8" component={Puting8Video} durationInFrames={Math.round(PUTING8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Belloss5" component={Belloss5Video} durationInFrames={Math.round(BELLOSS5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Oyster1" component={Oyster1Video} durationInFrames={Math.round(OYSTER1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
 );
