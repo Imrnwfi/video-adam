@@ -101,7 +101,7 @@ const Sparkles: React.FC<{t: number; o: number; n?: number; seed?: number; area?
 );
 
 /* ---------- shots ---------- */
-type Shot = {from: number; to: number; kb?: [number, number, number, number, number, number]; draw: (t: number) => React.ReactNode; ui?: (t: number) => React.ReactNode};
+type Shot = {from: number; to: number; kb?: [number, number, number, number, number, number]; draw: (t: number) => React.ReactNode; ui?: (t: number, W: (x: number, y: number) => [number, number]) => React.ReactNode};
 const SHOTS: Shot[] = [
   /* 1 hook: Farah brushing 4x a day, still yellow */
   {
@@ -155,10 +155,10 @@ const SHOTS: Shot[] = [
         <ToothSection t={t} />
       </>
     ),
-    ui: (t) => (
+    ui: (t, W) => (
       <>
-        <Callout2 text="ENAMEL" at={7.86} from={[sx(t, 820, 7.2, 11.85, 300), sy(t, 420, 7.2, 11.85, 120)]} to={[900, 560]} />
-        <Callout2 text="DENTIN" at={9.4} from={[sx(t, 700, 7.2, 11.85, 300), sy(t, 640, 7.2, 11.85, 120)]} to={[880, 820]} />
+        <Callout2 text="ENAMEL" at={7.86} from={W(820, 420)} to={[900, 560]} />
+        <Callout2 text="DENTIN" at={9.4} from={W(700, 640)} to={[880, 820]} />
         <Pill2 text="WARNA ASAL: KUNING" c="yellow" at={11.0} y={1500} />
       </>
     ),
@@ -186,10 +186,10 @@ const SHOTS: Shot[] = [
         <Stage t={t} tea={ss(13.6, 14.3, t)} />
       </>
     ),
-    ui: () => (
+    ui: (t, W) => (
       <>
         <Pill2 text="KESAN MELEKAT" c="dark" at={14.16} y={1500} until={14.84} />
-        <Callout2 text="CELAH HALUS" at={14.84} from={[505, 1300]} to={[560, 1000]} />
+        <Callout2 text="CELAH HALUS" at={14.84} from={W(505, 1300)} to={[560, 1000]} />
       </>
     ),
   },
@@ -200,7 +200,9 @@ const SHOTS: Shot[] = [
     kb: [1.0, 1.08, 0, 0, 0, 0],
     draw: (t) => (
       <>
-        <WindowBg t={t} />
+        <g transform={`translate(0 ${-0.5 * tiltY(t)})`}>
+          <WindowBg t={t} />
+        </g>
         <TubeImg src={OPT} x={540} y={980 - 40 * ss(16.05, 16.6, t)} h={1000} aspect={A_OPT} rot={-3} />
         <Sparkles t={t} o={ss(16.2, 16.8, t) * (1 - ss(18.0, 18.5, t))} seed={3} area={[300, 500, 500, 900]} />
         {t > 18.2 &&
@@ -253,9 +255,9 @@ const SHOTS: Shot[] = [
         <ToothSection t={t} glow={ss(23.6, 24.8, t)} />
       </>
     ),
-    ui: (t) => (
+    ui: (t, W) => (
       <>
-        <Callout2 text="DENTIN" at={24.36} from={[sx(t, 700, 22.65, 26.05, 400, 1.05, 1.2, 160), sy(t, 640, 22.65, 26.05, 160, 1.05, 1.2)]} to={[880, 860]} />
+        <Callout2 text="DENTIN" at={24.36} from={W(700, 640)} to={[880, 860]} />
         <Pill2 text="KUNING DENTIN TEMBUS" c="yellow" at={24.82} y={1500} />
       </>
     ),
@@ -335,7 +337,7 @@ const SHOTS: Shot[] = [
         <ToothSection t={t} molar plaque={1} />
       </>
     ),
-    ui: (t) => <Callout2 text="PLAK" at={36.3} from={[sx(t, 360, 34.3, 37.25, 260, 1.0, 1.22, 260), sy(t, 820, 34.3, 37.25, 260, 1.0, 1.22)]} to={[200, 1180]} />,
+    ui: (t, W) => <Callout2 text="PLAK" at={36.3} from={W(360, 820)} to={[200, 1180]} />,
   },
   /* bacteria eat sugar → acid → minerals dissolve */
   {
@@ -589,7 +591,153 @@ const SHOTS: Shot[] = [
   },
 ];
 
-/* Ken-Burns helpers: map a scene point to screen during a shot's push-in */
+
+/* ================= CAMERA =================
+   screen = C + R·S·(p − F): F = focus point in the scene, C = where the focus sits on screen */
+type Cam = {sc: number; tx: number; ty: number; rot: number; fx: number; fy: number; blur: number; flash: number; tint: string; tintO: number};
+const camT = (c: Cam) => {
+  const cx = c.fx + (540 - c.fx) * clamp((c.sc - 1) / 1.5) + c.tx,
+    cy = c.fy + (960 - c.fy) * clamp((c.sc - 1) / 1.5) + c.ty;
+  return `translate(${cx} ${cy}) rotate(${c.rot}) scale(${c.sc}) translate(${-c.fx} ${-c.fy})`;
+};
+const camMap = (c: Cam, x: number, y: number): [number, number] => {
+  const k = clamp((c.sc - 1) / 1.5);
+  const cx = c.fx + (540 - c.fx) * k + c.tx,
+    cy = c.fy + (960 - c.fy) * k + c.ty;
+  const a = (c.rot * Math.PI) / 180;
+  const dx = (x - c.fx) * c.sc,
+    dy = (y - c.fy) * c.sc;
+  return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
+};
+const sm = (x: number) => {
+  const k = clamp(x);
+  return k * k * (3 - 2 * k);
+};
+const noise = (t: number, s: number) => Math.sin(t * 13.1 + s) * 0.5 + Math.sin(t * 23.7 + s * 2) * 0.3 + Math.sin(t * 41.3 + s * 3) * 0.2;
+/* Optical White: slow tilt-up (scene slides down), background moves half as much → parallax */
+const tiltY = (t: number) => -220 + 300 * sm((t - 16.05) / 3.45);
+/* how each shot is entered (keyed by shot start) */
+const ENTER: Record<number, string> = {7.2: 'landPush', 11.85: 'whipIn', 13.6: 'landTea', 31.75: 'slideUp'};
+const HANDOFF: Record<string, [number, number, number]> = {slideUp: [0, -1920, 0.4], whipIn: [-1080, 0, 0.32]};
+const EXIT: Record<number, string> = {5.25: 'pushThrough', 11.85: 'dive'};
+function camOf(si: number, t: number): Cam {
+  const shot = SHOTS[si];
+  const [s0, s1, , , , dy] = shot.kb ?? [1, 1.06, 0, 0, 0, 0];
+  const dur = shot.to - shot.from;
+  const k = clamp((t - shot.from) / dur);
+  const e = k * k * (3 - 2 * k) * 0.4 + k * 0.6;
+  const dir = si % 2 ? 1 : -1;
+  const c: Cam = {sc: s0 + Math.max(0.12, (s1 - s0) * 1.8) * e, tx: dir * 38 * (e - 0.5) + Math.sin(t * 0.9 + 1) * 5, ty: dy * e + Math.sin(t * 1.3) * 5, rot: dir * 1.2 * (e - 0.5), fx: 540, fy: 960, blur: 0, flash: 0, tint: '#000', tintO: 0};
+  const enter = ENTER[shot.from];
+  const exit = EXIT[shot.from];
+  const age = t - shot.from;
+  // default cut: small punch-in + whip
+  if (!enter) {
+    const p = Math.pow(1 - clamp(age / 0.4), 3);
+    const w = dir * 150 * Math.pow(1 - clamp(age / 0.28), 3);
+    c.sc += 0.1 * p;
+    c.tx += w;
+    c.blur = Math.abs(w) / 30;
+  }
+  const f = shot.from;
+  /* --- per-shot moves --- */
+  if (f === 16.05) {
+    // tilt-up + push-in
+    c.sc = 1.12 + 0.14 * sm(k);
+    c.ty = tiltY(t);
+    c.tx = 0;
+    c.rot = 0;
+  }
+  if (f === 19.5 || f === 26.05) {
+    // pan down with the falling enzymes / particles to the enamel surface
+    const u = sm((t - (f + 0.1)) / (f === 26.05 ? 2.2 : 1.6));
+    c.sc = 1.45 - 0.2 * u;
+    c.ty = 380 - 420 * u;
+    c.tx = 0;
+    c.rot = 0;
+  }
+  if (f === 37.25) {
+    // micro handheld shake, harder once the acid hits
+    const a = 1 + 1.6 * ss(40.0, 40.4, t);
+    c.tx += noise(t, 1) * 9 * a;
+    c.ty += noise(t, 7) * 8 * a;
+    c.rot += noise(t, 3) * 0.35 * a;
+  }
+  if (f === 45.25 || f === 48.65 || f === 51.75) {
+    // slow lateral track along the enamel columns (one continuous move across the three shots)
+    const u = (t - 45.25) / (56.35 - 45.25);
+    c.sc = 1.32;
+    c.tx = 170 - 340 * u;
+    c.ty = 40;
+    c.rot = -1.5 + 3 * u;
+  }
+  if (f === 56.35) {
+    // angled zoom-in onto the yellow highlight row
+    const u = sm((t - 57.4) / 1.9);
+    c.fx = 449;
+    c.fy = 942;
+    c.sc = 1.05 + 1.0 * u;
+    c.rot = -2 + 7 * u;
+    c.tx = 0;
+    c.ty = 0;
+  }
+  if (f === 67.4) {
+    // slow pull-out revealing both tubes
+    const u = sm(age / 2.4);
+    c.fx = 540;
+    c.fy = 900;
+    c.sc = 1.75 - 0.75 * u;
+    c.tx = 0;
+    c.ty = 0;
+    c.rot = 2 * (1 - u);
+  }
+  /* --- entries --- */
+  if (enter === 'landPush') {
+    // arriving from the push-through: still very close, settles back
+    const u = 1 - Math.pow(1 - clamp(age / 0.55), 3);
+    c.sc *= 1 + 2.2 * (1 - u);
+    c.blur = 10 * (1 - u);
+    c.flash = 0.7 * (1 - clamp(age / 0.25));
+  }
+  if (enter === 'whipIn') c.blur = 24 * Math.sin(Math.PI * clamp(age / 0.32));
+  if (enter === 'landTea') {
+    const u = 1 - Math.pow(1 - clamp(age / 0.5), 3);
+    c.sc *= 1 + 1.4 * (1 - u);
+    c.blur = 8 * (1 - u);
+    c.tint = '#7A4320';
+    c.tintO = 1 - clamp(age / 0.45);
+  }
+  /* --- exits --- */
+  const left = shot.to - t;
+  if (exit === 'pushThrough') {
+    // fast zoom straight into the split between Farah's front teeth
+    const u = clamp(1 - left / 0.5);
+    c.fx = 540;
+    c.fy = 905;
+    c.sc *= Math.exp(3.2 * u * u);
+    c.rot = 0;
+    c.blur = 12 * u * u;
+    c.flash = 0.8 * clamp((u - 0.75) / 0.25);
+  }
+  if (exit === 'whipOut') {
+    const u = clamp(1 - left / 0.25);
+    c.tx -= 1150 * u * u;
+    c.blur = 22 * u;
+  }
+  if (exit === 'dive') {
+    // dolly into the tea surface
+    const u = clamp(1 - left / 0.55);
+    c.fx = 540;
+    c.fy = 1060;
+    c.sc *= Math.exp(2.4 * u * u);
+    c.blur = 8 * u * u;
+    c.tint = '#7A4320';
+    c.tintO = clamp((u - 0.55) / 0.45);
+  }
+  return c;
+}
+
+/* Ken-Burns helpers (legacy) */
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const kbAt = (t: number, from: number, to: number, s0: number, s1: number) => s0 + (s1 - s0) * clamp((t - from) / (to - from));
 function sx(t: number, x: number, from: number, to: number, _dy: number, s0 = 1.0, s1 = 1.16, _d = 0) {
@@ -617,21 +765,14 @@ export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: numb
   const {fps} = useVideoConfig();
   const t = toScene(f / fps);
   const shot = SHOTS.find((s) => t >= s.from && t < s.to) ?? SHOTS[SHOTS.length - 1];
-  // active camera: punch-in + whip at every cut, stronger push, lateral drift, handheld float
   const si = SHOTS.indexOf(shot);
-  const [s0, s1, , , , dy] = shot.kb ?? [1, 1.06, 0, 0, 0, 0];
-  const dur = shot.to - shot.from;
-  const k = clamp((t - shot.from) / dur);
-  const e = k * k * (3 - 2 * k) * 0.4 + k * 0.6;
-  const push = Math.max(0.12, (s1 - s0) * 1.8);
-  const punch = 0.1 * Math.pow(1 - clamp((t - shot.from) / 0.4), 3);
-  const sc = s0 + push * e + punch;
-  const dir = si % 2 ? 1 : -1;
-  const whip = dir * 150 * Math.pow(1 - clamp((t - shot.from) / 0.28), 3);
-  const drift = dir * 38 * (e - 0.5);
-  const ty = dy * e + Math.sin(t * 1.3) * 5;
-  const tx = whip + drift + Math.sin(t * 0.9 + 1) * 5;
-  const rot = dir * 1.2 * (e - 0.5);
+  const c = camOf(si, t);
+  // slide-up hand-off (Farah → Aiman): previous shot leaves upward while this one rises in
+  const ho = HANDOFF[ENTER[shot.from]];
+  const sl = ho ? clamp((t - shot.from) / ho[2]) : 1;
+  const slE = ho?.[0] ? sm(sl) : 1 - Math.pow(1 - sl, 3);
+  const prev = sl < 1 ? SHOTS[si - 1] : null;
+  const W = (x: number, y: number) => camMap(c, x, y);
   return (
     <TimeCtx.Provider value={t}>
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
@@ -642,10 +783,21 @@ export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: numb
             <stop offset="1" stopColor="#000" stopOpacity="0.5" />
           </radialGradient>
         </defs>
-        <g transform={`translate(${540 + tx} 960) rotate(${rot}) scale(${sc}) translate(-540 ${-960 + ty})`} style={{filter: Math.abs(whip) > 20 ? `blur(${Math.abs(whip) / 30}px)` : undefined}}>{shot.draw(t)}</g>
+        {prev && (
+          <g transform={`translate(${ho[0] * slE} ${ho[1] * slE})`} style={{filter: ho[0] ? `blur(${24 * Math.sin(Math.PI * sl)}px)` : undefined}}>
+            <g transform={camT(camOf(si - 1, prev.to - 0.001))}>{prev.draw(t)}</g>
+          </g>
+        )}
+        <g transform={`translate(${-(ho?.[0] ?? 0) * (1 - slE)} ${-(ho?.[1] ?? 0) * (1 - slE)})`}>
+          <g transform={camT(c)} style={{filter: c.blur > 0.5 ? `blur(${c.blur}px)` : undefined}}>
+            {shot.draw(t)}
+          </g>
+        </g>
+        {c.tintO > 0 && <rect width={1080} height={1920} fill={c.tint} opacity={c.tintO} />}
+        {c.flash > 0 && <rect width={1080} height={1920} fill="#FFFFFF" opacity={c.flash} />}
         <Vignette />
       </Svg>
-      {shot.ui?.(t)}
+      {sl >= 1 && shot.ui?.(t, W)}
       <CaptionSel words={words} keys={KEYS} />
       <Disclaimer2 text={DISC} from={16.05} to={31.75} y={1640} />
       <Disclaimer2 text={DISC} from={42.85} to={60.35} y={1640} />
