@@ -68,7 +68,9 @@ export const useImgTex = (img: HTMLImageElement | null) =>
     if (!img) return null;
     const x = new THREE.Texture(img);
     x.colorSpace = THREE.SRGBColorSpace;
-    x.anisotropy = 8;
+    x.anisotropy = 16;
+    x.generateMipmaps = true;
+    x.minFilter = THREE.LinearMipmapLinearFilter;
     x.needsUpdate = true;
     return x;
   }, [img]);
@@ -628,10 +630,6 @@ export const Room: React.FC<{t: number; tubes: {tex: THREE.Texture | null; aspec
           <meshStandardMaterial color="#F2ECE2" roughness={0.6} />
         </mesh>
       ))}
-      {/* sun shafts */}
-      <sprite position={[0.5, 4.2, -5.5]} scale={[10, 8, 1]}>
-        <spriteMaterial map={soft} color="#FFE0A0" transparent opacity={0.35} depthWrite={false} toneMapped={false} blending={THREE.AdditiveBlending} />
-      </sprite>
       {/* table */}
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[30, 20]} />
@@ -652,18 +650,15 @@ export const Room: React.FC<{t: number; tubes: {tex: THREE.Texture | null; aspec
       )}
       {enzymes > 0 &&
         [
-          ['#F2B33D', -1.6, 2.6, 0.8],
-          ['#3EC1D3', 1.6, 3.4, 0.6],
-          ['#E8507A', 1.5, 1.2, 1.2],
+          ['#F2B33D', -0.95, 2.7, 0.9],
+          ['#3EC1D3', 0.95, 3.3, 0.8],
+          ['#E8507A', 0.85, 1.5, 1.2],
         ].map(([c, x, y, z], i) => (
           <group key={i} position={[(x as number) + Math.sin(t * 1.2 + i) * 0.1, (y as number) + Math.cos(t * 1.1 + i) * 0.12, z as number]}>
             <Enzyme3 c={c as string} s={0.42 * ss(i * 0.15, i * 0.15 + 0.4, enzymes)} rot={t * 0.8 + i} env={env} />
           </group>
         ))}
-      <Sparkles3 t={t} o={sparkle} n={16} box={[-2.5, 2.5, 0.5, 4.5, 1.2]} seed={7} />
-      <group position={[0, 3, -4]}>
-        <Bokeh2 t={t} n={20} spread={[14, 7, 1]} c={['#FFE6C0', '#FFD08A', '#FFFFFF']} o={0.3} />
-      </group>
+      {/* no glow sparkles in the product room: keep packshots crisp */}
     </group>
   );
 };

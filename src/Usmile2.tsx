@@ -427,7 +427,7 @@ const SFX: [string, number, number, number?][] = [
 ];
 
 const World: React.FC<{t: number; set: Set; cam: Cam; tex: Tex}> = ({t, set, cam, tex}) => {
-  const env: Env = set.kind === 'room' ? 'warm' : 'med';
+  const env: Env = set.kind === 'room' ? 'clear' : 'med';
   return (
     <>
       <Post cam={cam} env={env} t={t} />
