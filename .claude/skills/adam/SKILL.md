@@ -1,13 +1,13 @@
 ---
 name: adam
-description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover. Style 1 = pixel art explainer "masuk dalam badan" (keratan rentas berlorek pixel 16-bit + halftone, watak sel bermuka, HUD VCR ▶▶/◀◀, label penunjuk & tag nama pixel, kapsyen fon pixel dengan satu kata kunci kuning, zoom-bracket/chevron wipe, penutup loop). Style 2 = kartun rata berwarna penuh + watak pencerita di bawah + kapsyen frasa atas (putih + serif italik kuning) + stiker senget. Style 5 = watak stickman 2D (kepala bulat besar, badan kapsul, kaki lidi, shading) dalam dunia 3D three.js sinematik (DOF, grade warna, vignette, bayang lembut, kabus, bloom, api, drone shot tanpa putus) + kapsyen 1–2 perkataan. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", "style 5", atau /adam. Style 6 = animasi siluet malam biru gelap + aksen emas, kapsyen atas Anton huruf besar dengan kata kunci teks emas + serif italik, tiada potongan terus ("style 6"). Style 7 = explainer 3D realistik makro perubatan (gigi/kulit/mineral, DOF cetek, potongan setiap 1.5–3s, kapsyen Inter putih huruf ayat, label atas, garis penunjuk, disclaimer kecil) ("style 7").
+description: Edit gaya "Adam" — video TikTok 9:16 dalam Remotion disegerakkan dengan voiceover. Style 1 = pixel art explainer "masuk dalam badan" (keratan rentas berlorek pixel 16-bit + halftone, watak sel bermuka, HUD VCR ▶▶/◀◀, label penunjuk & tag nama pixel, kapsyen fon pixel dengan satu kata kunci kuning, zoom-bracket/chevron wipe, penutup loop). Style 2 = explainer 3D ilustrasi hangat separa realistik (close-up mulut/watak, keratan rentas, "pentas" makro dengan zarah, latar suasana bokeh hangat, push-in perlahan, potongan 2–3s) + kapsyen atas perkataan demi perkataan dengan kata kunci dalam kotak seleksi editor (pemegang biru) + label pil HURUF BESAR berwarna di bawah. Style 5 = watak stickman 2D (kepala bulat besar, badan kapsul, kaki lidi, shading) dalam dunia 3D three.js sinematik (DOF, grade warna, vignette, bayang lembut, kabus, bloom, api, drone shot tanpa putus) + kapsyen 1–2 perkataan. Guna bila pengguna beri folder Google Drive (Bahan + Rujukan) atau voiceover dan minta "edit video guna remotion", "tiru macam contoh", "gaya adam", "style 1", "style 2", "style 5", atau /adam. Style 6 = animasi siluet malam biru gelap + aksen emas, kapsyen atas Anton huruf besar dengan kata kunci teks emas + serif italik, tiada potongan terus ("style 6"). Style 7 = explainer 3D realistik makro perubatan (gigi/kulit/mineral, DOF cetek, potongan setiap 1.5–3s, kapsyen Inter putih huruf ayat, label atas, garis penunjuk, disclaimer kecil) ("style 7").
 ---
 
 # Skill: adam — Remotion explainer edit (Style 1, 2, 3, 5, 6 & 7)
 
 **Pilih gaya dulu:**
 - **Style 1** (rujukan baharu: explainer pixel art kulit/badan): pixel art 16-bit berlorek + halftone, dunia luar (watak manusia) ↔ zoom masuk keratan rentas badan dengan watak sel bermuka, HUD VCR (`▶▶ 5 MINIT`, `◀◀ UNDUR`, `▶ PERLAHAN`), label penunjuk, tag nama, lencana, cop, kapsyen fon pixel. Spesifikasi penuh: `style1.md`. Style 1 lama (2.5D sinematik `Kangaroo`/`Kapibara`/`Platipus`/`Udang`/`Serum`, dan doodle kertas) dah DIBUANG sebagai gaya — kod kekal untuk video lama sahaja.
-- **Style 2** (rujukan `Style 2.mp4`): kartun rata, latar warna penuh bertukar setiap babak, watak pencerita di tengah bawah. Contoh: `Lipas`. Spesifikasi: bahagian "Gaya 2" di hujung.
+- **Style 2** (rujukan baharu: iklan 3D ilustrasi hangat dua produk): close-up mulut watak bernama, keratan rentas berlabel, pentas makro dengan zarah bahan, latar suasana bokeh hangat, kapsyen atas dengan kata kunci dalam kotak seleksi editor, label pil berwarna. Spesifikasi penuh: `style2.md`. Style 2 lama (kartun rata + watak pencerita: `Lipas`, `Nyamuk`, `Pucuk`, `Bedak`) dah DIBUANG sebagai gaya — kod `src/s2/` kekal untuk video lama sahaja.
 - **Style 5** (rujukan: video stickman dalam dunia 3D): watak stickman 2D rekaan sendiri diletak dalam dunia 3D three.js, kamera sentiasa bergerak (drone tanpa putus untuk buka scene), kapsyen 1–2 perkataan putih di tengah. Contoh: `GoSmell5` (iklan produk, cerita camping), `YouAcne5` (iklan serum, cerita dalam rumah + zoom masuk kulit 3D), `YouDate5` (skrip berbabak pengguna: rumah malam → tiub terbelah → kafe), `Kem3D` (ujian). Spesifikasi penuh: `style5.md`; templat: `templates/style5/`.
 - **Style 7** (rujukan: iklan 3D makro perubatan realistik): render 3D realistik gaya medical (keratan rentas berlabel, makro mineral macam mikroskop, zarah/kristal, buih), potongan terus setiap 1.5–3s dengan kamera sentiasa bergerak, teks Inter putih bersih (kapsyen huruf ayat, label atas, pill nama, garis penunjuk, disclaimer kecil), tiada stiker/emoji. Spesifikasi: `style7.md`; templat: `templates/style7/ui7.tsx`.
 - **Style 6** (rujukan: animasi siluet + infografik): latar biru gelap malam, siluet hitam berkopiah, aksen emas, kapsyen atas Anton dengan kata kunci teks emas (tiada blok kuning) + italik serif emas, drift kamera + crossfade tanpa potongan, watermark di bawah. Contoh: `Tadabbur6`. Spesifikasi: `style6.md`; templat: `templates/style6/`.
@@ -35,7 +35,7 @@ Balas pengguna dalam Bahasa Melayu santai (macam pengguna).
    - Betulkan salah dengar dalam `fixes.json` (contoh: `.claude/skills/adam/fixes.example.json`), kemudian `python3 -I .claude/skills/adam/scripts/captions.py voice.json src/captions.json fixes.json`.
    - Salah dengar biasa: Wih→Weh, ketia→ketiak, lalih→lali, shot→short, kasa→kasar, teksja→tekstur, perjagaan→penjagaan, bodi→body, bad kuning→beg kuning, Fragrant→Fragrance.
 4. **Gambar produk.** Packshot berlatar putih: `cutout.py` (flood-fill) untuk produk berwarna; produk PUTIH atas latar putih → `cutout_white_edge.py`. Packshot ada BAYANG kelabu lembut (cth. dua compact bertindih) → `cutout_shadow.py in.png out.png 16 110` (buang semua piksel kelabu/putih tak bersaturasi yang bersambung dengan tepi; naikkan/turunkan ambang ikut gambar). WAJIB semak atas latar gelap DAN berwarna — pengguna perasan sisa putih/bayang. Semak atas latar berwarna. 
-5. **MOCKUP DULU.** Tulis babak, kemudian `node scripts/stills.mjs <CompId> <s1,s2,...>` (Style 1: setiap 2s, Style 2: 16 frame; satu per babak, pilih saat bila semua elemen babak dah muncul) → `mockup/<CompId>/beatNN.jpg`; gabung:
+5. **MOCKUP DULU.** Tulis babak, kemudian `node scripts/stills.mjs <CompId> <s1,s2,...>` (Style 1: setiap 2s, Style 2: setiap 2s; satu per babak, pilih saat bila semua elemen babak dah muncul) → `mockup/<CompId>/beatNN.jpg`; gabung:
    `cd mockup/<CompId> && ffmpeg -y -i beat%02d.jpg -vf "scale=360:-1,tile=6x2:padding=12:color=0xDDD6C6" storyboard.jpg`.
    Baca storyboard, betulkan elemen bertindih, hantar dengan SendUserFile + jadual babak. **Jangan render penuh sebelum pengguna kata "render".**
 6. **Render:** `npx remotion render <CompId> out/<nama>.mp4 --concurrency=4 --crf=18` (background). Semak ffprobe, contact sheet `fps=1/5`, `volumedetect`. Salin ke `render/<nama>.mp4`, commit, push, SendUserFile.
@@ -52,39 +52,9 @@ Lihat `style1.md` (rujukan baharu). Bahagian Style 1 lama (2.5D sinematik) dah d
 - Jangan masukkan watermark TikTok dari rujukan; jangan salin aset rujukan — tiru gaya sahaja.
 - Tiada muzik latar melainkan pengguna beri fail muzik dalam Bahan.
 
-## Gaya 2 — kartun rata + watak pencerita (rujukan `Style 2.mp4`)
+## Gaya 2 — explainer 3D ilustrasi hangat
 
-Guna bila pengguna minta "style 2". Contoh: komposisi `Lipas` (`src/Lipas.tsx`, `src/captions-lipas.json`, `public/lipas/voice.mp3`, `render/lipas-fakta.mp4`, storyboard `mockup/Lipas/storyboard.jpg`).
-Untuk video Style 2 baharu: salin struktur `src/Lipas.tsx` (babak `L1..Ln`, jadual `POSE`, `NarratorTrack`), tukar latar/ilustrasi/stiker ikut skrip.
-Komponen dalam `src/s2/`: `ui2.tsx` (Bg, Scene, Pop2, Sticker, Caption2, Progress, Handle), `Narrator.tsx` (watak pencerita asal kita), `art-lipas.tsx` (doodle topik lipas — buat `art-<topik>.tsx` baharu untuk topik lain).
-
-- **Latar penuh warna rata** bertukar setiap babak (`Bg kind`: grid / stripes / tiles / night / room / plain, + `floor` pilihan). Pilih warna berbeza antara babak bersebelahan.
-- **Watak pencerita** di tengah bawah (`NarratorTrack`: left 220, top 1236, lebar 640), sentiasa ada. Mulut bergerak bila ada perkataan sedang disebut; ekspresi `normal|shock|smug|think|grin` dan gerak tangan `up|wave|point|down` ikut jadual `POSE` (tukar pose = lompat kecil). Watak ini rekaan sendiri — JANGAN salin watak dalam rujukan.
-- **Kapsyen atas** (y≈190): frasa ≤4 perkataan muncul satu-satu; perkataan biasa Montserrat 800 putih, satu kata kunci DM Serif Display italik kuning `#FFD84A`, semua bergaris gelap 8–10px. Jana dengan:
-  `python3 -I .claude/skills/adam/scripts/phrases.py voice.json cap.json src/captions-<nama>.json keywords.txt` (cap.json dari `captions.py`; keywords.txt = kata kunci pilihan, satu baris satu).
-- **Stiker** (`Sticker`): kotak senget, garis gelap 5px, bayang keras, Montserrat 900 italik HURUF BESAR; warna cyan/yellow/red/green/pink/white. Pastikan tak terkeluar tepi kanan (x + lebar < 1040).
-- **Zon ilustrasi** y≈450–1200 (di antara kapsyen dan kepala pencerita). Ilustrasi vektor rata, garis `#1F2033` 5px.
-- **Bar progres** kecerunan nipis di atas (`Progress`). Watermark `@adamfitri3_` kecil di tengah bawah atas hoodie pencerita (`Handle`, y=1846).
-- Fon: `@fontsource/montserrat` (800, 900, 900-italic) + `@fontsource/dm-serif-display` (400-italic), dimuat dalam `Root.tsx`.
-- Storyboard gaya 2: 16 frame, `tile=8x2`, `scale=300:-1`.
-
-### Style 2 dengan watak pencerita pengguna (gambar)
-
-Bila pengguna upload watak sendiri (helaian watak/character sheet PNG dalam Bahan) — contoh komposisi `Nyamuk` (`src/Nyamuk.tsx`, `src/captions-nyamuk.json`, `public/nyamuk/`, `render/nyamuk-fakta.mp4`):
-- Potong setiap pose dari helaian (latar kertas rata) jadi PNG lutsinar:
-  `python3 -I .claude/skills/adam/scripts/cutout_sheet.py watak.png public/<nama>/watak talk:x0,y0,x1,y1 think:... laugh:... eat:... sleep:...`
-  `... protect:x0,y0,x1,y1` (koordinat helaian) untuk butiran berwarna kertas yang mesti kekal: gigi, putih mata, air liur, TULISAN BAJU, bantal.
-  Skrip buang: latar bersambung tepi + semua poket warna kertas yang tertutup (celah rambut, antara tangan & leher) + bintik kelabu cerah + pinggir cerah.
-  WAJIB semak setiap pose atas latar berwarna (bukan putih) — pengguna perasan tompok putih. Contoh Nyamuk:
-  `talk:30,10,595,770 think:600,40,1015,345 laugh:615,375,1080,680 eat:575,690,1055,1040 sleep:575,1055,1115,1355 protect:270,130,450,290 protect:320,390,480,560 protect:790,115,965,185 protect:800,470,960,560 protect:765,1235,855,1325 protect:578,1150,800,1355`
-- `src/s2/ImgNarrator.tsx`: pose → `{file, w, aspect(h/w PNG), bottom(px terjuntai bawah skrin)}`. Badan penuh: `bottom` ≈ bahagian bawah pinggang supaya kain tak nampak; busts: bottom ≈ 14.
-- Gambar statik → "bercakap" = alun/goyang bila perkataan sedang disebut; tukar pose ikut makna skrip (`SCHEDULE`): gelak untuk hook/penutup, garu kepala (think) untuk soalan/"pelik", makan untuk sebut makan, tidur untuk sebut tidur, talk untuk lain-lain.
-- Zon ilustrasi bila pose `talk`: y≈450–1230 (kepala bermula ≈1270). Pose bust lebih rendah (≈1500+).
-- Watermark lutsinar: `Handle opacity` (prop `watermarkOpacity`). "Transparency X%" = opacity 1 − X/100.
-- Pengguna mungkin minta tukar watak gambar ke pencerita hoodie hijau asal (`Narrator`) walaupun watak ada dalam Bahan (Bedak). Tanya/ikut permintaan; jangan anggap watak gambar wajib.
-- Watermark di ATAS (pilihan pengguna untuk Nyamuk, elak bertindih dengan watak): `Handle pos="top"` (y=40, bawah bar progres). Guna atas sebagai lalai untuk watak gambar.
-- Pembetulan transkrip yang tukar bilangan perkataan (cth. "Kau orang"→"Korang", "mengesankaban"→"mengesan karbon") mesti dibuat terus dalam `voice.json` (pecah/gabung entri `words`) SEBELUM `captions.py` + `phrases.py`.
-- Salah dengar biasa (nyamuk): penafasan→pernafasan, seikun/seikul→seekor, pembiarkan→pembiakan, dengan bunyi→dengar bunyi, Coba→Cuba.
+Guna bila pengguna minta "style 2". **Baca `style2.md` dulu.** Bina atas enjin 3D Style 7 (`src/s5/world5.tsx`, set `src/s7/`), grade hangat, kapsyen seleksi editor, label pil berwarna.
 
 ## Gaya 3 — bilik kartun rata + watak utama + doktor penjuru (rujukan `Style 3`)
 
