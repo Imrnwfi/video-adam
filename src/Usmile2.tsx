@@ -6,11 +6,24 @@ import React from 'react';
 import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import captions from './captions-usmile2.json';
 import {Bact, Ball, BallDefs, Bokeh, Enzyme, KopitiamBg, Magnifier, Mouth, ReportSheet, rr, ss, Stage, STAGE_TOP, Sugar, Svg, TableBg, ToothSection, TubeImg, Vignette, WarmDarkBg, WindowBg} from './s2b/art2';
-import {Callout2, CaptionSel, Disclaimer2, NameTag, Pill2, W2} from './s2b/ui2b';
+import {Callout2, CaptionSel, Disclaimer2, NameTag, Pill2, TimeCtx, W2} from './s2b/ui2b';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 
-export const USMILE2_S = 70.6;
+export const USMILE2_S = 59.8;
+/* scene timeline was laid out on the first VO (1.1x, 0.35s gaps). The final VO is tighter (1.24x, 0.14s gaps):
+   map real time → scene time per VO line so every hard-coded cue stays on its word. */
+const OLD: [number, number][] = [[0.0, 4.97], [5.28, 7.07], [7.39, 11.65], [11.97, 15.86], [16.18, 22.47], [22.79, 25.87], [26.19, 31.49], [31.81, 34.07], [34.39, 37.09], [37.41, 42.64], [42.96, 48.47], [48.79, 56.13], [56.45, 60.23], [60.54, 62.6], [62.92, 64.34], [64.66, 67.24], [67.55, 69.72]];
+const NEW: [number, number][] = [[0.0, 4.404], [4.517, 6.1], [6.213, 10.0], [10.113, 13.561], [13.674, 19.254], [19.367, 22.104], [22.217, 26.918], [27.031, 29.04], [29.153, 31.546], [31.659, 36.304], [36.417, 41.304], [41.417, 47.93], [48.042, 51.394], [51.507, 53.33], [53.443, 54.705], [54.818, 57.104], [57.217, 59.139]];
+const warp = (t: number, A: [number, number][], B: [number, number][]) => {
+  const xs = A.flat(),
+    ys = B.flat();
+  if (t <= xs[0]) return ys[0] + (t - xs[0]);
+  for (let i = 0; i < xs.length - 1; i++) if (t <= xs[i + 1]) return ys[i] + ((t - xs[i]) * (ys[i + 1] - ys[i])) / Math.max(1e-6, xs[i + 1] - xs[i]);
+  return ys[ys.length - 1] + (t - xs[xs.length - 1]) * ((ys[ys.length - 1] - ys[ys.length - 2]) / (xs[xs.length - 1] - xs[xs.length - 2]));
+};
+export const toScene = (t: number) => warp(t, NEW, OLD);
+const toReal = (t: number) => warp(t, OLD, NEW);
 const words = captions as W2[];
 const KEYS = ['empat kali', 'belah', 'Belah?', 'enamel.', 'kuning.', 'teh.', 'celah halus', 'Optical White', 'tiga jenis', 'leraikan', 'tembus', 'Zarah ungu', 'lawan', 'cerah.', 'melekit.', 'plak!', 'Bakteria', 'asid.', 'larut', 'Strength White.', 'Baking soda,', 'pH.', 'Pirofosfat', 'Fluorida', 'tahan asid.', 'laporan', '10 hari', 'ungu!', 'putih!', 'doktor gigi', 'sale', 'beg'].map((k) => k.split(' '));
 const OPT = staticFile('usmile2/optical.png');
@@ -19,6 +32,8 @@ const A_OPT = 719 / 2016,
   A_STR = 717 / 1990;
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const DISC = 'Ilustrasi. Kesan berbeza bagi setiap individu.';
+/* 0…1 while a VO line's words are being spoken (drives lip movement) */
+const speaking = (t: number, line: number) => (words.some((w) => w.line === line && t >= w.start - 0.03 && t <= w.end + 0.03) ? 1 : 0);
 
 /* falling particle: from y0 to y1 between t0 and t0+d (eased), then rests */
 const fall = (t: number, t0: number, d: number, y0: number, y1: number) => y0 + (y1 - y0) * ss(t0, t0 + d, t);
@@ -299,7 +314,7 @@ const SHOTS: Shot[] = [
     kb: [1.0, 1.08, 0, 0, 0, -20],
     draw: (t) => (
       <>
-        <Mouth t={t} who="aiman" yellow={0.3} plaque={1} zoom={1.4} cy={900} />
+        <Mouth t={t} who="aiman" yellow={0.3} plaque={1} zoom={1.4} cy={900} talk={speaking(t, 8)} />
         <Kuih />
       </>
     ),
@@ -506,11 +521,11 @@ const SHOTS: Shot[] = [
           </clipPath>
         </defs>
         <g clipPath="url(#top)">
-          <Mouth t={t} who="farah" yellow={0.12} zoom={1.05} cy={560} cx={460} />
+          <Mouth t={t} who="farah" yellow={0.12} zoom={1.05} cy={560} cx={460} talk={speaking(t, 14)} />
           <TubeImg src={OPT} x={880} y={560} h={720} aspect={A_OPT} rot={10 - 4 * ss(60.4, 60.9, t)} />
         </g>
         <g clipPath="url(#bot)" opacity={0.55 + 0.45 * ss(62.6, 62.9, t)}>
-          <Mouth t={t} who="aiman" yellow={0.15} zoom={1.05} cy={1500} cx={620} />
+          <Mouth t={t} who="aiman" yellow={0.15} zoom={1.05} cy={1500} cx={620} talk={speaking(t, 15)} />
           <TubeImg src={STR} x={200} y={1500} h={720} aspect={A_STR} rot={-10 + 4 * ss(62.7, 63.2, t)} />
         </g>
         <rect x={0} y={954} width={1080} height={12} fill="#FFFFFF" />
@@ -545,7 +560,7 @@ const SHOTS: Shot[] = [
   /* CTA: both tubes, morning window */
   {
     from: 67.4,
-    to: USMILE2_S + 1,
+    to: 99,
     kb: [1.0, 1.06, 0, 0, 0, 0],
     draw: (t) => (
       <>
@@ -600,14 +615,25 @@ const SFX: [string, number, number, number?][] = [
 export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const t = f / fps;
+  const t = toScene(f / fps);
   const shot = SHOTS.find((s) => t >= s.from && t < s.to) ?? SHOTS[SHOTS.length - 1];
-  const [s0, s1, , , , dy] = shot.kb ?? [1, 1, 0, 0, 0, 0];
-  const k = clamp((t - shot.from) / (shot.to - shot.from));
+  // active camera: punch-in + whip at every cut, stronger push, lateral drift, handheld float
+  const si = SHOTS.indexOf(shot);
+  const [s0, s1, , , , dy] = shot.kb ?? [1, 1.06, 0, 0, 0, 0];
+  const dur = shot.to - shot.from;
+  const k = clamp((t - shot.from) / dur);
   const e = k * k * (3 - 2 * k) * 0.4 + k * 0.6;
-  const sc = s0 + (s1 - s0) * e;
-  const ty = dy * e;
+  const push = Math.max(0.12, (s1 - s0) * 1.8);
+  const punch = 0.1 * Math.pow(1 - clamp((t - shot.from) / 0.4), 3);
+  const sc = s0 + push * e + punch;
+  const dir = si % 2 ? 1 : -1;
+  const whip = dir * 150 * Math.pow(1 - clamp((t - shot.from) / 0.28), 3);
+  const drift = dir * 38 * (e - 0.5);
+  const ty = dy * e + Math.sin(t * 1.3) * 5;
+  const tx = whip + drift + Math.sin(t * 0.9 + 1) * 5;
+  const rot = dir * 1.2 * (e - 0.5);
   return (
+    <TimeCtx.Provider value={t}>
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <Svg>
         <defs>
@@ -616,7 +642,7 @@ export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: numb
             <stop offset="1" stopColor="#000" stopOpacity="0.5" />
           </radialGradient>
         </defs>
-        <g transform={`translate(540 960) scale(${sc}) translate(-540 ${-960 + ty})`}>{shot.draw(t)}</g>
+        <g transform={`translate(${540 + tx} 960) rotate(${rot}) scale(${sc}) translate(-540 ${-960 + ty})`} style={{filter: Math.abs(whip) > 20 ? `blur(${Math.abs(whip) / 30}px)` : undefined}}>{shot.draw(t)}</g>
         <Vignette />
       </Svg>
       {shot.ui?.(t)}
@@ -627,10 +653,11 @@ export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: numb
       <AbsoluteFill style={{background: '#000', opacity: interpolate(t, [0, 0.2], [1, 0], {extrapolateRight: 'clamp'})}} />
       <Audio src={staticFile('usmile2/voice.mp3')} />
       {SFX.map(([s, at, v, len], i) => (
-        <Sequence key={i} from={Math.round(at * fps)} durationInFrames={Math.round((len ?? 3) * fps)}>
+        <Sequence key={i} from={Math.round(toReal(at) * fps)} durationInFrames={Math.round((len ?? 3) * fps)}>
           <Audio src={staticFile(`usmile2/sfx/${s}.mp3`)} volume={(fr) => v * (len ? Math.min(1, Math.max(0, (len * fps - fr) / 10)) : 1)} />
         </Sequence>
       ))}
     </AbsoluteFill>
+    </TimeCtx.Provider>
   );
 };

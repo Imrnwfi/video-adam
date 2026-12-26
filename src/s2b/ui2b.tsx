@@ -6,10 +6,13 @@ import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export type W2 = {text: string; start: number; end: number; line: number};
 const FONT = 'Inter, system-ui, sans-serif';
+/* optional time override (a composition can play its scene timeline on a warped clock) */
+export const TimeCtx = React.createContext<number | null>(null);
 export const useT = () => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  return f / fps;
+  const o = React.useContext(TimeCtx);
+  return o ?? f / fps;
 };
 const k01 = (t: number, a: number, d: number) => interpolate(t, [a, a + d], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
