@@ -61,7 +61,7 @@ const Bokeh: React.FC<{t: number; n?: number; spread?: [number, number, number];
 };
 
 /* ================= TEETH + GUMS ================= */
-export type TeethProps = {t: number; yellow?: number; stain?: number; bright?: number; scratch?: number; frost?: number; foam?: number};
+export type TeethProps = {t: number; yellow?: number; stain?: number; bright?: number; scratch?: number; frost?: number; foam?: number; open?: number; noBg?: boolean};
 type TK = {w: number; h: number; d: number; k: 'inc' | 'can' | 'pre'};
 const half = (side: TK[]) => [...[...side].reverse(), ...side];
 const UPPER: TK[] = half([
@@ -204,7 +204,7 @@ const R_UP = 3.0,
   R_LO = 2.72,
   LO_BASE = 0.42,
   LO_Z = -0.36;
-export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright = 0, frost = 0, foam = 0}) => {
+export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright = 0, frost = 0, foam = 0, open = 0, noBg = false}) => {
   const env = useEnv();
   const up = useMemo(() => arc(UPPER, R_UP), []);
   const lo = useMemo(() => arc(LOWER, R_LO), []);
@@ -216,7 +216,7 @@ export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright 
   const gumMat = <meshPhysicalMaterial vertexColors roughness={0.45} clearcoat={0.35} clearcoatRoughness={0.3} sheen={0.3} sheenColor="#FFC4CC" envMap={env} envMapIntensity={0.15} side={THREE.DoubleSide} />;
   return (
     <group position={[TEETH.x, TEETH.y, TEETH.z]}>
-      <color attach="background" args={['#160405']} />
+      {!noBg && <color attach="background" args={['#160405']} />}
       <hemisphereLight args={['#FFF0EA', '#3A1012', 0.3]} />
       <directionalLight position={[2.5, 4, 7]} color="#FFF4EA" intensity={1.25} />
       <pointLight position={[-1.5, 0.5, 4]} color="#FFE8D8" intensity={1.1} distance={10} decay={1.6} />
@@ -236,12 +236,12 @@ export const Teeth: React.FC<TeethProps> = ({t, yellow = 0.5, stain = 0, bright 
         </mesh>
       ))}
       {lo.map((p, i) => (
-        <mesh key={`l${i}`} geometry={geos.lo[i]} position={[p.x, LO_BASE + (rr(i + 70) - 0.5) * 0.04, p.z + LO_Z]} rotation={[-0.06, p.a, Math.PI + (rr(i + 71) - 0.5) * 0.06]}>
+        <mesh key={`l${i}`} geometry={geos.lo[i]} position={[p.x, LO_BASE - open + (rr(i + 70) - 0.5) * 0.04, p.z + LO_Z]} rotation={[-0.06, p.a, Math.PI + (rr(i + 71) - 0.5) * 0.06]}>
           {toothMat}
         </mesh>
       ))}
       <mesh geometry={gums.up}>{gumMat}</mesh>
-      <mesh geometry={gums.lo} position={[0, 0, LO_Z]}>
+      <mesh geometry={gums.lo} position={[0, -open, LO_Z]}>
         {gumMat}
       </mesh>
       {/* toothpaste foam clinging to the teeth */}
@@ -440,7 +440,7 @@ const smoothShape = (pts: [number, number][], sx = 1, sy = 1, dy = 0) => {
   sp.slice(1).forEach((p) => sh.lineTo(p.x, p.y));
   return sh;
 };
-export const Section: React.FC<{t: number; thin?: number; cold?: number; glow?: number}> = ({t, thin = 0, cold = 0, glow = 0}) => {
+export const Section: React.FC<{t: number; thin?: number; cold?: number; glow?: number; children?: React.ReactNode; bg?: string}> = ({t, thin = 0, cold = 0, glow = 0, children, bg = '#1E1410'}) => {
   const tx = useMemo(() => {
     const dentin = cnv(256, 512, (g) => {
       g.fillStyle = '#EFC64E';
@@ -505,7 +505,7 @@ export const Section: React.FC<{t: number; thin?: number; cold?: number; glow?: 
   const pulse = cold > 0 ? 0.5 + 0.5 * Math.sin(t * 22) : 0;
   return (
     <group position={[SECTION.x, SECTION.y, SECTION.z]}>
-      <color attach="background" args={['#1E1410']} />
+      <color attach="background" args={[bg]} />
       <hemisphereLight args={['#FFF2E6', '#3A2018', 0.55]} />
       <directionalLight position={[-3, 5, 6]} color="#FFF2E2" intensity={2.0} />
       <pointLight position={[2.5, 3, 2]} color="#FFD2B0" intensity={4} distance={10} decay={1.5} />
@@ -552,6 +552,7 @@ export const Section: React.FC<{t: number; thin?: number; cold?: number; glow?: 
               </mesh>
             );
           })}
+        {children}
         {glow > 0 && (
           <mesh position={[0, 1.6, 0.3]}>
             <planeGeometry args={[2.6, 4]} />
@@ -802,7 +803,7 @@ export const ProductTable: React.FC<{t: number; img: HTMLImageElement | null; as
   );
 };
 
-const TubeMesh: React.FC<{tex: THREE.Texture; aspect: number; H: number; env: THREE.Texture}> = ({tex, aspect, H, env}) => {
+export const TubeMesh: React.FC<{tex: THREE.Texture; aspect: number; H: number; env: THREE.Texture}> = ({tex, aspect, H, env}) => {
   const theta = 1.5;
   const R = (H * aspect) / theta;
   return (

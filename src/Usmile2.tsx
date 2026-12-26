@@ -1,18 +1,22 @@
-// Usmile2 — Style 2 (new): warm illustrated explainer, two toothpastes (usmile Optical White + Strength White).
-// Characters Farah & Aiman shown as mouth close-ups. Hard cuts every ~2–3s with slow push-ins (Ken Burns),
-// particles moving on the "enamel stage", top captions with a selected-text keyword box, coloured pill labels.
-// Claims only as the user's script/plan says them. The lab report sheet is deliberately unreadable.
+// Usmile2 — Style 2 in full 3D (three.js): glossy toy-like mouth close-ups (Farah & Aiman), tooth cross-section,
+// enamel "stage" with particles, warm product room with the real packshot tubes, lab-report desk.
+// Every shot moves (push-through, whip, dive, tilt, pan, track, pull-out). Top captions with the selected-word box,
+// coloured pill labels. Claims only as the user's script says them; the report sheet is deliberately unreadable.
 import React from 'react';
-import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {ThreeCanvas} from '@remotion/three';
+import {AbsoluteFill, Audio, continueRender, delayRender, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import * as THREE from 'three';
 import captions from './captions-usmile2.json';
-import {Bact, Ball, BallDefs, Bokeh, Enzyme, KopitiamBg, Magnifier, Mouth, ReportSheet, rr, ss, Stage, STAGE_TOP, Sugar, Svg, TableBg, ToothSection, TubeImg, Vignette, WarmDarkBg, WindowBg} from './s2b/art2';
+import {camPath, Cam, Env, Key, makeCam, Post} from './s5/world5';
+import {GLASS, Macro, MACRO, SECTION, TehAis} from './s7/med7';
+import {DESK, Desk, Magnifier3, MOUTH, Mouth3D, Mouth3DProps, MOUTH_B, ROOM, Room, Section2, ss, StageFX, FXProps, useImgTex} from './s2b/med2';
 import {Callout2, CaptionSel, Disclaimer2, NameTag, Pill2, TimeCtx, W2} from './s2b/ui2b';
+import {Grade7} from './s7/ui7';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 
 export const USMILE2_S = 59.8;
-/* scene timeline was laid out on the first VO (1.1x, 0.35s gaps). The final VO is tighter (1.24x, 0.14s gaps):
-   map real time → scene time per VO line so every hard-coded cue stays on its word. */
+/* scene timeline laid out on the first VO; the final VO is tighter → map real time to scene time per VO line */
 const OLD: [number, number][] = [[0.0, 4.97], [5.28, 7.07], [7.39, 11.65], [11.97, 15.86], [16.18, 22.47], [22.79, 25.87], [26.19, 31.49], [31.81, 34.07], [34.39, 37.09], [37.41, 42.64], [42.96, 48.47], [48.79, 56.13], [56.45, 60.23], [60.54, 62.6], [62.92, 64.34], [64.66, 67.24], [67.55, 69.72]];
 const NEW: [number, number][] = [[0.0, 4.404], [4.517, 6.1], [6.213, 10.0], [10.113, 13.561], [13.674, 19.254], [19.367, 22.104], [22.217, 26.918], [27.031, 29.04], [29.153, 31.546], [31.659, 36.304], [36.417, 41.304], [41.417, 47.93], [48.042, 51.394], [51.507, 53.33], [53.443, 54.705], [54.818, 57.104], [57.217, 59.139]];
 const warp = (t: number, A: [number, number][], B: [number, number][]) => {
@@ -22,93 +26,62 @@ const warp = (t: number, A: [number, number][], B: [number, number][]) => {
   for (let i = 0; i < xs.length - 1; i++) if (t <= xs[i + 1]) return ys[i] + ((t - xs[i]) * (ys[i + 1] - ys[i])) / Math.max(1e-6, xs[i + 1] - xs[i]);
   return ys[ys.length - 1] + (t - xs[xs.length - 1]) * ((ys[ys.length - 1] - ys[ys.length - 2]) / (xs[xs.length - 1] - xs[xs.length - 2]));
 };
-export const toScene = (t: number) => warp(t, NEW, OLD);
+const toScene = (t: number) => warp(t, NEW, OLD);
 const toReal = (t: number) => warp(t, OLD, NEW);
+
 const words = captions as W2[];
 const KEYS = ['empat kali', 'belah', 'Belah?', 'enamel.', 'kuning.', 'teh.', 'celah halus', 'Optical White', 'tiga jenis', 'leraikan', 'tembus', 'Zarah ungu', 'lawan', 'cerah.', 'melekit.', 'plak!', 'Bakteria', 'asid.', 'larut', 'Strength White.', 'Baking soda,', 'pH.', 'Pirofosfat', 'Fluorida', 'tahan asid.', 'laporan', '10 hari', 'ungu!', 'putih!', 'doktor gigi', 'sale', 'beg'].map((k) => k.split(' '));
-const OPT = staticFile('usmile2/optical.png');
-const STR = staticFile('usmile2/strength.png');
 const A_OPT = 719 / 2016,
   A_STR = 717 / 1990;
-const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const DISC = 'Ilustrasi. Kesan berbeza bagi setiap individu.';
-/* 0…1 while a VO line's words are being spoken (drives lip movement) */
+const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const speaking = (t: number, line: number) => (words.some((w) => w.line === line && t >= w.start - 0.03 && t <= w.end + 0.03) ? 1 : 0);
+/* lip movement while a line is spoken */
+const talk = (t: number, line: number) => speaking(t, line) * (0.1 + 0.3 * Math.abs(Math.sin(t * 17)) * Math.abs(Math.sin(t * 5.3 + 1)));
 
-/* falling particle: from y0 to y1 between t0 and t0+d (eased), then rests */
-const fall = (t: number, t0: number, d: number, y0: number, y1: number) => y0 + (y1 - y0) * ss(t0, t0 + d, t);
-
-/* ---------- small extra art ---------- */
-const TeaGlass: React.FC<{t: number}> = ({t}) => (
-  <g transform="translate(540 1180)">
-    <defs>
-      <linearGradient id="tea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#C8864A" />
-        <stop offset="1" stopColor="#7A4320" />
-      </linearGradient>
-    </defs>
-    <ellipse cx={0} cy={330} rx={260} ry={40} fill="#000" opacity={0.25} style={{filter: 'blur(10px)'}} />
-    <path d="M -210 -360 L 210 -360 L 175 320 Q 0 350 -175 320 Z" fill="#FFFFFF" opacity={0.18} stroke="#FFFFFF" strokeWidth={6} strokeOpacity={0.5} />
-    <path d="M -196 -230 L 196 -230 L 172 300 Q 0 330 -172 300 Z" fill="url(#tea)" />
-    <path d="M -196 -230 L 196 -230 L 194 -190 Q 0 -165 -194 -190 Z" fill="#E9C9A0" />
-    {Array.from({length: 18}, (_, i) => (
-      <circle key={i} cx={-170 + rr(i + 5) * 340} cy={-215 + rr(i + 6) * 20} r={5 + rr(i + 7) * 7} fill="#F6E4C8" />
-    ))}
-    <rect x={-170} y={-340} width={26} height={620} rx={13} fill="#FFFFFF" opacity={0.25} />
-    {/* steam */}
-    {[0, 1, 2].map((k) => (
-      <path key={k} d={`M ${-60 + k * 60} -380 q 30 -60 0 -120 q -30 -60 0 -120`} stroke="#FFFFFF" strokeWidth={14} fill="none" opacity={0.18 + 0.1 * Math.sin(t * 2 + k)} style={{filter: 'blur(6px)'}} transform={`translate(${Math.sin(t * 1.5 + k) * 10} 0)`} />
-    ))}
-  </g>
-);
-const Kuih: React.FC = () => (
-  <g transform="translate(540 1720)">
-    <ellipse cx={0} cy={60} rx={520} ry={90} fill="#F4F1EA" />
-    <ellipse cx={0} cy={50} rx={480} ry={70} fill="#FFFFFF" />
-    {[-260, -90, 80, 250].map((x, i) => (
-      <g key={i}>
-        <circle cx={x} cy={-10} r={78} fill={i % 2 ? '#7DBE4A' : '#5FA436'} />
-        <circle cx={x - 24} cy={-34} r={20} fill="#FFFFFF" opacity={0.3} />
-        {Array.from({length: 26}, (_, k) => (
-          <rect key={k} x={x - 60 + rr(k + i * 30) * 110} y={-80 + rr(k + i * 30 + 1) * 120} width={14} height={4} rx={2} fill="#FFFFFF" transform={`rotate(${rr(k + i) * 180} ${x} ${-10})`} />
-        ))}
-      </g>
-    ))}
-  </g>
-);
-const Laser: React.FC<{t: number; t0: number}> = ({t, t0}) => {
-  const k = ss(t0, t0 + 0.6, t);
-  if (t < t0) return null;
-  return (
-    <g style={{mixBlendMode: 'screen'}}>
-      <rect x={530} y={0} width={20} height={1920 * k} fill="#FFFFFF" style={{filter: 'blur(10px)'}} />
-      <rect x={536} y={0} width={8} height={1920 * k} fill="#FFFFFF" />
-      <circle cx={540} cy={1920 * k} r={40} fill="#FFFFFF" opacity={0.8} style={{filter: 'blur(12px)'}} />
-    </g>
-  );
+type V3 = [number, number, number];
+const O = (o: THREE.Vector3) => (x: number, y: number, z: number): V3 => [o.x + x, o.y + y, o.z + z];
+const S = O(SECTION),
+  M = O(MACRO),
+  G = O(GLASS),
+  R = O(ROOM),
+  D = O(DESK),
+  U = O(MOUTH);
+const sp = (cam: THREE.PerspectiveCamera, p: V3): [number, number] => {
+  const v = new THREE.Vector3(...p).project(cam);
+  return [((v.x + 1) / 2) * 1080, ((1 - v.y) / 2) * 1920];
 };
-const Sparkles: React.FC<{t: number; o: number; n?: number; seed?: number; area?: [number, number, number, number]}> = ({t, o, n = 10, seed = 0, area = [140, 700, 800, 600]}) => (
-  <>
-    {Array.from({length: n}, (_, i) => {
-      const s = Math.abs(Math.sin(t * 3 + i * 1.7 + seed));
-      return (
-        <g key={i} opacity={o * s} transform={`translate(${area[0] + rr(i + seed * 50) * area[2]} ${area[1] + rr(i + seed * 50 + 1) * area[3]}) scale(${0.6 + s})`}>
-          <path d="M 0 -30 L 6 -6 L 30 0 L 6 6 L 0 30 L -6 6 L -30 0 L -6 -6 Z" fill="#FFFFFF" />
-        </g>
-      );
-    })}
-  </>
-);
+type Tex = {opt: THREE.Texture | null; str: THREE.Texture | null};
+type Set =
+  | {kind: 'mouth'; m: (t: number, tx: Tex) => Omit<Mouth3DProps, 't'>}
+  | {kind: 'split'}
+  | {kind: 'section'; s: (t: number) => {glow?: number; yellow?: number; plaque?: number; cavity?: number; bact?: number}; mag?: (t: number) => V3 | null}
+  | {kind: 'macro'; m: (t: number) => {coffee?: number; lift?: number; pits?: number; fill?: number; t0Coffee?: number; scratch?: number}; fx: (t: number) => Omit<FXProps, 't'>}
+  | {kind: 'glass'}
+  | {kind: 'room'; r: (t: number, tx: Tex) => {tubes: {tex: THREE.Texture | null; aspect: number; x: number; rot?: number; z?: number}[]; enzymes?: number; sparkle?: number; morning?: boolean}}
+  | {kind: 'desk'; hl: (t: number) => number};
+type FX = {blur?: number; flash?: number; tint?: string; tintO?: number};
+type Shot = {from: number; to: number; keys: Key[]; set: Set; ui?: (t: number, cam: THREE.PerspectiveCamera) => React.ReactNode; shake?: (t: number) => number; fx?: (t: number) => FX};
 
-/* ---------- shots ---------- */
-type Shot = {from: number; to: number; kb?: [number, number, number, number, number, number]; draw: (t: number) => React.ReactNode; ui?: (t: number, W: (x: number, y: number) => [number, number]) => React.ReactNode};
+/* mouth framings */
+const WIDE = (dz = 0): [V3, V3, number] => [U(0, 0.45, 19 - dz), U(0, 0.2, 0), 32];
+const k = (tt: number, [p, l, f]: [V3, V3, number]): Key => [tt, p, l, f];
+/* one continuous lateral track along the enamel columns over three shots */
+const TRACK = (tt: number): Key => {
+  const u = (tt - 45.25) / (56.35 - 45.25);
+  return [tt, M(-4.5 + 9 * u, 2.0, 6.0), M(-3.5 + 7 * u, 0, 0.4), 40];
+};
+const whipOut = (to: number) => (t: number) => ({blur: 26 * ss(to - 0.25, to, t)});
+const whipIn = (from: number) => (t: number) => ({blur: 26 * (1 - ss(from, from + 0.3, t))});
+
 const SHOTS: Shot[] = [
-  /* 1 hook: Farah brushing 4x a day, still yellow */
+  /* HOOK: Farah brushing */
   {
     from: 0,
     to: 2.3,
-    kb: [1.0, 1.07, 0, 0, 0, -20],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} brush={1} zoom={1.05} />,
+    shake: () => 0.01,
+    keys: [k(0, WIDE(-1)), k(2.3, WIDE(3))],
+    set: {kind: 'mouth', m: (t) => ({who: 'farah', yellow: 0.75, brush: true, foam: lin(t, 0.2, 1.6)})},
     ui: () => (
       <>
         <NameTag text="FARAH" at={0.1} x={540} y={1400} />
@@ -116,103 +89,102 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
+  /* "tapi tetap kuning" */
   {
     from: 2.3,
     to: 3.7,
-    kb: [1.0, 1.1, 0, 0, 0, 0],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.8} zoom={1.75} cy={1150} />,
+    keys: [
+      [2.3, U(-1.2, 0.6, 11), U(0, 0.3, 0), 32],
+      [3.7, U(0.3, 0.5, 9.5), U(0, 0.3, 0), 32],
+    ],
+    set: {kind: 'mouth', m: () => ({who: 'farah', yellow: 0.85, stain: 0.35})},
     ui: () => <Pill2 text="MASIH KUNING" c="yellow" at={2.9} y={1500} />,
   },
   /* laser splits the tooth */
   {
     from: 3.7,
     to: 5.25,
-    kb: [1.05, 1.2, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <Mouth t={t} who="farah" yellow={0.8} zoom={2.6} cy={1290} />
-        <Laser t={t} t0={4.2} />
-        <rect width={1080} height={1920} fill="#FFFFFF" opacity={ss(4.85, 5.1, t) * 0.85} />
-      </>
-    ),
+    keys: [
+      [3.7, U(0.6, 0.7, 8.5), U(0, 0.5, 0), 30],
+      [5.25, U(0, 0.55, 6.8), U(0, 0.5, 0), 30],
+    ],
+    set: {kind: 'mouth', m: (t) => ({who: 'farah', yellow: 0.85, stain: 0.35, laser: t >= 4.2 && t < 4.85 ? lin(t, 4.2, 4.85) : -1, split: lin(t, 4.6, 4.95)})},
+    fx: (t) => ({flash: 0.85 * ss(4.85, 5.0, t) * (1 - ss(5.0, 5.25, t))}),
   },
-  /* "Hah? Belah?" */
+  /* "Hah? Belah?" — mouth drops open, then the camera dives into the split */
   {
     from: 5.25,
     to: 7.2,
-    kb: [1.0, 1.12, 0, 0, 0, 10],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} open={ss(5.25, 5.45, t)} zoom={1.05} />,
-    ui: () => <NameTag text="FARAH" at={5.3} x={540} y={1470} />,
+    keys: [k(5.25, WIDE(1)), [6.65, U(0, 0.45, 15.5), U(0, 0.3, 0), 32], [7.2, U(0, 0.55, 0.9), U(0, 0.55, -2), 34]],
+    set: {kind: 'mouth', m: (t) => ({who: 'farah', yellow: 0.8, stain: 0.3, open: ss(5.25, 5.5, t)})},
+    fx: (t) => ({blur: 12 * ss(6.85, 7.2, t), flash: 0.85 * ss(7.0, 7.2, t)}),
+    ui: () => <NameTag text="FARAH" at={5.3} x={540} y={1560} />,
   },
-  /* 2 cross-section: enamel outside, dentin inside */
+  /* cross-section — lands from the push-through, settles, whips out */
   {
     from: 7.2,
     to: 11.85,
-    kb: [1.0, 1.16, 0, 0, 0, 120],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} />
-        <ToothSection t={t} />
-      </>
-    ),
-    ui: (t, W) => (
-      <>
-        <Callout2 text="ENAMEL" at={7.86} from={W(820, 420)} to={[900, 560]} />
-        <Callout2 text="DENTIN" at={9.4} from={W(700, 640)} to={[880, 820]} />
-        <Pill2 text="WARNA ASAL: KUNING" c="yellow" at={11.0} y={1500} />
-      </>
-    ),
+    keys: [
+      [7.2, S(0, 2.0, 3.2), S(0, 1.6, 0), 40],
+      [7.8, S(1.2, 1.9, 13.5), S(0, 1.0, 0), 40],
+      [11.6, S(0.4, 1.7, 11.8), S(0, 1.05, 0), 38],
+      [11.85, S(0.4, 1.7, 11.8), S(5.5, 1.05, 0), 38],
+    ],
+    set: {kind: 'section', s: () => ({})},
+    fx: (t) => ({blur: Math.max(10 * (1 - ss(7.2, 7.75, t)), whipOut(11.85)(t).blur), flash: 0.8 * (1 - ss(7.2, 7.45, t))}),
+    ui: (t, cam) => {
+      const e = sp(cam, S(0.75, 2.2, 0.3)),
+        d = sp(cam, S(0.3, 1.0, 0.3));
+      return (
+        <>
+          <Callout2 text="ENAMEL" at={7.86} from={e} to={[900, 560]} until={11.6} />
+          <Callout2 text="DENTIN" at={9.4} from={d} to={[880, 860]} until={11.6} />
+          <Pill2 text="WARNA ASAL: KUNING" c="yellow" at={11.0} y={1500} />
+        </>
+      );
+    },
   },
-  /* problem 1: tea */
+  /* teh — whip in, then dolly into the tea */
   {
     from: 11.85,
     to: 13.6,
-    kb: [1.0, 1.12, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <KopitiamBg t={t} />
-        <TeaGlass t={t} />
-      </>
-    ),
+    keys: [
+      [11.85, G(1.0, 2.3, 7.0), G(-4.5, 1.3, 0), 40],
+      [12.2, G(1.0, 2.3, 7.0), G(0, 1.3, 0), 40],
+      [13.05, G(0.5, 2.0, 5.6), G(0, 1.25, 0), 38],
+      [13.6, G(-0.3, 1.0, 0.2), G(-0.3, 0.9, -1), 36],
+    ],
+    set: {kind: 'glass'},
+    fx: (t) => ({blur: Math.max(whipIn(11.85)(t).blur, 8 * ss(13.3, 13.6, t)), tint: '#6A3A18', tintO: ss(13.2, 13.6, t)}),
     ui: () => <Pill2 text="TEH" c="dark" at={13.08} y={1500} />,
   },
+  /* tea stain settles into the enamel grooves */
   {
     from: 13.6,
     to: 16.05,
-    kb: [1.0, 1.12, 0, 0, 0, 40],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} tint="#3A2416" />
-        <Stage t={t} tea={ss(13.6, 14.3, t)} />
-      </>
-    ),
-    ui: (t, W) => (
+    keys: [
+      [13.6, M(-0.4, 0.9, 2.4), M(0, 0, 0.5), 40],
+      [14.2, M(-1.8, 2.1, 6.2), M(0, 0, 0.5), 40],
+      [16.05, M(-0.6, 1.7, 5.2), M(0.5, 0, 0.8), 38],
+    ],
+    set: {kind: 'macro', m: () => ({coffee: 1, t0Coffee: 13.6, scratch: 0.4}), fx: () => ({})},
+    fx: (t) => ({tint: '#6A3A18', tintO: 1 - ss(13.6, 14.05, t), blur: 8 * (1 - ss(13.6, 14.0, t))}),
+    ui: (t, cam) => (
       <>
         <Pill2 text="KESAN MELEKAT" c="dark" at={14.16} y={1500} until={14.84} />
-        <Callout2 text="CELAH HALUS" at={14.84} from={W(505, 1300)} to={[560, 1000]} />
+        <Callout2 text="CELAH HALUS" at={14.84} from={sp(cam, M(0.2, 0.0, 0.6))} to={[560, 1000]} />
       </>
     ),
   },
-  /* Optical White + 3 enzymes */
+  /* Optical White — slow tilt-up + push-in, parallax on the window */
   {
     from: 16.05,
     to: 19.5,
-    kb: [1.0, 1.08, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <g transform={`translate(0 ${-0.5 * tiltY(t)})`}>
-          <WindowBg t={t} />
-        </g>
-        <TubeImg src={OPT} x={540} y={980 - 40 * ss(16.05, 16.6, t)} h={1000} aspect={A_OPT} rot={-3} />
-        <Sparkles t={t} o={ss(16.2, 16.8, t) * (1 - ss(18.0, 18.5, t))} seed={3} area={[300, 500, 500, 900]} />
-        {t > 18.2 &&
-          [
-            ['#F2B33D', 290, 760],
-            ['#3EC1D3', 800, 640],
-            ['#E8507A', 780, 1180],
-          ].map(([c, x, y], i) => <Enzyme key={i} x={(x as number) + Math.sin(t * 1.4 + i) * 16} y={(y as number) + Math.cos(t * 1.2 + i) * 14} r={70 * ss(18.2 + i * 0.15, 18.6 + i * 0.15, t)} c={c as string} rot={t * 40 + i * 60} id={`ez${i}`} />)}
-      </>
-    ),
+    keys: [
+      [16.05, R(0.4, 1.2, 9.4), R(0, 0.5, 0), 38],
+      [19.5, R(-0.2, 2.6, 7.6), R(0, 2.1, 0), 36],
+    ],
+    set: {kind: 'room', r: (t, tx) => ({tubes: [{tex: tx.opt, aspect: A_OPT, x: 0, rot: -0.15}], enzymes: lin(t, 18.2, 18.9), sparkle: lin(t, 16.2, 16.8) * (1 - lin(t, 18.0, 18.5))})},
     ui: () => (
       <>
         <Pill2 text="USMILE OPTICAL WHITE" c="purple" at={17.02} until={18.76} y={1560} />
@@ -220,71 +192,44 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
+  /* enzymes drop in and roll, stain lifts — camera pans down with them */
   {
     from: 19.5,
     to: 22.65,
-    kb: [1.0, 1.1, 0, 0, 0, 30],
-    draw: (t) => {
-      const clean = ss(19.9, 22.0, t);
-      return (
-        <>
-          <WarmDarkBg t={t} tint="#3A2416" />
-          <Stage t={t} tea={1 - clean} shine={ss(21.5, 22.3, t)} />
-          {[
-            ['#F2B33D', 0],
-            ['#3EC1D3', 1],
-            ['#E8507A', 2],
-          ].map(([c, i]) => {
-            const k = i as number;
-            const x = -120 + ((t - 19.5) * 380 + k * 330) % 1400;
-            return <Enzyme key={k} x={x} y={STAGE_TOP - 150 - Math.abs(Math.sin(t * 5 + k)) * 40} r={80} c={c as string} rot={t * 220 + k * 50} id={`ezs${k}`} />;
-          })}
-        </>
-      );
-    },
+    keys: [
+      [19.5, M(-1, 5.2, 6.6), M(0, 4.0, 0.5), 40],
+      [21.0, M(-1.6, 2.3, 6.2), M(0, 0.3, 0.5), 40],
+      [22.65, M(-0.4, 1.8, 5.2), M(0.8, 0, 0.6), 38],
+    ],
+    set: {kind: 'macro', m: (t) => ({coffee: 1, t0Coffee: 0, lift: lin(t, 20.2, 22.4), scratch: 0.4}), fx: (t) => ({enzymes: [19.6, ss(20.0, 22.6, t)]})},
     ui: () => <Pill2 text="BANTU LERAIKAN KESAN" c="green" at={20.34} y={1500} />,
   },
-  /* problem 2: yellow dentin shows through */
+  /* yellow dentin shining through */
   {
     from: 22.65,
     to: 26.05,
-    kb: [1.05, 1.2, 0, 0, 0, 160],
-    draw: (t) => (
+    keys: [
+      [22.65, S(-1.2, 1.4, 13), S(0, 1.0, 0), 40],
+      [26.05, S(0.2, 1.8, 10), S(0, 1.3, 0), 38],
+    ],
+    set: {kind: 'section', s: (t) => ({yellow: ss(23.6, 24.8, t)})},
+    ui: (t, cam) => (
       <>
-        <WarmDarkBg t={t} />
-        <ToothSection t={t} glow={ss(23.6, 24.8, t)} />
-      </>
-    ),
-    ui: (t, W) => (
-      <>
-        <Callout2 text="DENTIN" at={24.36} from={W(700, 640)} to={[880, 860]} />
+        <Callout2 text="DENTIN" at={24.36} from={sp(cam, S(0.3, 1.0, 0.3))} to={[880, 860]} />
         <Pill2 text="KUNING DENTIN TEMBUS" c="yellow" at={24.82} y={1500} />
       </>
     ),
   },
-  /* purple particles settle on enamel */
+  /* purple particles rain down — camera follows them to the surface */
   {
     from: 26.05,
     to: 29.45,
-    kb: [1.0, 1.1, 0, 0, 0, 20],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} tint="#2E1E3A" />
-        <Stage t={t} purpleLayer={ss(27.6, 28.6, t)} />
-        <defs>
-          <BallDefs id="pp" c="#8B5CF6" />
-        </defs>
-        {Array.from({length: 46}, (_, i) => {
-          const t0 = 26.1 + rr(i + 300) * 1.8;
-          const y = fall(t, t0, 0.9, 380 + rr(i + 301) * 200, STAGE_TOP - 40 - rr(i + 302) * 40);
-          const o = 1 - ss(28.4, 28.8, t);
-          return <circle key={i} cx={rr(i + 303) * 1080} cy={y} r={18 + rr(i + 304) * 14} fill="url(#pp)" opacity={o * ss(t0 - 0.2, t0, t)} />;
-        })}
-        <g style={{mixBlendMode: 'screen'}}>
-          <rect x={0} y={STAGE_TOP + 100} width={1080} height={400} fill="#FFD84A" opacity={0.18 * (1 - ss(28.4, 29.4, t))} style={{filter: 'blur(40px)'}} />
-        </g>
-      </>
-    ),
+    keys: [
+      [26.05, M(0.5, 7.2, 7.0), M(0, 5.5, 0.5), 40],
+      [27.4, M(-0.8, 2.6, 6.4), M(0, 0.4, 0.5), 40],
+      [29.45, M(-1.6, 1.7, 5.0), M(0, 0, 0.5), 38],
+    ],
+    set: {kind: 'macro', m: () => ({scratch: 0.2}), fx: (t) => ({purple: 26.1, purpleLayer: ss(27.6, 28.6, t)})},
     ui: () => (
       <>
         <Pill2 text="ZARAH UNGU" c="purple" at={26.16} until={28.44} y={1500} />
@@ -292,16 +237,13 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
+  /* brighter smile — then slide up to Aiman */
   {
     from: 29.45,
     to: 31.75,
-    kb: [1.0, 1.08, 0, 0, 0, -10],
-    draw: (t) => (
-      <>
-        <Mouth t={t} who="farah" yellow={0.12} zoom={1.05} />
-        <Sparkles t={t} o={ss(29.8, 30.4, t)} seed={6} area={[260, 880, 560, 300]} />
-      </>
-    ),
+    keys: [k(29.45, WIDE(-1)), [31.45, U(0, 0.4, 16.5), U(0, 0.2, 0), 32], [31.75, U(0, 4.5, 16.5), U(0, 5.5, 0), 32]],
+    set: {kind: 'mouth', m: (t) => ({who: 'farah', yellow: 0.12, bright: 1, sparkle: lin(t, 29.6, 30.0)})},
+    fx: (t) => ({blur: 22 * ss(31.45, 31.75, t)}),
     ui: () => (
       <>
         <NameTag text="FARAH" at={29.5} x={540} y={1400} />
@@ -309,72 +251,45 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* Aiman: sticky plaque */
+  /* Aiman: sticky plaque (lips move while he talks) */
   {
     from: 31.75,
     to: 34.3,
-    kb: [1.0, 1.08, 0, 0, 0, -20],
-    draw: (t) => (
-      <>
-        <Mouth t={t} who="aiman" yellow={0.3} plaque={1} zoom={1.05} cy={900} talk={speaking(t, 8)} />
-        <Kuih />
-      </>
-    ),
+    keys: [
+      [31.75, U(0, -4.5, 19), U(0, -5.2, 0), 32],
+      [32.1, U(0, 0.45, 19), U(0, 0.2, 0), 32],
+      [34.3, U(0.6, 0.4, 15.5), U(0, 0.2, 0), 32],
+    ],
+    set: {kind: 'mouth', m: (t) => ({who: 'aiman', yellow: 0.45, stain: 0.55, plaque: 1, open: talk(t, 8)})},
+    fx: (t) => ({blur: 22 * (1 - ss(31.75, 32.1, t))}),
     ui: () => (
       <>
-        <NameTag text="AIMAN" at={31.8} x={540} y={1310} />
-        <Pill2 text="MELEKIT" c="dark" at={33.48} y={1385} size={28} />
+        <NameTag text="AIMAN" at={31.8} x={540} y={1400} />
+        <Pill2 text="MELEKIT" c="dark" at={33.48} y={1470} size={28} />
       </>
     ),
   },
+  /* plaque on the tooth */
   {
     from: 34.3,
     to: 37.25,
-    kb: [1.0, 1.22, 0, 0, 0, 260],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} />
-        <ToothSection t={t} molar plaque={1} />
-      </>
-    ),
-    ui: (t, W) => <Callout2 text="PLAK" at={36.3} from={W(360, 820)} to={[200, 1180]} />,
+    keys: [
+      [34.3, S(-2.5, 1.2, 11), S(-0.4, 0.8, 0), 38],
+      [37.25, S(-1.6, 1.0, 8.6), S(-0.5, 0.7, 0), 36],
+    ],
+    set: {kind: 'section', s: (t) => ({plaque: ss(34.5, 35.6, t), bact: ss(35.8, 36.6, t)})},
+    ui: (t, cam) => <Callout2 text="PLAK" at={36.3} from={sp(cam, S(-0.95, 0.3, 0.35))} to={[200, 1180]} />,
   },
-  /* bacteria eat sugar → acid → minerals dissolve */
+  /* bacteria eat sugar, release acid, minerals leave */
   {
     from: 37.25,
     to: 42.85,
-    kb: [1.0, 1.12, 0, 0, 0, 40],
-    draw: (t) => {
-      const eat = ss(38.6, 40.6, t) * 0.75;
-      const er = ss(40.9, 42.6, t);
-      return (
-        <>
-          <WarmDarkBg t={t} tint="#2A3416" />
-          <Stage t={t} erode={er} stickyLayer={0.75} />
-          {[150, 400, 640, 900].map((x, i) => (
-            <Sugar key={i} x={x} y={fall(t, 37.3 + i * 0.18, 0.6, 300, STAGE_TOP - 150)} s={2.2 * (1 - eat)} rot={i * 20 + 10} />
-          ))}
-          {Array.from({length: 16}, (_, i) => (
-            <Bact key={i} x={rr(i + 400) * 1080 + Math.sin(t * 2 + i) * 14} y={STAGE_TOP - 70 - rr(i + 401) * 100} rot={rr(i + 402) * 180 + Math.sin(t * 3 + i) * 12} s={0.9 + 0.2 * eat} />
-          ))}
-          <defs>
-            <BallDefs id="acid" c="#B6E83A" />
-            <BallDefs id="min" c="#F4F4F0" />
-          </defs>
-          {t > 39.7 &&
-            Array.from({length: 24}, (_, i) => {
-              const t0 = 39.8 + rr(i + 410) * 0.8;
-              return <circle key={i} cx={rr(i + 411) * 1080} cy={fall(t, t0, 0.5, STAGE_TOP - 140, STAGE_TOP - 30)} r={12 + rr(i + 412) * 8} fill="url(#acid)" opacity={ss(t0 - 0.1, t0, t) * (1 - ss(41.6, 42.2, t))} />;
-            })}
-          {t > 40.9 &&
-            Array.from({length: 36}, (_, i) => {
-              const t0 = 40.9 + rr(i + 420) * 1.4;
-              const u = clamp((t - t0) / 1.6);
-              return <circle key={i} cx={rr(i + 421) * 1080 + Math.sin(t * 2 + i) * 20} cy={STAGE_TOP - 20 - u * 700} r={10 + rr(i + 422) * 10} fill="url(#min)" opacity={u > 0 ? (1 - u) * 0.95 : 0} />;
-            })}
-        </>
-      );
-    },
+    shake: (t) => 0.02 + 0.03 * ss(39.8, 40.2, t),
+    keys: [
+      [37.25, M(-2.2, 2.6, 6.6), M(0, 0.2, 0.5), 40],
+      [42.85, M(0.8, 1.9, 5.0), M(0.6, 0.2, 0.6), 38],
+    ],
+    set: {kind: 'macro', m: (t) => ({pits: ss(40.4, 42.6, t) * 0.9, scratch: 0.3}), fx: (t) => ({sugar: 37.4, bact: ss(37.3, 37.9, t), acid: ss(39.6, 40.2, t), minerals: ss(41.4, 42.0, t)})},
     ui: () => (
       <>
         <Pill2 text="BAKTERIA + GULA" c="dark" at={37.32} until={39.8} y={1500} />
@@ -387,40 +302,19 @@ const SHOTS: Shot[] = [
   {
     from: 42.85,
     to: 45.25,
-    kb: [1.0, 1.08, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <WindowBg t={t} />
-        <TubeImg src={STR} x={540} y={980 - 40 * ss(42.85, 43.4, t)} h={1000} aspect={A_STR} rot={2} />
-        <Sparkles t={t} o={ss(43.0, 43.6, t)} seed={9} area={[300, 500, 500, 900]} />
-      </>
-    ),
+    keys: [
+      [42.85, R(-2.2, 2.4, 8.4), R(0, 1.9, 0), 38],
+      [45.25, R(0.8, 2.2, 7.4), R(0, 1.9, 0), 36],
+    ],
+    set: {kind: 'room', r: (t, tx) => ({tubes: [{tex: tx.str, aspect: A_STR, x: 0, rot: 0.1}], sparkle: lin(t, 43.0, 43.5)})},
     ui: () => <Pill2 text="USMILE STRENGTH WHITE" c="red" at={44.4} y={1560} />,
   },
+  /* lateral track along the columns: soda + pH → pyrophosphate chain → fluoride */
   {
     from: 45.25,
     to: 48.65,
-    kb: [1.0, 1.1, 0, 0, 0, 20],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} tint="#1E3036" />
-        <Stage t={t} erode={0.55} shine={ss(46.3, 47.0, t) * 0.8} />
-        {/* baking soda powder swirl */}
-        {Array.from({length: 70}, (_, i) => {
-          const a = t * 2 + i * 0.6;
-          const x = ((rr(i + 500) * 1300 + (t - 45.25) * 260) % 1300) - 100;
-          return <circle key={i} cx={x} cy={STAGE_TOP - 90 - rr(i + 501) * 160 + Math.sin(a) * 18} r={4 + rr(i + 502) * 7} fill="#FFFFFF" opacity={0.85 * ss(45.3, 45.8, t)} />;
-        })}
-        <defs>
-          <BallDefs id="ph" c="#4BA3F0" />
-        </defs>
-        {t > 47.0 &&
-          Array.from({length: 18}, (_, i) => {
-            const t0 = 47.0 + rr(i + 510) * 0.9;
-            return <circle key={i} cx={rr(i + 511) * 1080} cy={fall(t, t0, 0.8, 360, STAGE_TOP - 70 - rr(i + 512) * 80)} r={18 + rr(i + 513) * 10} fill="url(#ph)" opacity={ss(t0 - 0.1, t0, t)} />;
-          })}
-      </>
-    ),
+    keys: [TRACK(45.25), TRACK(48.65)],
+    set: {kind: 'macro', m: () => ({pits: 0.9, scratch: 0.3}), fx: () => ({soda: 45.4, ph: 47.4, plaqueBlobs: 0.6})},
     ui: () => (
       <>
         <Pill2 text="BAKING SODA" c="red" at={45.3} until={47.5} y={1500} />
@@ -428,60 +322,18 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* pyrophosphate chain pushes plaque away */
   {
     from: 48.65,
     to: 51.75,
-    kb: [1.0, 1.1, 0, 0, 0, 20],
-    draw: (t) => {
-      const grow = ss(48.7, 49.9, t);
-      const push = ss(50.2, 51.5, t);
-      return (
-        <>
-          <WarmDarkBg t={t} tint="#36201C" />
-          <Stage t={t} erode={0.55} />
-          {Array.from({length: 14}, (_, i) => (
-            <ellipse key={i} cx={rr(i + 600) * 1080} cy={STAGE_TOP - 70 - push * (300 + rr(i + 601) * 400)} rx={34} ry={24} fill={['#E8E2B0', '#C9A35A', '#8A5A2A'][i % 3]} opacity={1 - push} />
-          ))}
-          <defs>
-            <BallDefs id="py1" c="#E0453A" />
-            <BallDefs id="py2" c="#F5B83D" />
-          </defs>
-          {Array.from({length: 30}, (_, i) => {
-            if (i / 30 > grow) return null;
-            const x = 20 + i * 36;
-            const y = STAGE_TOP - 55 + Math.sin(i * 0.9 + t * 3) * 14;
-            return (
-              <g key={i}>
-                {i > 0 && i / 30 <= grow && <line x1={x - 36} y1={STAGE_TOP - 55 + Math.sin((i - 1) * 0.9 + t * 3) * 14} x2={x} y2={y} stroke="#C9C2B4" strokeWidth={5} />}
-                <circle cx={x} cy={y} r={i % 3 === 0 ? 22 : 15} fill={`url(#py${i % 3 === 0 ? 1 : 2})`} />
-              </g>
-            );
-          })}
-        </>
-      );
-    },
+    keys: [TRACK(48.65), TRACK(51.75)],
+    set: {kind: 'macro', m: () => ({pits: 0.9, scratch: 0.3}), fx: (t) => ({chain: lin(t, 48.75, 51.6), plaqueBlobs: 1, bact: 0.8})},
     ui: () => <Pill2 text="PIROFOSFAT" c="red" at={48.72} y={1500} />,
   },
-  /* fluoride refills minerals; acid-resistant glow */
   {
     from: 51.75,
     to: 56.35,
-    kb: [1.0, 1.12, 0, 0, 0, 20],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} tint="#16323A" />
-        <Stage t={t} erode={0.55 * (1 - ss(52.6, 54.2, t))} glowLine={ss(54.3, 54.8, t)} />
-        <defs>
-          <BallDefs id="fl" c="#2EC4B6" />
-        </defs>
-        {Array.from({length: 34}, (_, i) => {
-          const t0 = 51.85 + rr(i + 700) * 1.6;
-          const y = fall(t, t0, 0.8, 380 + rr(i + 701) * 150, STAGE_TOP - 30);
-          return <circle key={i} cx={rr(i + 702) * 1080} cy={y} r={16 + rr(i + 703) * 10} fill="url(#fl)" opacity={ss(t0 - 0.1, t0, t) * (1 - ss(t0 + 0.8, t0 + 1.1, t))} />;
-        })}
-      </>
-    ),
+    keys: [TRACK(51.75), TRACK(56.35)],
+    set: {kind: 'macro', m: (t) => ({pits: 0.9, fill: ss(53.0, 55.0, t), scratch: 0.3}), fx: (t) => ({fluoride: 51.85, glowLine: ss(54.2, 54.8, t)})},
     ui: () => (
       <>
         <Pill2 text="FLUORIDA 1450 PPM" c="red" at={51.84} until={54.3} y={1500} />
@@ -489,18 +341,17 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* lab report (unreadable sheet; claim as said in VO) */
+  /* lab report — angled zoom onto the highlighted row */
   {
     from: 56.35,
     to: 60.35,
-    kb: [1.0, 1.1, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <TableBg t={t} />
-        <ReportSheet x={460} y={960} hl={ss(58.86, 59.4, t)} />
-        <TubeImg src={STR} x={870} y={1080} h={760} aspect={A_STR} rot={8} />
-      </>
-    ),
+    keys: [
+      [56.35, D(-0.6, 7.6, 4.2), D(-0.4, 0, 0.2), 44],
+      [57.4, D(-0.4, 7.0, 3.8), D(-0.4, 0, 0.1), 44],
+      [59.4, D(1.0, 2.6, 1.9), D(-0.5, 0, -0.05), 40],
+      [60.35, D(1.1, 2.3, 1.7), D(-0.5, 0, -0.05), 40],
+    ],
+    set: {kind: 'desk', hl: (t) => ss(58.86, 59.4, t)},
     ui: () => (
       <>
         <Pill2 text="LAPORAN UJIAN MAKMAL" c="dark" at={56.92} until={58.86} y={1560} />
@@ -508,50 +359,28 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* split screen: Farah (top) purple, Aiman (bottom) white */
+  /* split screen */
   {
     from: 60.35,
     to: 64.4,
-    draw: (t) => (
-      <>
-        <defs>
-          <clipPath id="top">
-            <rect x={0} y={0} width={1080} height={960} />
-          </clipPath>
-          <clipPath id="bot">
-            <rect x={0} y={960} width={1080} height={960} />
-          </clipPath>
-        </defs>
-        <g clipPath="url(#top)">
-          <Mouth t={t} who="farah" yellow={0.12} zoom={0.82} cy={560} cx={460} talk={speaking(t, 14)} />
-          <TubeImg src={OPT} x={880} y={560} h={720} aspect={A_OPT} rot={10 - 4 * ss(60.4, 60.9, t)} />
-        </g>
-        <g clipPath="url(#bot)" opacity={0.55 + 0.45 * ss(62.6, 62.9, t)}>
-          <Mouth t={t} who="aiman" yellow={0.15} zoom={0.82} cy={1500} cx={620} talk={speaking(t, 15)} />
-          <TubeImg src={STR} x={200} y={1500} h={720} aspect={A_STR} rot={-10 + 4 * ss(62.7, 63.2, t)} />
-        </g>
-        <rect x={0} y={954} width={1080} height={12} fill="#FFFFFF" />
-      </>
-    ),
+    keys: [k(60.35, WIDE())],
+    set: {kind: 'split'},
     ui: () => (
       <>
-        <NameTag text="FARAH" at={60.4} x={320} y={880} />
-        <NameTag text="AIMAN" at={62.7} x={760} y={1830} />
+        <NameTag text="FARAH" at={60.4} x={300} y={880} />
+        <NameTag text="AIMAN" at={62.7} x={300} y={1840} />
       </>
     ),
   },
-  /* warning: cavity → see a dentist */
+  /* cavity + magnifier */
   {
     from: 64.4,
     to: 67.4,
-    kb: [1.0, 1.15, 0, 0, 0, 120],
-    draw: (t) => (
-      <>
-        <WarmDarkBg t={t} />
-        <ToothSection t={t} cavity={1} />
-        <Magnifier x={360 + 200 * ss(64.6, 66.0, t)} y={420 - 60 * ss(64.6, 66.0, t)} r={170} />
-      </>
-    ),
+    keys: [
+      [64.4, S(1.0, 2.6, 9.5), S(0, 1.9, 0), 38],
+      [67.4, S(0.2, 2.4, 7.4), S(0, 2.0, 0), 36],
+    ],
+    set: {kind: 'section', s: () => ({cavity: 1}), mag: (t) => S(-1.0 + 1.25 * ss(64.6, 66.0, t), 1.6 + 0.75 * ss(64.6, 66.0, t), 1.6)},
     ui: () => (
       <>
         <Pill2 text="DAH BERLUBANG?" c="dark" at={65.0} until={65.9} y={1500} />
@@ -559,19 +388,15 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* CTA: both tubes, morning window */
+  /* CTA — slow pull-out revealing both tubes */
   {
     from: 67.4,
     to: 99,
-    kb: [1.0, 1.06, 0, 0, 0, 0],
-    draw: (t) => (
-      <>
-        <WindowBg t={t} morning />
-        <TubeImg src={OPT} x={360} y={900 + Math.sin(t * 1.6) * 8} h={880} aspect={A_OPT} rot={-6} />
-        <TubeImg src={STR} x={720} y={900 + Math.sin(t * 1.6 + 2) * 8} h={880} aspect={A_STR} rot={6} />
-        <Sparkles t={t} o={0.6} seed={12} area={[200, 400, 700, 900]} />
-      </>
-    ),
+    keys: [
+      [67.4, R(0.9, 2.5, 4.4), R(0.7, 2.3, 0), 34],
+      [69.9, R(0, 2.5, 10.5), R(0, 1.9, 0), 38],
+    ],
+    set: {kind: 'room', r: (t, tx) => ({tubes: [{tex: tx.opt, aspect: A_OPT, x: -1.0, rot: 0.25, z: 0.2}, {tex: tx.str, aspect: A_STR, x: 1.0, rot: -0.25}], sparkle: 0.6, morning: true})},
     ui: (t) => (
       <>
         <Pill2 text="TENGAH SALE SEKARANG" c="red" at={67.84} until={68.67} y={1460} />
@@ -591,165 +416,6 @@ const SHOTS: Shot[] = [
   },
 ];
 
-
-/* ================= CAMERA =================
-   screen = C + R·S·(p − F): F = focus point in the scene, C = where the focus sits on screen */
-type Cam = {sc: number; tx: number; ty: number; rot: number; fx: number; fy: number; blur: number; flash: number; tint: string; tintO: number};
-const camT = (c: Cam) => {
-  const cx = c.fx + (540 - c.fx) * clamp((c.sc - 1) / 1.5) + c.tx,
-    cy = c.fy + (960 - c.fy) * clamp((c.sc - 1) / 1.5) + c.ty;
-  return `translate(${cx} ${cy}) rotate(${c.rot}) scale(${c.sc}) translate(${-c.fx} ${-c.fy})`;
-};
-const camMap = (c: Cam, x: number, y: number): [number, number] => {
-  const k = clamp((c.sc - 1) / 1.5);
-  const cx = c.fx + (540 - c.fx) * k + c.tx,
-    cy = c.fy + (960 - c.fy) * k + c.ty;
-  const a = (c.rot * Math.PI) / 180;
-  const dx = (x - c.fx) * c.sc,
-    dy = (y - c.fy) * c.sc;
-  return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)];
-};
-const sm = (x: number) => {
-  const k = clamp(x);
-  return k * k * (3 - 2 * k);
-};
-const noise = (t: number, s: number) => Math.sin(t * 13.1 + s) * 0.5 + Math.sin(t * 23.7 + s * 2) * 0.3 + Math.sin(t * 41.3 + s * 3) * 0.2;
-/* Optical White: slow tilt-up (scene slides down), background moves half as much → parallax */
-const tiltY = (t: number) => -220 + 300 * sm((t - 16.05) / 3.45);
-/* how each shot is entered (keyed by shot start) */
-const ENTER: Record<number, string> = {7.2: 'landPush', 11.85: 'whipIn', 13.6: 'landTea', 31.75: 'slideUp'};
-const HANDOFF: Record<string, [number, number, number]> = {slideUp: [0, -1920, 0.4], whipIn: [-1080, 0, 0.32]};
-const EXIT: Record<number, string> = {5.25: 'pushThrough', 11.85: 'dive'};
-function camOf(si: number, t: number): Cam {
-  const shot = SHOTS[si];
-  const [s0, s1, , , , dy] = shot.kb ?? [1, 1.06, 0, 0, 0, 0];
-  const dur = shot.to - shot.from;
-  const k = clamp((t - shot.from) / dur);
-  const e = k * k * (3 - 2 * k) * 0.4 + k * 0.6;
-  const dir = si % 2 ? 1 : -1;
-  const c: Cam = {sc: s0 + Math.max(0.12, (s1 - s0) * 1.8) * e, tx: dir * 38 * (e - 0.5) + Math.sin(t * 0.9 + 1) * 5, ty: dy * e + Math.sin(t * 1.3) * 5, rot: dir * 1.2 * (e - 0.5), fx: 540, fy: 960, blur: 0, flash: 0, tint: '#000', tintO: 0};
-  const enter = ENTER[shot.from];
-  const exit = EXIT[shot.from];
-  const age = t - shot.from;
-  // default cut: small punch-in + whip
-  if (!enter) {
-    const p = Math.pow(1 - clamp(age / 0.4), 3);
-    const w = dir * 150 * Math.pow(1 - clamp(age / 0.28), 3);
-    c.sc += 0.1 * p;
-    c.tx += w;
-    c.blur = Math.abs(w) / 30;
-  }
-  const f = shot.from;
-  /* --- per-shot moves --- */
-  if (f === 16.05) {
-    // tilt-up + push-in
-    c.sc = 1.12 + 0.14 * sm(k);
-    c.ty = tiltY(t);
-    c.tx = 0;
-    c.rot = 0;
-  }
-  if (f === 19.5 || f === 26.05) {
-    // pan down with the falling enzymes / particles to the enamel surface
-    const u = sm((t - (f + 0.1)) / (f === 26.05 ? 2.2 : 1.6));
-    c.sc = 1.45 - 0.2 * u;
-    c.ty = 380 - 420 * u;
-    c.tx = 0;
-    c.rot = 0;
-  }
-  if (f === 37.25) {
-    // micro handheld shake, harder once the acid hits
-    const a = 1 + 1.6 * ss(40.0, 40.4, t);
-    c.tx += noise(t, 1) * 9 * a;
-    c.ty += noise(t, 7) * 8 * a;
-    c.rot += noise(t, 3) * 0.35 * a;
-  }
-  if (f === 45.25 || f === 48.65 || f === 51.75) {
-    // slow lateral track along the enamel columns (one continuous move across the three shots)
-    const u = (t - 45.25) / (56.35 - 45.25);
-    c.sc = 1.32;
-    c.tx = 170 - 340 * u;
-    c.ty = 40;
-    c.rot = -1.5 + 3 * u;
-  }
-  if (f === 56.35) {
-    // angled zoom-in onto the yellow highlight row
-    const u = sm((t - 57.4) / 1.9);
-    c.fx = 449;
-    c.fy = 942;
-    c.sc = 1.05 + 1.0 * u;
-    c.rot = -2 + 7 * u;
-    c.tx = 0;
-    c.ty = 0;
-  }
-  if (f === 67.4) {
-    // slow pull-out revealing both tubes
-    const u = sm(age / 2.4);
-    c.fx = 540;
-    c.fy = 900;
-    c.sc = 1.75 - 0.75 * u;
-    c.tx = 0;
-    c.ty = 0;
-    c.rot = 2 * (1 - u);
-  }
-  /* --- entries --- */
-  if (enter === 'landPush') {
-    // arriving from the push-through: still very close, settles back
-    const u = 1 - Math.pow(1 - clamp(age / 0.55), 3);
-    c.sc *= 1 + 2.2 * (1 - u);
-    c.blur = 10 * (1 - u);
-    c.flash = 0.7 * (1 - clamp(age / 0.25));
-  }
-  if (enter === 'whipIn') c.blur = 24 * Math.sin(Math.PI * clamp(age / 0.32));
-  if (enter === 'landTea') {
-    const u = 1 - Math.pow(1 - clamp(age / 0.5), 3);
-    c.sc *= 1 + 1.4 * (1 - u);
-    c.blur = 8 * (1 - u);
-    c.tint = '#7A4320';
-    c.tintO = 1 - clamp(age / 0.45);
-  }
-  /* --- exits --- */
-  const left = shot.to - t;
-  if (exit === 'pushThrough') {
-    // fast zoom straight into the split between Farah's front teeth
-    const u = clamp(1 - left / 0.5);
-    c.fx = 540;
-    c.fy = 905;
-    c.sc *= Math.exp(3.2 * u * u);
-    c.rot = 0;
-    c.blur = 12 * u * u;
-    c.flash = 0.8 * clamp((u - 0.75) / 0.25);
-  }
-  if (exit === 'whipOut') {
-    const u = clamp(1 - left / 0.25);
-    c.tx -= 1150 * u * u;
-    c.blur = 22 * u;
-  }
-  if (exit === 'dive') {
-    // dolly into the tea surface
-    const u = clamp(1 - left / 0.55);
-    c.fx = 540;
-    c.fy = 1060;
-    c.sc *= Math.exp(2.4 * u * u);
-    c.blur = 8 * u * u;
-    c.tint = '#7A4320';
-    c.tintO = clamp((u - 0.55) / 0.45);
-  }
-  return c;
-}
-
-/* Ken-Burns helpers (legacy) */
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const kbAt = (t: number, from: number, to: number, s0: number, s1: number) => s0 + (s1 - s0) * clamp((t - from) / (to - from));
-function sx(t: number, x: number, from: number, to: number, _dy: number, s0 = 1.0, s1 = 1.16, _d = 0) {
-  const s = kbAt(t, from, to, s0, s1);
-  return 540 + (x - 540) * s;
-}
-function sy(t: number, y: number, from: number, to: number, dy: number, s0 = 1.0, s1 = 1.16) {
-  const s = kbAt(t, from, to, s0, s1);
-  const d = dy * clamp((t - from) / (to - from));
-  return 960 + (y - 960 + d) * s;
-}
-
 const SFX: [string, number, number, number?][] = [
   ['brush-soft', 0.1, 0.35, 2.2],
   ['whoosh', 4.2, 0.35, 1.0],
@@ -760,56 +426,127 @@ const SFX: [string, number, number, number?][] = [
   ['pop', 68.7, 0.5],
 ];
 
+const World: React.FC<{t: number; set: Set; cam: Cam; tex: Tex}> = ({t, set, cam, tex}) => {
+  const env: Env = set.kind === 'room' ? 'warm' : 'med';
+  return (
+    <>
+      <Post cam={cam} env={env} t={t} />
+      {set.kind === 'mouth' && <Mouth3D t={t} {...set.m(t, tex)} />}
+      {set.kind === 'section' && (
+        <>
+          <Section2 t={t} {...set.s(t)} />
+          {set.mag?.(t) && <Magnifier3 p={set.mag(t) as V3} />}
+        </>
+      )}
+      {set.kind === 'macro' && (
+        <>
+          <Macro t={t} color {...set.m(t)} />
+          <StageFX t={t} {...set.fx(t)} />
+        </>
+      )}
+      {set.kind === 'glass' && <TehAis t={t} />}
+      {set.kind === 'room' && <Room t={t} {...set.r(t, tex)} />}
+      {set.kind === 'desk' && <Desk t={t} hl={set.hl(t)} tube={tex.str} aspect={A_STR} />}
+    </>
+  );
+};
+const TexWorld: React.FC<{img: {opt: HTMLImageElement | null; str: HTMLImageElement | null}; children: (tx: Tex) => React.ReactNode}> = ({img, children}) => {
+  const opt = useImgTex(img.opt),
+    str = useImgTex(img.str);
+  return <>{children({opt, str})}</>;
+};
+
+const camAt = (shot: Shot, t: number) => {
+  const c0 = camPath(shot.keys)(t);
+  const sh = shot.shake?.(t) ?? 0;
+  if (!sh) return c0;
+  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+  return {pos: c0.pos.clone().add(V(Math.sin(t * 61) * sh, Math.sin(t * 47) * sh, 0)), look: c0.look.clone().add(V(Math.sin(t * 53) * sh, Math.sin(t * 41) * sh, 0)), fov: c0.fov};
+};
+
 export const Usmile2Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const {fps, width, height} = useVideoConfig();
   const t = toScene(f / fps);
   const shot = SHOTS.find((s) => t >= s.from && t < s.to) ?? SHOTS[SHOTS.length - 1];
-  const si = SHOTS.indexOf(shot);
-  const c = camOf(si, t);
-  // slide-up hand-off (Farah → Aiman): previous shot leaves upward while this one rises in
-  const ho = HANDOFF[ENTER[shot.from]];
-  const sl = ho ? clamp((t - shot.from) / ho[2]) : 1;
-  const slE = ho?.[0] ? sm(sl) : 1 - Math.pow(1 - sl, 3);
-  const prev = sl < 1 ? SHOTS[si - 1] : null;
-  const W = (x: number, y: number) => camMap(c, x, y);
+  const cam = camAt(shot, t);
+  const pcam = makeCam(cam);
+  const fx = shot.fx?.(t) ?? {};
+  const [img, setImg] = React.useState<{opt: HTMLImageElement | null; str: HTMLImageElement | null}>({opt: null, str: null});
+  React.useEffect(() => {
+    const h = delayRender('tubes');
+    const load = (src: string) =>
+      new Promise<HTMLImageElement | null>((res) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = () => res(null);
+        im.src = staticFile(src);
+      });
+    Promise.all([load('usmile2/optical.png'), load('usmile2/strength.png')]).then(([opt, str]) => {
+      setImg({opt, str});
+      continueRender(h);
+    });
+  }, []);
+  const gl = {antialias: true, preserveDrawingBuffer: true};
+  // split screen: two half-height canvases (Farah top / Aiman bottom), each with its own camera
+  const splitCam = (who: 'a' | 'b'): Cam => {
+    const o = who === 'a' ? MOUTH : MOUTH_B;
+    const u = lin(t, 60.35, 64.4);
+    return {pos: new THREE.Vector3(o.x + 1.6 - 0.6 * u, o.y + 0.5, 15.5 - 1.5 * u), look: new THREE.Vector3(o.x + 1.3, o.y + 0.4, 0), fov: 34};
+  };
   return (
     <TimeCtx.Provider value={t}>
-    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      <Svg>
-        <defs>
-          <radialGradient id="vign" cx="0.5" cy="0.5" r="0.75">
-            <stop offset="0.6" stopColor="#000" stopOpacity="0" />
-            <stop offset="1" stopColor="#000" stopOpacity="0.5" />
-          </radialGradient>
-        </defs>
-        {prev && (
-          <g transform={`translate(${ho[0] * slE} ${ho[1] * slE})`} style={{filter: ho[0] ? `blur(${24 * Math.sin(Math.PI * sl)}px)` : undefined}}>
-            <g transform={camT(camOf(si - 1, prev.to - 0.001))}>{prev.draw(t)}</g>
-          </g>
+      <AbsoluteFill style={{background: '#000'}}>
+        {shot.set.kind !== 'split' ? (
+          <AbsoluteFill style={{filter: fx.blur && fx.blur > 0.5 ? `blur(${fx.blur}px)` : undefined}}>
+            <ThreeCanvas width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.05, far: 400}} gl={gl}>
+              <TexWorld img={img}>{(tx) => <World t={t} set={shot.set} cam={cam} tex={tx} />}</TexWorld>
+            </ThreeCanvas>
+          </AbsoluteFill>
+        ) : (
+          <>
+            {(['a', 'b'] as const).map((w) => {
+              const c = splitCam(w);
+              const dim = w === 'b' ? 1 - ss(62.4, 62.8, t) : 0;
+              return (
+                <div key={w} style={{position: 'absolute', left: 0, top: w === 'a' ? 0 : 966, width: 1080, height: 954, overflow: 'hidden'}}>
+                  <ThreeCanvas width={1080} height={954} camera={{fov: c.fov, position: [c.pos.x, c.pos.y, c.pos.z], near: 0.05, far: 400}} gl={gl}>
+                    <TexWorld img={img}>
+                      {(tx) => (
+                        <>
+                          <Post cam={c} env="med" t={t} />
+                          {w === 'a' ? (
+                            <Mouth3D t={t} who="farah" yellow={0.15} bright={1} open={talk(t, 14)} tube={tx.opt ? {tex: tx.opt, aspect: A_OPT} : null} sparkle={0.5} />
+                          ) : (
+                            <Mouth3D t={t} who="aiman" yellow={0.2} bright={0.6} open={talk(t, 15)} at={MOUTH_B} tube={tx.str ? {tex: tx.str, aspect: A_STR} : null} />
+                          )}
+                        </>
+                      )}
+                    </TexWorld>
+                  </ThreeCanvas>
+                  <AbsoluteFill style={{background: '#000', opacity: dim * 0.55}} />
+                </div>
+              );
+            })}
+            <div style={{position: 'absolute', left: 0, top: 954, width: 1080, height: 12, background: '#F4F1EA'}} />
+          </>
         )}
-        <g transform={`translate(${-(ho?.[0] ?? 0) * (1 - slE)} ${-(ho?.[1] ?? 0) * (1 - slE)})`}>
-          <g transform={camT(c)} style={{filter: c.blur > 0.5 ? `blur(${c.blur}px)` : undefined}}>
-            {shot.draw(t)}
-          </g>
-        </g>
-        {c.tintO > 0 && <rect width={1080} height={1920} fill={c.tint} opacity={c.tintO} />}
-        {c.flash > 0 && <rect width={1080} height={1920} fill="#FFFFFF" opacity={c.flash} />}
-        <Vignette />
-      </Svg>
-      {sl >= 1 && shot.ui?.(t, W)}
-      <CaptionSel words={words} keys={KEYS} />
-      <Disclaimer2 text={DISC} from={16.05} to={31.75} y={1640} />
-      <Disclaimer2 text={DISC} from={42.85} to={60.35} y={1640} />
-      {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
-      <AbsoluteFill style={{background: '#000', opacity: interpolate(t, [0, 0.2], [1, 0], {extrapolateRight: 'clamp'})}} />
-      <Audio src={staticFile('usmile2/voice.mp3')} />
-      {SFX.map(([s, at, v, len], i) => (
-        <Sequence key={i} from={Math.round(toReal(at) * fps)} durationInFrames={Math.round((len ?? 3) * fps)}>
-          <Audio src={staticFile(`usmile2/sfx/${s}.mp3`)} volume={(fr) => v * (len ? Math.min(1, Math.max(0, (len * fps - fr) / 10)) : 1)} />
-        </Sequence>
-      ))}
-    </AbsoluteFill>
+        <Grade7 />
+        {fx.tintO ? <AbsoluteFill style={{background: fx.tint, opacity: fx.tintO}} /> : null}
+        {fx.flash ? <AbsoluteFill style={{background: '#FFFFFF', opacity: fx.flash}} /> : null}
+        {shot.ui?.(t, pcam)}
+        <CaptionSel words={words} keys={KEYS} />
+        <Disclaimer2 text={DISC} from={16.05} to={31.75} y={1640} />
+        <Disclaimer2 text={DISC} from={42.85} to={60.35} y={1640} />
+        {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
+        <AbsoluteFill style={{background: '#000', opacity: interpolate(f / fps, [0, 0.2], [1, 0], {extrapolateRight: 'clamp'})}} />
+        <Audio src={staticFile('usmile2/voice.mp3')} />
+        {SFX.map(([s, at, v, len], i) => (
+          <Sequence key={i} from={Math.round(toReal(at) * fps)} durationInFrames={Math.round((len ?? 3) * fps)}>
+            <Audio src={staticFile(`usmile2/sfx/${s}.mp3`)} volume={(fr) => v * (len ? Math.min(1, Math.max(0, (len * fps - fr) / 10)) : 1)} />
+          </Sequence>
+        ))}
+      </AbsoluteFill>
     </TimeCtx.Provider>
   );
 };
