@@ -159,7 +159,7 @@ export const WarmDarkBg: React.FC<{t: number; tint?: string}> = ({t, tint = '#4A
   </g>
 );
 
-/* ================= MOUTH CLOSE-UP ================= */
+/* ================= MOUTH CLOSE-UP (glossy 3D-toy look) ================= */
 export type MouthProps = {
   t: number;
   who: 'farah' | 'aiman';
@@ -172,183 +172,170 @@ export type MouthProps = {
   cx?: number;
   cy?: number;
 };
-/* teeth: [x centre of one side, width, height, kind] — central, lateral, canine, premolars */
-const UP_T: [number, number, number, string][] = [
-  [50, 104, 178, 'i'],
-  [143, 88, 158, 'i'],
-  [222, 78, 162, 'c'],
-  [290, 66, 132, 'p'],
-  [344, 56, 118, 'p'],
+const SKIN = {farah: ['#F4CDB2', '#E2AE90', '#C88E70'], aiman: ['#DDA684', '#C48A68', '#A06A4C']};
+const LIP = {farah: ['#F2A0AE', '#DA7388', '#A9465C'], aiman: ['#D99A8C', '#BF7868', '#8E4E44']};
+/* upper row (one side, from centre): [width, height]; lower row likewise */
+const UPR: [number, number][] = [
+  [104, 200],
+  [94, 178],
+  [86, 160],
+  [76, 150],
 ];
-const LO_T: [number, number, number][] = [
-  [30, 64, 120],
-  [88, 62, 118],
-  [145, 60, 122],
-  [200, 58, 112],
-  [252, 56, 104],
-  [302, 54, 96],
+const LWR: [number, number][] = [
+  [78, 120],
+  [74, 115],
+  [70, 108],
+  [66, 100],
 ];
-/* one tooth outline: gum line y0 → biting edge y1; upper teeth taper slightly to the edge */
-const toothPath = (x: number, w: number, y0: number, y1: number, upper: boolean, canine: boolean) => {
-  const hw = w / 2 - 2;
-  const d = upper ? 1 : -1;
-  const r = Math.min(hw * 0.55, Math.abs(y1 - y0) * 0.25);
-  const tip = canine ? `Q ${x - hw * 0.55} ${y1} ${x} ${y1 + d * 14} Q ${x + hw * 0.55} ${y1} ${x + hw * 0.92} ${y1 - d * r}` : `Q ${x - hw * 0.9} ${y1} ${x - hw * 0.5} ${y1} Q ${x} ${y1 + d * 3} ${x + hw * 0.5} ${y1} Q ${x + hw * 0.9} ${y1} ${x + hw * 0.92} ${y1 - d * r}`;
-  return `M ${x - hw * 0.86} ${y0} C ${x - hw * 1.02} ${y0 + (y1 - y0) * 0.4} ${x - hw * 0.98} ${y1 - d * r * 1.4} ${x - hw * 0.92} ${y1 - d * r} ${tip} C ${x + hw * 0.98} ${y1 - d * r * 1.4} ${x + hw * 1.02} ${y0 + (y1 - y0) * 0.4} ${x + hw * 0.86} ${y0} Z`;
+const Tooth: React.FC<{x: number; y: number; w: number; h: number; up: boolean; c: string; c2: string; edge: string; shade: number; id: string}> = ({x, y, w, h, up, c, c2, edge, shade, id}) => {
+  const r = Math.min(w, h) * 0.32;
+  return (
+    <g>
+      <rect x={x - w / 2} y={up ? y : y - h} width={w} height={h} rx={r} fill={edge} />
+      <rect x={x - w / 2 + 4} y={(up ? y : y - h) + 4} width={w - 8} height={h - 8} rx={r - 3} fill={`url(#${id})`} />
+      {/* pillow highlight */}
+      <rect x={x - w * 0.32} y={(up ? y : y - h) + h * 0.12} width={w * 0.64} height={h * 0.62} rx={r * 0.8} fill={c} opacity={0.9} style={{filter: 'blur(6px)'}} />
+      <rect x={x - w * 0.26} y={(up ? y : y - h) + h * 0.16} width={w * 0.14} height={h * 0.34} rx={w * 0.07} fill="#FFFFFF" opacity={0.75} style={{filter: 'blur(3px)'}} />
+      <rect x={x + w * 0.06} y={(up ? y + h * 0.7 : y - h * 0.3)} width={w * 0.22} height={h * 0.12} rx={w * 0.06} fill="#FFFFFF" opacity={0.35} style={{filter: 'blur(3px)'}} />
+      {shade > 0 && <rect x={x - w / 2} y={up ? y : y - h} width={w} height={h} rx={r} fill="#1A0A04" opacity={shade} />}
+      <rect x={x - w / 2 + 4} y={(up ? y : y - h) + 4} width={w - 8} height={h - 8} rx={r - 3} fill="none" stroke={c2} strokeWidth={6} opacity={0.5} style={{filter: 'blur(3px)'}} />
+    </g>
+  );
 };
-const SKIN = {farah: ['#F3C9AE', '#D69C7E', '#B9785C'], aiman: ['#D9A07E', '#B67A58', '#8E5A3E']};
-const LIP = {farah: ['#E0738A', '#B8435F', '#8E2C45'], aiman: ['#C98478', '#A35E55', '#7A3F3A']};
 export const Mouth: React.FC<MouthProps> = ({t, who, yellow = 0.5, open: open0 = 0, brush = 0, plaque = 0, zoom = 1, cx = 540, cy = 1000, talk = 0}) => {
-  const open = Math.min(1, open0 + talk * (0.12 + 0.22 * Math.abs(Math.sin(t * 17)) * Math.abs(Math.sin(t * 5.3 + 1))));
+  const open = Math.min(1, open0 + talk * (0.1 + 0.25 * Math.abs(Math.sin(t * 17)) * Math.abs(Math.sin(t * 5.3 + 1))));
   const sk = SKIN[who],
     lp = LIP[who];
-  const W = 360; // half width of the mouth opening
-  const top = -70 - open * 90; // upper lip inner edge
-  const bot = 120 + open * 170; // lower lip inner edge
-  const tooth = mix('#FFFBF2', '#E2B94E', yellow * 0.8);
-  const tooth2 = mix('#F2EAD8', '#B98A2A', yellow * 0.85);
-  // mouth opening path (smile: corners lifted)
-  const cl = -20 - (1 - open) * 30;
-  const opening = `M ${-W} ${cl} C ${-W * 0.6} ${top} ${W * 0.6} ${top} ${W} ${cl} C ${W * 0.7} ${bot} ${-W * 0.7} ${bot} ${-W} ${cl} Z`;
-  const upperLip = `M ${-W - 30} ${cl} C ${-W * 0.7} ${top - 30} ${-W * 0.25} ${top - 90} ${-70} ${top - 82} Q 0 ${top - 62} 70 ${top - 82} C ${W * 0.25} ${top - 90} ${W * 0.7} ${top - 40} ${W + 30} ${cl} C ${W * 0.6} ${top} ${-W * 0.6} ${top} ${-W - 30} ${cl} Z`;
-  const lowerLip = `M ${-W - 30} ${cl} C ${-W * 0.7} ${bot} ${W * 0.7} ${bot} ${W + 30} ${cl} C ${W * 0.75} ${bot + 95} ${-W * 0.75} ${bot + 95} ${-W - 30} ${cl} Z`;
+  const W = 470; // half width at the corners
+  const top = -150 - open * 30; // upper edge of the opening
+  const bot = 170 + open * 190; // lowest point of the opening
+  const tooth = mix('#FFF8EA', '#EFD078', yellow * 0.85);
+  const toothHi = mix('#FFFFFF', '#FFEDB0', yellow * 0.7);
+  const toothLo = mix('#E6DCCB', '#B98E2E', yellow * 0.85);
+  const edge = mix('#8A7A66', '#6A4A14', yellow);
+  // opening: nearly straight top edge, deep U bottom
+  const opening = `M ${-W} ${top + 8} Q 0 ${top - 14} ${W} ${top + 8} C ${W * 0.75} ${bot * 0.75} ${W * 0.45} ${bot} 0 ${bot} C ${-W * 0.45} ${bot} ${-W * 0.75} ${bot * 0.75} ${-W} ${top + 8} Z`;
+  const T = 44; // upper lip thickness
+  const B = 70; // lower lip thickness
+  const upperLip = `M ${-W - 26} ${top + 4} Q ${-W * 0.5} ${top - T - 6} ${-60} ${top - T - 4} L 0 ${top - T + 22} L 60 ${top - T - 4} Q ${W * 0.5} ${top - T - 6} ${W + 26} ${top + 4} L ${W} ${top + 8} Q 0 ${top - 14} ${-W} ${top + 8} Z`;
+  const lowerLip = `M ${-W - 26} ${top + 4} L ${-W} ${top + 8} C ${-W * 0.75} ${bot * 0.75} ${-W * 0.45} ${bot} 0 ${bot} C ${W * 0.45} ${bot} ${W * 0.75} ${bot * 0.75} ${W} ${top + 8} L ${W + 26} ${top + 4} C ${W * 0.85} ${bot * 0.8 + B} ${W * 0.5} ${bot + B} 0 ${bot + B} C ${-W * 0.5} ${bot + B} ${-W * 0.85} ${bot * 0.8 + B} ${-W - 26} ${top + 4} Z`;
+  // tooth positions (one side), packed from the centre with small gaps
+  const gap = 10;
+  const ux: number[] = [];
+  UPR.reduce((x, [w]) => (ux.push(x + w / 2), x + w + gap), gap / 2);
+  const lx: number[] = [];
+  LWR.reduce((x, [w]) => (lx.push(x + w / 2), x + w + gap), gap / 2);
   const bx = Math.sin(t * 16) * 60 * brush;
+  const tid = `tg-${who}`;
   return (
     <g transform={`translate(${cx} ${cy}) scale(${zoom})`}>
       <defs>
-        <radialGradient id={`sk-${who}`} cx="0.5" cy="0.45" r="0.75">
+        <radialGradient id={`sk-${who}`} cx="0.5" cy="0.4" r="0.8">
           <stop offset="0" stopColor={sk[0]} />
-          <stop offset="0.6" stopColor={sk[1]} />
+          <stop offset="0.65" stopColor={sk[1]} />
           <stop offset="1" stopColor={sk[2]} />
         </radialGradient>
         <linearGradient id={`lu-${who}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={lp[1]} />
-          <stop offset="1" stopColor={lp[2]} />
+          <stop offset="0" stopColor={lp[2]} />
+          <stop offset="0.45" stopColor={lp[1]} />
+          <stop offset="1" stopColor={lp[0]} />
         </linearGradient>
         <linearGradient id={`ll-${who}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={lp[2]} />
-          <stop offset="0.35" stopColor={lp[0]} />
-          <stop offset="1" stopColor={lp[1]} />
+          <stop offset="0.3" stopColor={lp[1]} />
+          <stop offset="0.7" stopColor={lp[0]} />
+          <stop offset="1" stopColor={lp[2]} />
         </linearGradient>
-        <linearGradient id={`tu-${who}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={tooth2} />
-          <stop offset="0.5" stopColor={tooth} />
-          <stop offset="1" stopColor={mix(tooth, '#FFFFFF', 0.4)} />
+        <linearGradient id={tid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={toothLo} />
+          <stop offset="0.25" stopColor={tooth} />
+          <stop offset="0.7" stopColor={toothHi} />
+          <stop offset="1" stopColor={tooth} />
         </linearGradient>
-        <linearGradient id={`tl-${who}`} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor={tooth2} />
-          <stop offset="0.55" stopColor={tooth} />
-          <stop offset="1" stopColor={mix(tooth, '#FFFFFF', 0.3)} />
-        </linearGradient>
-        <linearGradient id={`ts-${who}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#6A4A20" stopOpacity="0.35" />
-          <stop offset="0.22" stopColor="#6A4A20" stopOpacity="0" />
-          <stop offset="0.78" stopColor="#6A4A20" stopOpacity="0" />
-          <stop offset="1" stopColor="#6A4A20" stopOpacity="0.4" />
-        </linearGradient>
+        <pattern id={`stri-${who}`} width="14" height="60" patternUnits="userSpaceOnUse">
+          <rect width="14" height="60" fill="none" />
+          <line x1="3" y1="0" x2="5" y2="60" stroke="#FFFFFF" strokeWidth="1.6" opacity="0.35" />
+          <line x1="10" y1="0" x2="9" y2="60" stroke={lp[2]} strokeWidth="1.4" opacity="0.4" />
+        </pattern>
         <clipPath id={`op-${who}`}>
           <path d={opening} />
         </clipPath>
       </defs>
-      {/* face */}
+      {/* face: smooth skin + philtrum groove */}
       <rect x={-1400} y={-2200} width={2800} height={4400} fill={`url(#sk-${who})`} />
-      {/* nose base + philtrum */}
-      <ellipse cx={0} cy={-620} rx={260} ry={120} fill={sk[0]} opacity={0.6} style={{filter: 'blur(20px)'}} />
-      <ellipse cx={-95} cy={-560} rx={55} ry={24} fill={sk[2]} opacity={0.55} style={{filter: 'blur(14px)'}} />
-      <ellipse cx={95} cy={-560} rx={55} ry={24} fill={sk[2]} opacity={0.55} style={{filter: 'blur(14px)'}} />
-      {/* cheeks */}
-      <ellipse cx={-560} cy={-60} rx={260} ry={380} fill={sk[2]} opacity={0.35} style={{filter: 'blur(50px)'}} />
-      <ellipse cx={560} cy={-60} rx={260} ry={380} fill={sk[2]} opacity={0.35} style={{filter: 'blur(50px)'}} />
-      <path d={`M -40 -500 Q -50 ${top - 160} -70 ${top - 120} M 40 -500 Q 50 ${top - 160} 70 ${top - 120}`} stroke={sk[2]} strokeWidth={26} opacity={0.35} fill="none" style={{filter: 'blur(10px)'}} />
-      {/* chin shadow */}
-      <ellipse cx={0} cy={bot + 330} rx={300} ry={90} fill={sk[2]} opacity={0.35} style={{filter: 'blur(30px)'}} />
+      <rect x={-55} y={-900} width={110} height={760 + top} rx={50} fill={sk[2]} opacity={0.22} style={{filter: 'blur(16px)'}} />
+      <rect x={-30} y={-900} width={60} height={740 + top} rx={30} fill={sk[0]} opacity={0.5} style={{filter: 'blur(10px)'}} />
+      <rect x={-75} y={-900} width={12} height={760 + top} fill="#FFFFFF" opacity={0.18} style={{filter: 'blur(6px)'}} />
+      <ellipse cx={0} cy={bot + B + 140} rx={360} ry={70} fill={sk[2]} opacity={0.3} style={{filter: 'blur(30px)'}} />
       {who === 'aiman' && (
-        <g opacity={0.55}>
-          {Array.from({length: 420}, (_, i) => {
+        <g opacity={0.6}>
+          {Array.from({length: 380}, (_, i) => {
             const a = rr(i + 1) * Math.PI * 2,
-              d = 380 + rr(i + 2) * 420;
-            const x = Math.cos(a) * d * 1.2,
-              y = Math.sin(a) * d * 0.9 + 60;
-            if (y < top - 220 && Math.abs(x) < 300) return null;
+              d = 520 + rr(i + 2) * 380;
+            const x = Math.cos(a) * d * 1.1,
+              y = Math.sin(a) * d * 0.85 + 80;
+            if (y < top - 120 && Math.abs(x) < 220) return null;
             return <circle key={i} cx={x} cy={y} r={2.2} fill="#3A2418" />;
           })}
-          {/* moustache shadow */}
-          <path d={`M ${-W} ${top - 150} Q 0 ${top - 260} ${W} ${top - 150} Q 0 ${top - 190} ${-W} ${top - 150} Z`} fill="#2A1A12" opacity={0.85} style={{filter: 'blur(3px)'}} />
+          <path d={`M ${-W * 0.9} ${top - T - 30} Q 0 ${top - T - 150} ${W * 0.9} ${top - T - 30} Q 0 ${top - T - 70} ${-W * 0.9} ${top - T - 30} Z`} fill="#2A1A12" opacity={0.9} style={{filter: 'blur(4px)'}} />
         </g>
       )}
       {/* inside */}
-      <path d={opening} fill="#3B0D12" />
+      <path d={opening} fill="#1C0606" />
       <g clipPath={`url(#op-${who})`}>
-        <ellipse cx={0} cy={bot - 30} rx={W * 0.8} ry={110 * (0.3 + open)} fill="#B4485C" />
-        {/* lower gum + lower teeth (behind the upper row) */}
-        <rect x={-W} y={bot - 60} width={W * 2} height={200} fill="#C25A6B" />
-        <rect x={-W * 0.92} y={bot - 150} width={W * 1.84} height={130} rx={40} fill={mix(tooth2, '#5A3A10', 0.25)} />
-        {LO_T.map(([xc, w, h], n) => {
-          const y1 = bot - 18 + Math.abs(xc) * 0.12; // gum line
-          const y0 = y1 - h; // incisal edge
-          return [1, -1].map((sg) => {
-            const x = sg * xc;
-            return <path key={`l${n}${sg}`} d={toothPath(x, w, y1 + 40, y0, false, false)} fill={`url(#tl-${who})`} stroke={mix(tooth2, '#5A3A10', 0.45)} strokeWidth={2.5} />;
-          });
-        })}
-        {/* upper gum with scallops */}
-        <rect x={-W} y={top - 90} width={W * 2} height={70} fill="#D9707E" />
-        <path d={`M ${-W * 0.95} ${top - 30} L ${W * 0.95} ${top - 30} L ${W * 0.85} ${top + 120} Q 0 ${top + 175} ${-W * 0.85} ${top + 120} Z`} fill={mix(tooth2, '#5A3A10', 0.25)} />
-        {UP_T.map(([xc, w, h, kind], n) => {
-          const y0 = top - 30; // gum line (under the lip)
-          const y1 = top + h - Math.pow(Math.abs(xc) / 100, 2) * 9; // incisal edge, follows the smile curve
-          return [1, -1].map((sg) => {
-            const x = sg * xc;
-            const key = `u${n}${sg}`;
-            return (
-              <g key={key}>
-                <path d={toothPath(x, w, y0, y1, true, kind === 'c')} fill={`url(#tu-${who})`} stroke={mix(tooth2, '#5A3A10', 0.45)} strokeWidth={2.5} />
-                {/* side shading + highlight for a rounded look */}
-                <path d={toothPath(x, w, y0, y1, true, kind === 'c')} fill={`url(#ts-${who})`} />
-                <path d={`M ${x - w * 0.18} ${y0 + 30} Q ${x - w * 0.22} ${(y0 + y1) / 2} ${x - w * 0.12} ${y1 - 22}`} stroke="#FFFFFF" strokeWidth={w * 0.12} strokeLinecap="round" opacity={0.4} fill="none" />
-                {plaque > 0 && (
-                  <g opacity={plaque}>
-                    <path d={`M ${x - w / 2 + 3} ${top + 4} Q ${x} ${top + 30 + rr(n * 3 + sg + 9) * 16} ${x + w / 2 - 3} ${top + 4} L ${x + w / 2 - 3} ${top - 20} L ${x - w / 2 + 3} ${top - 20} Z`} fill="#E6D48A" opacity={0.92} />
-                    <circle cx={x - w / 2 + 8} cy={top + 26 + rr(n + sg + 3) * 40} r={10} fill="#DCC774" />
-                  </g>
-                )}
-              </g>
-            );
-          });
-        })}
-        {/* gum scallops between upper teeth */}
-        {UP_T.map(([xc, w], n) =>
-          [1, -1].map((sg) => <path key={`gs${n}${sg}`} d={`M ${sg * xc - w / 2} ${top - 30} Q ${sg * xc} ${top + 6} ${sg * xc + w / 2} ${top - 30} Z`} fill="#D9707E" />),
+        <ellipse cx={0} cy={bot + 10} rx={W * 0.55} ry={60 + open * 60} fill="#4A1418" opacity={0.6} style={{filter: 'blur(20px)'}} />
+        {/* lower row rises from the bottom lip */}
+        {LWR.map(([w, h], n) =>
+          [1, -1].map((sg) => <Tooth key={`l${n}${sg}`} x={sg * lx[n]} y={bot + 30 - n * n * 6} w={w} h={h} up={false} c={toothHi} c2={toothLo} edge={edge} shade={n * 0.12} id={tid} />),
         )}
-        {/* inner shadow */}
-        <path d={opening} fill="none" stroke="#2A0508" strokeWidth={40} opacity={0.55} style={{filter: 'blur(10px)'}} />
-        {/* toothbrush */}
+        {/* upper row hangs from the top edge */}
+        {UPR.map(([w, h], n) =>
+          [1, -1].map((sg) => (
+            <g key={`u${n}${sg}`}>
+              <Tooth x={sg * ux[n]} y={top - 20} w={w} h={h} up c={toothHi} c2={toothLo} edge={edge} shade={n * 0.1} id={tid} />
+              {plaque > 0 && (
+                <g opacity={plaque}>
+                  <path d={`M ${sg * ux[n] - w / 2 + 4} ${top + 10} Q ${sg * ux[n]} ${top + 40 + rr(n * 3 + sg + 9) * 18} ${sg * ux[n] + w / 2 - 4} ${top + 10} L ${sg * ux[n] + w / 2 - 4} ${top - 20} L ${sg * ux[n] - w / 2 + 4} ${top - 20} Z`} fill="#E6D48A" opacity={0.92} />
+                  <circle cx={sg * ux[n] - w / 2 + 10} cy={top + 34 + rr(n + sg + 3) * 40} r={11} fill="#DCC774" />
+                </g>
+              )}
+            </g>
+          )),
+        )}
+        {/* far teeth in shadow at the corners */}
+        {[1, -1].map((sg) => (
+          <rect key={sg} x={sg > 0 ? ux[3] + 46 : -ux[3] - 46 - 60} y={top - 20} width={60} height={130} rx={20} fill={edge} opacity={0.45} />
+        ))}
+        <path d={opening} fill="none" stroke="#000" strokeWidth={30} opacity={0.5} style={{filter: 'blur(10px)'}} />
         {brush > 0 && (
-          <g transform={`translate(${-60 + bx} ${top + 70})`}>
-            {Array.from({length: 12}, (_, k) => (
-              <rect key={k} x={-160 + k * 26} y={0} width={18} height={70} rx={6} fill={k % 3 === 0 ? '#3EC1B0' : '#F2F7F7'} />
-            ))}
+          <g transform={`translate(${-60 + bx} ${top + 120})`}>
             {Array.from({length: 26}, (_, k) => (
-              <circle key={`f${k}`} cx={-200 + rr(k + 50) * 420} cy={-10 + rr(k + 51) * 110} r={8 + rr(k + 52) * 18} fill="#FFFFFF" opacity={0.85} />
+              <circle key={`f${k}`} cx={-220 + rr(k + 50) * 460} cy={-20 + rr(k + 51) * 120} r={9 + rr(k + 52) * 18} fill="#FFFFFF" opacity={0.9} />
             ))}
           </g>
         )}
       </g>
-      {/* lips */}
+      {/* glossy lips with fine vertical lines */}
       <path d={upperLip} fill={`url(#lu-${who})`} />
+      <path d={upperLip} fill={`url(#stri-${who})`} />
       <path d={lowerLip} fill={`url(#ll-${who})`} />
-      <ellipse cx={-20} cy={bot + 55} rx={140} ry={20} fill="#FFFFFF" opacity={0.35} style={{filter: 'blur(8px)'}} />
-      <ellipse cx={-60} cy={top - 70} rx={70} ry={10} fill="#FFFFFF" opacity={0.25} style={{filter: 'blur(6px)'}} />
-      {/* toothbrush head + handle in front */}
+      <path d={lowerLip} fill={`url(#stri-${who})`} />
+      <path d={`M ${-W * 0.6} ${bot * 0.6 + B * 0.55} C ${-W * 0.3} ${bot + B * 0.5} ${W * 0.3} ${bot + B * 0.5} ${W * 0.6} ${bot * 0.6 + B * 0.55}`} stroke="#FFFFFF" strokeWidth={8} opacity={0.45} fill="none" style={{filter: 'blur(4px)'}} />
+      <path d={`M ${-W * 0.7} ${top - T * 0.45} Q 0 ${top - T * 0.9} ${W * 0.7} ${top - T * 0.45}`} stroke="#FFFFFF" strokeWidth={5} opacity={0.4} fill="none" style={{filter: 'blur(3px)'}} />
+      {/* lip outline shadow onto skin */}
+      <path d={lowerLip} fill="none" stroke={sk[2]} strokeWidth={10} opacity={0.35} style={{filter: 'blur(6px)'}} />
       {brush > 0 && (
-        <g transform={`translate(${-60 + bx} ${top + 40})`}>
-          <rect x={-190} y={-62} width={330} height={96} rx={48} fill="#F7F9F9" stroke="#C9D2D2" strokeWidth={3} />
-          <rect x={-150} y={-40} width={190} height={50} rx={25} fill="#3EC1B0" />
-          {[0, 1, 2].map((k) => (
-            <circle key={k} cx={-110 + k * 40} cy={-15} r={7} fill="#B8F0E8" />
+        <g transform={`translate(${-60 + bx} ${top + 90})`}>
+          {Array.from({length: 12}, (_, k) => (
+            <rect key={k} x={-170 + k * 28} y={20} width={20} height={70} rx={6} fill={k % 3 === 0 ? '#3EC1B0' : '#F2F7F7'} />
           ))}
-          <rect x={130} y={-28} width={900} height={40} rx={20} fill="#3EC1B0" />
-          <rect x={130} y={-28} width={900} height={12} rx={6} fill="#FFFFFF" opacity={0.35} />
+          <rect x={-200} y={-62} width={350} height={100} rx={50} fill="#F7F9F9" stroke="#C9D2D2" strokeWidth={3} />
+          <rect x={-160} y={-40} width={200} height={52} rx={26} fill="#3EC1B0" />
+          {[0, 1, 2].map((k) => (
+            <circle key={k} cx={-120 + k * 42} cy={-14} r={7} fill="#B8F0E8" />
+          ))}
+          <rect x={140} y={-28} width={900} height={42} rx={21} fill="#3EC1B0" />
+          <rect x={140} y={-28} width={900} height={12} rx={6} fill="#FFFFFF" opacity={0.35} />
         </g>
       )}
     </g>

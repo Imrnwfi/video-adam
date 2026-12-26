@@ -108,7 +108,7 @@ const SHOTS: Shot[] = [
     from: 0,
     to: 2.3,
     kb: [1.0, 1.07, 0, 0, 0, -20],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} brush={1} zoom={1.4} />,
+    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} brush={1} zoom={1.05} />,
     ui: () => (
       <>
         <NameTag text="FARAH" at={0.1} x={540} y={1400} />
@@ -120,7 +120,7 @@ const SHOTS: Shot[] = [
     from: 2.3,
     to: 3.7,
     kb: [1.0, 1.1, 0, 0, 0, 0],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.8} zoom={2.3} cy={1150} />,
+    draw: (t) => <Mouth t={t} who="farah" yellow={0.8} zoom={1.75} cy={1150} />,
     ui: () => <Pill2 text="MASIH KUNING" c="yellow" at={2.9} y={1500} />,
   },
   /* laser splits the tooth */
@@ -130,7 +130,7 @@ const SHOTS: Shot[] = [
     kb: [1.05, 1.2, 0, 0, 0, 0],
     draw: (t) => (
       <>
-        <Mouth t={t} who="farah" yellow={0.8} zoom={3.4} cy={1290} />
+        <Mouth t={t} who="farah" yellow={0.8} zoom={2.6} cy={1290} />
         <Laser t={t} t0={4.2} />
         <rect width={1080} height={1920} fill="#FFFFFF" opacity={ss(4.85, 5.1, t) * 0.85} />
       </>
@@ -141,7 +141,7 @@ const SHOTS: Shot[] = [
     from: 5.25,
     to: 7.2,
     kb: [1.0, 1.12, 0, 0, 0, 10],
-    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} open={ss(5.25, 5.45, t)} zoom={1.4} />,
+    draw: (t) => <Mouth t={t} who="farah" yellow={0.75} open={ss(5.25, 5.45, t)} zoom={1.05} />,
     ui: () => <NameTag text="FARAH" at={5.3} x={540} y={1470} />,
   },
   /* 2 cross-section: enamel outside, dentin inside */
@@ -296,7 +296,7 @@ const SHOTS: Shot[] = [
     kb: [1.0, 1.08, 0, 0, 0, -10],
     draw: (t) => (
       <>
-        <Mouth t={t} who="farah" yellow={0.12} zoom={1.4} />
+        <Mouth t={t} who="farah" yellow={0.12} zoom={1.05} />
         <Sparkles t={t} o={ss(29.8, 30.4, t)} seed={6} area={[260, 880, 560, 300]} />
       </>
     ),
@@ -314,7 +314,7 @@ const SHOTS: Shot[] = [
     kb: [1.0, 1.08, 0, 0, 0, -20],
     draw: (t) => (
       <>
-        <Mouth t={t} who="aiman" yellow={0.3} plaque={1} zoom={1.4} cy={900} talk={speaking(t, 8)} />
+        <Mouth t={t} who="aiman" yellow={0.3} plaque={1} zoom={1.05} cy={900} talk={speaking(t, 8)} />
         <Kuih />
       </>
     ),
@@ -521,11 +521,11 @@ const SHOTS: Shot[] = [
           </clipPath>
         </defs>
         <g clipPath="url(#top)">
-          <Mouth t={t} who="farah" yellow={0.12} zoom={1.05} cy={560} cx={460} talk={speaking(t, 14)} />
+          <Mouth t={t} who="farah" yellow={0.12} zoom={0.82} cy={560} cx={460} talk={speaking(t, 14)} />
           <TubeImg src={OPT} x={880} y={560} h={720} aspect={A_OPT} rot={10 - 4 * ss(60.4, 60.9, t)} />
         </g>
         <g clipPath="url(#bot)" opacity={0.55 + 0.45 * ss(62.6, 62.9, t)}>
-          <Mouth t={t} who="aiman" yellow={0.15} zoom={1.05} cy={1500} cx={620} talk={speaking(t, 15)} />
+          <Mouth t={t} who="aiman" yellow={0.15} zoom={0.82} cy={1500} cx={620} talk={speaking(t, 15)} />
           <TubeImg src={STR} x={200} y={1500} h={720} aspect={A_STR} rot={-10 + 4 * ss(62.7, 63.2, t)} />
         </g>
         <rect x={0} y={954} width={1080} height={12} fill="#FFFFFF" />
