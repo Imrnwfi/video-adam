@@ -37,6 +37,8 @@ export const SHAND = {
   dabBoth: [[142, 236], [262, 236]],
   phone: [[150, 420], [250, 330]],
   scold: [[118, 440], [350, 210]],
+  pointDown: [[120, 520], [345, 600]],
+  pitUp: [[120, 520], [300, 40]],
 } satisfies Record<string, [P, P]>;
 export type Hand = keyof typeof SHAND;
 export type Pose = {t: number; h: Hand};
@@ -54,7 +56,7 @@ export const OUTFITS: Record<string, Outfit> = {
   sage: {body: '#79AC8A', pattern: 'plain', collar: 'round'},
 };
 export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly' | 'hijab';
-export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee' | 'tissue' | 'puff' | 'thumb';
+export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee' | 'tissue' | 'puff' | 'thumb' | 'razor' | 'razorBroken';
 
 // pimple spots relative to the head centre [x, dy, r]
 const ACNE: [number, number, number][] = [
@@ -115,9 +117,14 @@ export type StickProps = {
   cakey?: number; // 0..1 thick patchy blotches
   melt?: number; // 0..1 foundation melting into drips
   velvet?: number; // 0..1 soft-focus velvet glow (even, smooth skin)
+  fur?: number; // 0..1 body hair length (armpits, arms, calves): 0.1 fine fuzz → 1 absurdly long strands
+  furWind?: number; // 0..1 strands blow sideways (dramatic wind)
+  bun?: number; // 0..1 armpit hair tied into a bun (visible when the arm is up)
+  bird?: number; // 0..1 little bird perched on the head
+  glowUp?: number; // 0..1 smooth glowing skin aura
 };
 
-export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0, zit = 0, zitGlow = 0, zitAt = 'cheek', makeup = 0, crack = 0, cakey = 0, melt = 0, velvet = 0}) => {
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0, zit = 0, zitGlow = 0, zitAt = 'cheek', makeup = 0, crack = 0, cakey = 0, melt = 0, velvet = 0, fur = 0, furWind = 0, bun = 0, bird = 0, glowUp = 0}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -307,6 +314,68 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
   };
   const shY = 320 - bob + sitD;
   const by = -bob + sitD;
+  const HAIR = '#3B2A20';
+  // hair strands along a quadratic curve (a0 → ctrl → a1); side alternates; length grows with fur, sways in wind
+  const strands = (a0: P, c: P, a1: P, n: number, key: string, scale = 1) => {
+    if (fur <= 0) return null;
+    const L = (4 + fur * fur * 120) * scale;
+    const out: React.ReactNode[] = [];
+    for (let k = 0; k < n; k++) {
+      const u = 0.12 + (0.84 * (k + 0.5)) / n;
+      const x = (1 - u) * (1 - u) * a0[0] + 2 * u * (1 - u) * c[0] + u * u * a1[0];
+      const y = (1 - u) * (1 - u) * a0[1] + 2 * u * (1 - u) * c[1] + u * u * a1[1];
+      const dx = 2 * (1 - u) * (c[0] - a0[0]) + 2 * u * (a1[0] - c[0]);
+      const dy = 2 * (1 - u) * (c[1] - a0[1]) + 2 * u * (a1[1] - c[1]);
+      const dl = Math.hypot(dx, dy) || 1;
+      const side = k % 2 ? 1 : -1;
+      let nx = (-dy / dl) * side,
+        ny = (dx / dl) * side;
+      const l = L * (0.7 + ((k * 37 + seed * 11) % 10) / 22);
+      const wv = Math.sin(t * 6 + k * 1.7 + seed) * (fur > 0.6 ? 0.35 : 0.08) + furWind * (0.9 + 0.25 * Math.sin(t * 9 + k));
+      // wind pushes strands towards +x (screen right)
+      nx = nx * (1 - furWind * 0.7) + furWind * 0.9;
+      ny = ny * (1 - furWind * 0.5) + furWind * 0.15;
+      const ex = x + nx * l,
+        ey = y + ny * l;
+      const cx2 = x + nx * l * 0.5 - ny * l * 0.25 * wv,
+        cy2 = y + ny * l * 0.5 + nx * l * 0.25 * wv;
+      out.push(<path key={key + k} d={`M${x} ${y} Q${cx2} ${cy2} ${ex} ${ey}`} fill="none" stroke={HAIR} strokeWidth={fur > 0.5 ? 3.6 : 2.6} strokeLinecap="round" />);
+    }
+    return <g>{out}</g>;
+  };
+  const armCtl = (sx: number, sy: number, h: P, side: 1 | -1): P => [(sx + h[0]) / 2 + side * 30, (sy + h[1]) / 2 + 10];
+  // armpit tuft (or bun) at the shoulder joint, pointing away from the body
+  const pit = (sx: number, side: 1 | -1, h: P) => {
+    if (fur <= 0 && bun <= 0) return null;
+    const up = h[1] < shY + 40; // arm raised → armpit shows
+    const vis = up ? 1 : 0.45;
+    const x0 = sx + side * 2,
+      y0 = shY + 18;
+    const L = (6 + fur * fur * 110) * vis;
+    const tuft = Array.from({length: 9}, (_, k) => {
+      const a = (side > 0 ? -0.2 : Math.PI + 0.2) + (k - 4) * 0.16 * side;
+      const wv = Math.sin(t * 7 + k) * 0.12 * fur + furWind * 0.8;
+      const l = L * (0.75 + (k % 3) * 0.15);
+      const ex = x0 + Math.cos(a + wv * side) * l + furWind * l * 0.6,
+        ey = y0 + Math.sin(a) * l * 0.4 + l * 0.55;
+      return <path key={k} d={`M${x0} ${y0} Q${x0 + Math.cos(a) * l * 0.5} ${y0 + l * 0.1} ${ex} ${ey}`} fill="none" stroke={HAIR} strokeWidth={3.4} strokeLinecap="round" />;
+    });
+    return (
+      <g>
+        {bun < 1 && fur > 0 && <g opacity={1 - bun}>{tuft}</g>}
+        {bun > 0 && up && (
+          <g transform={`translate(${x0 + side * 34} ${y0 - 6}) scale(${bun})`}>
+            <path d={`M${-side * 30} 10 Q${-side * 10} -6 0 0`} stroke={HAIR} strokeWidth={14} fill="none" strokeLinecap="round" />
+            <circle cx={0} cy={0} r={32} fill={HAIR} stroke={INK} strokeWidth={5} />
+            {[0, 1, 2, 3].map((k) => (
+              <path key={k} d={`M${-26 + k * 4} ${-14 + k * 9} Q0 ${-26 + k * 9} ${26 - k * 4} ${-14 + k * 9}`} fill="none" stroke="#5A4232" strokeWidth={4} strokeLinecap="round" />
+            ))}
+            <path d="M-12 -30 L0 -22 L12 -30 L12 -18 L0 -22 L-12 -18 Z" fill="#E8457A" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+          </g>
+        )}
+      </g>
+    );
+  };
 
   const held = () => {
     if (holding === 'box')
@@ -496,6 +565,31 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           ))}
         </g>
       );
+    if (holding === 'razor' || holding === 'razorBroken') {
+      const br = holding === 'razorBroken';
+      const fall = br ? 1 : 0;
+      return (
+        <g transform={`translate(${hR[0]} ${hR[1]}) rotate(-30)`}>
+          <rect x={-8} y={-150} width={16} height={170} rx={7} fill="#3C7DD9" stroke={INK} strokeWidth={5} />
+          <rect x={-8} y={-60} width={16} height={40} fill="#2A5DAA" />
+          {!br && (
+            <g>
+              <rect x={-38} y={-178} width={76} height={30} rx={8} fill="#E9EEF2" stroke={INK} strokeWidth={5} />
+              <path d="M-32 -170 L32 -170 M-32 -162 L32 -162 M-32 -154 L32 -154" stroke="#8A96A0" strokeWidth={3} />
+            </g>
+          )}
+          {br && (
+            <g>
+              <path d="M-8 -150 L-3 -160 L2 -150 L6 -158 L8 -150" fill="none" stroke={INK} strokeWidth={4} />
+              <g transform={`translate(${40 + fall * 20} ${-200 + fall * 30}) rotate(${50 + fall * 40})`}>
+                <rect x={-38} y={-15} width={76} height={30} rx={8} fill="#E9EEF2" stroke={INK} strokeWidth={5} />
+                <path d="M-30 -6 L30 -6 M-30 2 L30 2" stroke="#8A96A0" strokeWidth={3} />
+              </g>
+            </g>
+          )}
+        </g>
+      );
+    }
     if (holding === 'ladle')
       return (
         <g transform={`translate(${hR[0]} ${hR[1]}) rotate(20)`}>
@@ -539,7 +633,14 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
             <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
           </>
         )}
+        {!sit && fur > 0 && (
+          <>
+            {strands([178, 600 + by], [176, 700], [172 + lx, 790 - lift(ph)], fur > 0.6 ? 12 : 9, 'lg', 1)}
+            {strands([222, 600 + by], [224, 700], [228 - lx, 790 - lift(ph + Math.PI)], fur > 0.6 ? 12 : 9, 'rg', 1)}
+          </>
+        )}
         {hL[1] >= 300 && arm(140, shY, hL, -1)}
+        {hL[1] >= 300 && strands([140, shY], armCtl(140, shY, hL, -1), hL, 7, 'la', 0.7)}
         {/* body */}
         <g transform={`translate(0 ${by})`}>
           <clipPath id={`bc${seed}`}>
@@ -775,9 +876,13 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           )}
         </g>
         {hL[1] < 300 && arm(140, shY, hL, -1)}
+        {hL[1] < 300 && strands([140, shY], armCtl(140, shY, hL, -1), hL, 7, 'la', 0.7)}
         {arm(260, shY, hR, 1)}
-        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff' || holding === 'thumb') && held()}
-        {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
+        {strands([260, shY], armCtl(260, shY, hR, 1), hR, 7, 'ra', 0.7)}
+        {pit(140, -1, hL)}
+        {pit(260, 1, hR)}
+        {(holding === 'stick' || holding === 'ball' || holding === 'torch' || holding === 'box' || holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff' || holding === 'thumb' || holding === 'razor' || holding === 'razorBroken') && held()}
+        {(holding === 'garlic' || holding === 'honey' || holding === 'toothpaste' || holding === 'phone' || holding === 'ladle' || holding === 'ice' || holding === 'shirt' || holding === 'coffee' || holding === 'tissue' || holding === 'puff' || holding === 'razor' || holding === 'razorBroken') && <circle cx={hR[0]} cy={hR[1]} r={12} fill={INK} />}
         {holding === 'product' && <circle cx={hR[0]} cy={hR[1]} r={13} fill={INK} />}
         {holding === 'product' && product && (
           <g transform={`rotate(24 ${hR[0]} ${hR[1]})`}>
@@ -843,6 +948,26 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
               <ellipse cx={6} cy={-8} rx={7} ry={4} fill="rgba(255,255,255,0.8)" transform={`rotate(${-Math.sin(t * 60) * 30})`} />
             </g>
           );
+        })}
+      {bird > 0 && (
+        <g transform={`translate(${236} ${hy - 112 - hop + (1 - bird) * -260 + Math.abs(Math.sin(t * 5)) * 4}) scale(${0.8 + 0.2 * bird})`}>
+          <ellipse cx={0} cy={0} rx={34} ry={26} fill="#F2C94C" stroke={INK} strokeWidth={6} />
+          <circle cx={26} cy={-16} r={18} fill="#F2C94C" stroke={INK} strokeWidth={6} />
+          <circle cx={31} cy={-20} r={4} fill={INK} />
+          <path d="M43 -16 L58 -11 L43 -6 Z" fill="#E8901E" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+          <path d={`M-10 -6 Q-30 ${-30 + Math.sin(t * 30) * (bird < 1 ? 16 : 2)} -40 -4 Q-24 6 -10 -6 Z`} fill="#E8B23A" stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+          <path d="M-32 4 L-50 14 L-34 14" fill="#E8B23A" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+          <path d="M-6 24 L-8 36 M8 24 L6 36" stroke={INK} strokeWidth={4} strokeLinecap="round" />
+        </g>
+      )}
+      {glowUp > 0 &&
+        Array.from({length: 10}, (_, k) => {
+          const a = t * 1.4 + (k / 10) * Math.PI * 2;
+          const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 5 + k * 1.3));
+          const x = 200 + Math.cos(a) * (170 + (k % 3) * 30);
+          const y = 420 + Math.sin(a) * 360 - hop;
+          const r = 14 + (k % 3) * 6;
+          return <path key={'g' + k} d={`M${x} ${y - r} L${x + r * 0.25} ${y - r * 0.25} L${x + r} ${y} L${x + r * 0.25} ${y + r * 0.25} L${x} ${y + r} L${x - r * 0.25} ${y + r * 0.25} L${x - r} ${y} L${x - r * 0.25} ${y - r * 0.25} Z`} fill={k % 2 ? '#FFFFFF' : '#FFF2B0'} opacity={glowUp * tw} />;
         })}
     </svg>
   );

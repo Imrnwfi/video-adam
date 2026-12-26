@@ -18,7 +18,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh' | 'ice' | 'warm' | 'clear';
+export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh' | 'ice' | 'warm' | 'clear' | 'studio';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
 export const W = 1080,
   H = 1920;
@@ -70,6 +70,7 @@ const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun
   fresh: {top: '#000', hor: '#000', fog: '#F0FFF4', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#CFE8D2', hemiI: 0.8, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   ice: {top: '#000', hor: '#000', fog: '#EAF4FF', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#CFE0F2', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   clear: {top: '#000', hor: '#000', fog: '#FFF4EA', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#E8D2C0', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
+  studio: {top: '#000', hor: '#000', fog: '#0A0C16', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#C8D4FF', hemiG: '#14101A', hemiI: 0.35, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   warm: {top: '#000', hor: '#000', fog: '#FFF4EA', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#E8D2C0', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   roomNight: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.008, sun: '#8EA4FF', sunI: 0.45, sunP: [-14, 22, 18], hemiS: '#5A6A98', hemiG: '#2A2018', hemiI: 0.32, exp: 1.0, moon: true, sunDisk: false, fireOn: false},
 };
@@ -248,6 +249,7 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   ice: {lift: [0.0, 0.0, 0.0], gain: [0.97, 0.98, 1.0], sat: 1.06, con: 1.1, vig: 0.2},
   warm: {lift: [0.01, 0.005, 0.0], gain: [1.03, 1.0, 0.95], sat: 1.1, con: 1.06, vig: 0.26},
   clear: {lift: [0.0, 0.0, 0.0], gain: [1.02, 1.0, 0.97], sat: 1.05, con: 1.04, vig: 0.12},
+  studio: {lift: [0.01, 0.012, 0.03], gain: [1.03, 1.0, 1.0], sat: 1.04, con: 1.06, vig: 0.42},
 };
 export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
   const {gl, scene, camera, size} = useThree();
@@ -274,10 +276,10 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) =
     pc.updateProjectionMatrix();
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
-    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'med' || env === 'medBW' ? 0.07 : env === 'pastel' ? 0.12 : env === 'gut' ? 0.3 : env === 'dull' ? 0.35 : env === 'fresh' ? 0.16 : env === 'ice' || env === 'clear' ? 0.0 : env === 'warm' ? 0.08 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
+    bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'med' || env === 'medBW' ? 0.07 : env === 'pastel' ? 0.12 : env === 'gut' ? 0.3 : env === 'dull' ? 0.35 : env === 'fresh' ? 0.16 : env === 'ice' || env === 'clear' ? 0.0 : env === 'studio' ? 0.14 : env === 'warm' ? 0.08 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
-    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080) * (env === 'clear' ? 0 : 1);
+    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080) * (env === 'clear' ? 0 : env === 'studio' ? 0.3 : 1);
     dof.uniforms.near.value = pc.near;
     dof.uniforms.far.value = pc.far;
     dof.uniforms.res.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
@@ -294,7 +296,7 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) =
   return null;
 };
 
-const Sky: React.FC<{env: Env}> = ({env}) => {
+export const Sky: React.FC<{env: Env}> = ({env}) => {
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -316,7 +318,7 @@ const Sky: React.FC<{env: Env}> = ({env}) => {
   );
 };
 
-const SkyBody: React.FC<{env: Env}> = ({env}) => {
+export const SkyBody: React.FC<{env: Env}> = ({env}) => {
   const soft = useMemo(softTex, []);
   const e = ENV[env];
   if (!e.moon && !e.sunDisk) return null;
@@ -335,7 +337,7 @@ const SkyBody: React.FC<{env: Env}> = ({env}) => {
   );
 };
 
-const Clouds: React.FC<{t: number; env: Env}> = ({t, env}) => {
+export const Clouds: React.FC<{t: number; env: Env}> = ({t, env}) => {
   const texs = useMemo(() => [cloudTex(1), cloudTex(50), cloudTex(120), cloudTex(200)], []);
   const col = env === 'night' ? '#7A8AB2' : env === 'golden' ? '#FFD2B8' : env === 'dawn' ? '#FFE6DA' : '#FFFFFF';
   return (
@@ -1318,7 +1320,7 @@ const Props: React.FC<{night: boolean}> = ({night}) => {
 
 export type WorldProps = {t: number; env: Env; cam: Cam; pitch?: number; ball?: THREE.Vector3 | null; tentGlow?: boolean; blobs?: THREE.Vector3[]; honey?: number; lamp?: boolean; skinT?: SkinTimes; house?: HouseProps; tube?: {t0: number; img: HTMLImageElement; aspect: number}; tint?: {T: TintTimes; img: HTMLImageElement | null; aspect: number}};
 
-const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
+export const Blobs: React.FC<{ps: THREE.Vector3[]}> = ({ps}) => {
   const soft = useMemo(softTex, []);
   return (
     <>
