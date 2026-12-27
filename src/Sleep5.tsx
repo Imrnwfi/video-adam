@@ -232,7 +232,7 @@ const Pcs: React.FC<{at: number}> = ({at}) => {
 };
 // two cartoon hands gripping the waistband, moving apart with the stretch
 const Hands: React.FC<{cam: THREE.PerspectiveCamera; k: number}> = ({cam, k}) => {
-  const bandY = PY + 0.215 * PS;
+  const bandY = PY + 0.3 * PS;
   const L = toScreen(cam, V(STAGE.x + PX - 0.36 * PS * (1 + k * 0.5), bandY, PZ));
   const R = toScreen(cam, V(STAGE.x + PX + 0.36 * PS * (1 + k * 0.5), bandY, PZ));
   const hand = (p: {x: number; y: number}, flip: boolean) => (
@@ -243,8 +243,15 @@ const Hands: React.FC<{cam: THREE.PerspectiveCamera; k: number}> = ({cam, k}) =>
       <path d="M150 52 q 22 8 20 30" stroke="#141414" strokeWidth={6} fill="none" strokeLinecap="round" />
     </svg>
   );
+  const arrow = (p: {x: number; y: number}, d: number) => (
+    <svg width={170} height={110} viewBox="0 0 170 110" style={{position: 'absolute', left: p.x + d * (k * 40 + 150) - 85, top: p.y - 150, transform: d < 0 ? 'scaleX(-1)' : undefined, filter: 'drop-shadow(0 0 10px rgba(255,220,80,0.8))', opacity: Math.min(1, k * 3)}}>
+      <path d="M10 60 Q 70 30 120 48 L 116 22 L 162 62 L 108 92 L 114 68 Q 70 56 10 60 Z" fill="#FFE36A" stroke="#C99A10" strokeWidth={4} strokeLinejoin="round" />
+    </svg>
+  );
   return (
     <>
+      {arrow(L, -1)}
+      {arrow(R, 1)}
       {hand(L, false)}
       {hand(R, true)}
     </>
@@ -298,7 +305,7 @@ const ProductSet: React.FC<{t: number; stretch?: number; spin?: number; pantsY?:
         <Pack3D h={1.25} />
       </group>
       {pants && (
-        <group position={[PX, pantsY + Math.sin(t * 1.6) * 0.03, PZ]} rotation={[0.1, spin - 0.3 + Math.sin(t * 0.7) * 0.15, 0]} scale={Math.max(0.0001, kp * PS)}>
+        <group position={[PX, pantsY + Math.sin(t * 1.6) * 0.03, PZ]} rotation={[-0.12, spin - 0.7 + Math.sin(t * 0.7) * 0.15, 0]} scale={Math.max(0.0001, kp * PS)}>
           <Pants3D stretch={stretch} />
         </group>
       )}
@@ -591,8 +598,8 @@ const SHOTS: Shot[] = [
     to: 39.53,
     set: 'stage',
     keys: [
-      [35.0, S(0.45, 1.1, 2.75), S(0.4, 0.92, 0.55), 38],
-      [39.53, S(0.42, 1.05, 2.4), S(0.4, 0.92, 0.55), 36],
+      [35.0, S(0.45, 0.9, 2.75), S(0.4, 0.86, 0.55), 38],
+      [39.53, S(0.42, 0.88, 2.4), S(0.4, 0.86, 0.55), 36],
     ],
     s3d: (t) => <ProductSet t={t} stretch={stretchK(t)} />,
     ui: (t, cam) => (
@@ -611,7 +618,7 @@ const SHOTS: Shot[] = [
     to: 43.7,
     set: 'stage',
     keys: [
-      [39.53, S(0.55, 1.0, 2.0), S(0.4, 0.95, 0.55), 40],
+      [39.53, S(0.55, 0.92, 2.3), S(0.4, 0.9, 0.55), 40],
       [43.7, S(0.2, 1.3, 2.6), S(0.35, 1.05, 0.5), 40],
     ],
     s3d: (t) => <ProductSet t={t} spin={(t - 39.53) * 3.2} pantsY={PY + ease(lin(t, 39.53, 41.5)) * 0.25 + Math.sin((t - 39.5) * 3) * 0.04} />,

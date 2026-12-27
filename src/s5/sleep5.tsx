@@ -544,70 +544,82 @@ export const Pack3D: React.FC<{h?: number}> = ({h = 1.1}) => {
 
 // our own disposable sleeping pant model; stretch 0..1 widens the waist
 export const Pants3D: React.FC<{stretch?: number}> = ({stretch = 0}) => {
-  // our own simple model of a disposable sleeping pant: waist body + crotch + two short legs with soft cuffs
+  // our own model of a disposable period brief: rounded full-coverage body, crinkled elastic gathers around
+  // the waist, ruffled leg openings, soft lavender inner lining
   const sk = Math.round(stretch * 40) / 40;
   const R = 0.36;
-  const wide = 1 + sk * 0.5;
-  const map = useMemo(
+  const H = 0.64;
+  const geo = useMemo(() => {
+    const NT = 160;
+    const NV = 48;
+    const sm = (a: number, b: number, x: number) => {
+      const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (let i = 0; i <= NT; i++) {
+      const th = (i / NT) * Math.PI * 2;
+      const s = Math.sin(th);
+      const c = Math.cos(th);
+      const vb = 0.5 + 0.5 * Math.pow(Math.abs(c), 1.6);
+      for (let j = 0; j <= NV; j++) {
+        const u = j / NV;
+        const v = u * vb;
+        const wide = 1 + sk * 0.45 * Math.max(0, 1 - v * 2.2) ** 2;
+        const gather = 1;
+        const ruffle = 1 + (u > 0.95 ? 0.012 * Math.sin(th * 40) : 0);
+        const x = R * s * (1 - 0.48 * sm(0.5, 1, v)) * wide * gather * ruffle;
+        const z = R * 0.8 * c * Math.cos(sm(0.45, 1.0, v) * Math.PI * 0.46) * gather * ruffle;
+        const y = H / 2 - v * H + 0.18 * H * sm(0.5, 1, v) * sm(0.5, 1, v);
+        pos.push(x, y, z);
+        uv.push(i / NT, 1 - u);
+      }
+    }
+    for (let i = 0; i < NT; i++)
+      for (let j = 0; j < NV; j++) {
+        const a = i * (NV + 1) + j;
+        const b = (i + 1) * (NV + 1) + j;
+        idx.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }, [sk]);
+  // nonwoven fabric: fine noise everywhere, horizontal crinkle gathers in the waist zone, ruffle at the opening edge
+  const fab = useMemo(
     () =>
-      cnv(512, 256, (g) => {
-        g.fillStyle = '#FFFFFF';
-        g.fillRect(0, 0, 512, 256);
-        for (let y = 8; y < 256; y += 16)
-          for (let x = (y / 16) % 2 ? 8 : 0; x < 512; x += 16) {
-            g.fillStyle = 'rgba(180,170,215,0.32)';
-            g.beginPath();
-            g.arc(x, y, 1.8, 0, Math.PI * 2);
-            g.fill();
-          }
-      }),
+      fieldTex(
+        512,
+        1,
+        (x, y) => {
+          const n = fbm(x * 60, y * 60) * 0.25;
+          const top = y < 0.4 ? Math.sin(y * 95 + Math.sin(x * 25) * 1.2) * 0.3 * (1 - y / 0.4) : 0;
+          const edge = y > 0.9 ? Math.sin(x * 260) * 0.3 * ((y - 0.9) / 0.1) : 0;
+          return n + top + edge;
+        },
+        (x, y, h) => {
+          const band = y < 0.05 ? 0.94 : 1;
+          const v = (238 + h * 10) * band;
+          return [v * 0.97, v * 0.95, v];
+        },
+        (x, y, h) => 0.9 + h * 0.05,
+        5,
+      ),
     [],
   );
-  const band = useMemo(
-    () =>
-      cnv(512, 64, (g) => {
-        g.fillStyle = '#E7DCFB';
-        g.fillRect(0, 0, 512, 64);
-        for (let x = 0; x < 512; x += 8) {
-          g.fillStyle = '#CDB9F0';
-          g.fillRect(x, 0, 3, 64);
-        }
-      }),
-    [],
-  );
-  const mat = <meshPhysicalMaterial map={map} roughness={0.95} sheen={1} sheenColor="#FFFFFF" sheenRoughness={0.4} transmission={0.06} thickness={0.3} onBeforeCompile={rim('#FFFFFF', 0.55, 2.5)} customProgramCacheKey={rimKey('#FFFFFF', 0.55)} />;
-  const cuffMat = <meshPhysicalMaterial map={band} roughness={0.85} sheen={1} sheenColor="#FFFFFF" />;
-  const legX = 0.17 * (1 + sk * 0.25);
   return (
     <group>
-      {/* waist body, wider at the top when stretched */}
-      <mesh position={[0, 0.08, 0]} scale={[1, 1, 0.72]} castShadow>
-        <cylinderGeometry args={[R * wide, R * 0.86 * (1 + sk * 0.2), 0.3, 64, 1]} />
-        {mat}
+      <mesh geometry={geo} castShadow>
+        <meshPhysicalMaterial map={fab.map} normalMap={fab.normalMap} normalScale={new THREE.Vector2(0.55, 0.55)} roughness={0.95} sheen={1} sheenColor="#FFFFFF" sheenRoughness={0.4} side={THREE.FrontSide} onBeforeCompile={rim('#FFFFFF', 0.5, 2.5)} customProgramCacheKey={rimKey('#FFFFFF', 0.5)} />
       </mesh>
-      {/* waistband */}
-      <mesh position={[0, 0.215, 0]} scale={[wide, 1, 0.72]}>
-        <cylinderGeometry args={[R + 0.012, R + 0.012, 0.08, 64, 1]} />
-        {cuffMat}
+      <mesh geometry={geo}>
+        <meshPhysicalMaterial color="#D8CCF2" normalMap={fab.normalMap} normalScale={new THREE.Vector2(0.6, 0.6)} roughness={0.95} sheen={1} sheenColor="#EEE6FF" side={THREE.BackSide} />
       </mesh>
-      {/* crotch bridge */}
-      <mesh position={[0, -0.09, 0]} scale={[1.5, 0.7, 1.15]} castShadow>
-        <sphereGeometry args={[0.2, 40, 24]} />
-        {mat}
-      </mesh>
-      {/* short legs + cuffs */}
-      {[-1, 1].map((d) => (
-        <group key={d} position={[d * legX, -0.19, 0]} rotation={[0, 0, d * 0.32]}>
-          <mesh scale={[1, 1, 0.85]} castShadow>
-            <cylinderGeometry args={[0.15, 0.17, 0.26, 40, 1]} />
-            {mat}
-          </mesh>
-          <mesh position={[0, -0.13, 0]} scale={[1, 1, 0.85]}>
-            <cylinderGeometry args={[0.177, 0.177, 0.045, 40, 1]} />
-            {cuffMat}
-          </mesh>
-        </group>
-      ))}
     </group>
   );
 };
