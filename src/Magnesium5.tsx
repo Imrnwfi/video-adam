@@ -203,105 +203,106 @@ const drawBed = (c: C, t: number, sleeping: boolean) => {
   }
 };
 
-// ---------- dive through the head ----------
-const DIVE = [
-  {name: 'KULIT', y0: 0, y1: 70},
-  {name: 'LEMAK', y0: 70, y1: 200},
-  {name: 'OTOT', y0: 200, y1: 330},
-  {name: 'TULANG', y0: 330, y1: 470},
-  {name: 'OTAK', y0: 500, y1: 900},
+// ---------- dive: POV through a tunnel inside the head ----------
+// walls change with depth: bone -> fat -> muscle, the tunnel ends at the brain
+const MAT = [
+  {name: 'TULANG', from: 0, base: '#C7DCD0', dark: '#9BABB2', spot: '#694F62', col: '#2A2F6B'},
+  {name: 'LEMAK', from: 10, base: '#F9C22B', dark: '#F79617', spot: '#FBFF86', col: '#2A2F6B'},
+  {name: 'OTOT', from: 20, base: '#B33831', dark: '#6E2727', spot: '#EA4F36', col: '#2A2F6B'},
 ];
-const diveY = (t: number) => {
-  const u = clamp((t - T.dive) / 2.75);
-  return -10 + (0.6 * u + 0.4 * ss(0, 1, u)) * 690;
+const END = 31;
+const matAt = (w: number) => (w >= 20 ? MAT[2] : w >= 10 ? MAT[1] : MAT[0]);
+const diveP = (t: number) => {
+  const u = clamp((t - T.dive) / 2.9);
+  return (0.65 * u + 0.35 * ss(0, 1, u)) * (END - 0.9);
 };
-const DZ = 1.35;
 const drawDive = (c: C, t: number) => {
-  const cy = diveY(t);
-  c.save();
-  cam(c, 135, cy, DZ);
-  // hair + scalp surface
-  rect(c, -40, -400, 350, 400, {fill: '#1E2347', stroke: null});
-  for (let i = 0; i < 40; i++) {
-    const x = -30 + i * 9;
-    line(c, [x, 0, x + Math.sin(i) * 6, -40 - rr(i) * 50], HAIR, 2.4);
-  }
-  // skin: epidermis + dermis
-  rect(c, -40, 0, 350, 14, {fill: '#FDCBB0', lw: 1.6});
-  rect(c, -40, 14, 350, 56, {fill: '#FCA790', stroke: null});
-  for (let i = 0; i < 9; i++) line(c, [i * 32, 14, i * 32 + 4, 40, i * 32 - 2, 64], '#ED8099', 1.4);
-  noiseTex(c, -40, 14, 350, 56, ['#F68181', '#FDCBB0'], 140, 2);
-  // fat: yellow lobules
-  rect(c, -40, 70, 350, 130, {fill: '#F9C22B', stroke: null});
-  cellsTex(c, -40, 70, 350, 130, '#FBFF86', '#F79617', '#FFFFFF', 46, 31, 9, 15);
-  // muscle: red striated fibres
-  rect(c, -40, 200, 350, 130, {fill: '#B33831', lw: 1.6});
-  for (let y = 206; y < 330; y += 9) {
-    c.beginPath();
-    for (let x = -40; x <= 310; x += 10) {
-      const yy = y + Math.sin(x * 0.05 + y) * 2;
-      if (x === -40) c.moveTo(x, yy);
-      else c.lineTo(x, yy);
+  const p = diveP(t);
+  const cx = 135 + Math.sin(t * 2.1) * 4;
+  const cy = 240 + Math.cos(t * 1.7) * 4;
+  c.fillStyle = '#1A1420';
+  c.fillRect(0, 0, PW, PH);
+  const R = (d: number) => [150 / d, 250 / d];
+  const first = Math.floor(p) + 1;
+  // brain at the end of the tunnel (drawn first, rings cover it)
+  const dEnd = END - p;
+  // rings from near to far; each ring disc is painted with the band behind it
+  const rings: number[] = [];
+  for (let i = first - 1; i < Math.min(END, p + 14); i++) rings.push(i);
+  for (const i of rings) {
+    const d = Math.max(0.22, i - p);
+    const [rx, ry] = R(d);
+    const m = matAt(i);
+    const fog = Math.min(0.85, (d - 0.2) / 11);
+    ell(c, cx, cy, rx, ry, {fill: m.base, stroke: OUT, lw: Math.max(1, 2.4 / d)});
+    // band details at the middle of this band
+    const [rx2, ry2] = R(d + 1);
+    const mx = (rx + rx2) / 2;
+    const my = (ry + ry2) / 2;
+    for (let k = 0; k < 10; k++) {
+      const ang = (k / 10) * Math.PI * 2 + rr(i * 7 + k) * 0.5;
+      const x = cx + Math.cos(ang) * mx;
+      const y = cy + Math.sin(ang) * my;
+      const sz = (rx - rx2) * (0.12 + rr(i + k) * 0.12);
+      if (m.name === 'TULANG') ell(c, x, y, sz, sz * 0.7, {fill: m.spot, stroke: null});
+      else if (m.name === 'LEMAK') ell(c, x, y, sz * 1.4, sz * 1.1, {fill: m.spot, stroke: m.dark, lw: 1});
+      else line(c, [cx + Math.cos(ang) * rx * 0.98, cy + Math.sin(ang) * ry * 0.98, cx + Math.cos(ang) * rx2, cy + Math.sin(ang) * ry2], m.spot, Math.max(1, sz * 0.5));
     }
-    c.strokeStyle = y % 18 ? '#EA4F36' : '#6E2727';
-    c.lineWidth = 1.6;
-    c.stroke();
+    if (m.name === 'OTOT') ell(c, cx, cy, (rx + rx2) / 2, (ry + ry2) / 2, {stroke: m.dark, lw: Math.max(1, 1.6 / d)});
+    if (fog > 0) ell(c, cx, cy, rx, ry, {fill: `rgba(26,20,32,${fog})`, stroke: null});
   }
-  // bone: skull with spongy middle
-  rect(c, -40, 330, 350, 34, {fill: '#C7DCD0', lw: 1.6});
-  rect(c, -40, 364, 350, 72, {fill: '#AB947A', stroke: null});
-  for (let i = 0; i < 60; i++) ell(c, -30 + rr(i + 3) * 340, 370 + rr(i + 8) * 60, 3 + rr(i) * 4, 2 + rr(i + 1) * 3, {fill: '#694F62', lw: 1});
-  rect(c, -40, 436, 350, 34, {fill: '#C7DCD0', lw: 1.6});
-  // meninges + fluid
-  rect(c, -40, 470, 350, 30, {fill: '#8FD3FF', lw: 1.4});
-  // brain
-  rect(c, -40, 500, 350, 400, {fill: '#F7A6C4', lw: 1.8});
-  for (let r = 0; r < 9; r++) {
+  // tunnel end: brain
+  if (dEnd < 14) {
+    const [rx, ry] = R(Math.max(0.22, dEnd));
+    const fog = Math.min(0.85, Math.max(0, (dEnd - 0.2) / 11));
+    c.save();
     c.beginPath();
-    for (let k = 0; k <= 40; k++) {
-      const x = -40 + k * 9;
-      const y = 520 + r * 40 + Math.sin(k * 0.9 + r * 1.7) * 10;
-      if (k === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
+    c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    c.clip();
+    c.fillStyle = '#F7A6C4';
+    c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    for (let r = 0; r < 8; r++) {
+      c.beginPath();
+      for (let k = 0; k <= 30; k++) {
+        const x = cx - rx + (k / 30) * rx * 2;
+        const y = cy - ry + ((r + 0.5) / 8) * ry * 2 + Math.sin(k * 0.9 + r * 1.7) * ry * 0.05;
+        if (k === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.strokeStyle = '#CF657F';
+      c.lineWidth = Math.max(1, 3 / Math.max(0.5, dEnd));
+      c.stroke();
     }
-    c.strokeStyle = '#CF657F';
-    c.lineWidth = 2.2;
-    c.stroke();
+    c.fillStyle = `rgba(26,20,32,${fog})`;
+    c.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
+    c.restore();
+    ell(c, cx, cy, rx, ry, {stroke: OUT, lw: 1.6});
   }
-  // glowing door into the control room
-  const dk = ss(6.6, T.ctrl, t);
-  if (dk > 0) ell(c, 135, 720, 10 + dk * 200, 10 + dk * 200, {fill: 'rgba(255,255,255,0.85)', stroke: null});
-  c.restore();
-  // speed particles streaming up
-  for (let i = 0; i < 30; i++) {
-    const x = rr(i) * 270;
-    const y = ((rr(i + 5) * 480 - t * 520) % 480 + 480) % 480;
-    rect(c, x, y, 1.5, 10, {fill: 'rgba(255,255,255,0.55)', stroke: null});
+  // light at the end grows into the cut
+  const dk = ss(6.65, T.ctrl, t);
+  if (dk > 0) ell(c, cx, cy, 10 + dk * 220, 18 + dk * 380, {fill: 'rgba(255,255,255,0.9)', stroke: null});
+  // speed streaks
+  for (let i = 0; i < 24; i++) {
+    const ang = rr(i) * Math.PI * 2;
+    const k = (rr(i + 3) + t * 1.6) % 1;
+    const r0 = 40 + k * 240;
+    c.globalAlpha = k * 0.7;
+    line(c, [cx + Math.cos(ang) * r0 * 0.6, cy + Math.sin(ang) * r0, cx + Math.cos(ang) * (r0 + 18) * 0.6, cy + Math.sin(ang) * (r0 + 18)], '#FFFFFF', 1.4);
+    c.globalAlpha = 1;
   }
-  // camera ring (scope vignette)
-  c.beginPath();
-  c.rect(0, 0, PW, PH);
-  c.ellipse(135, 240, 128, 225, 0, 0, Math.PI * 2);
-  c.fillStyle = 'rgba(26,20,32,0.55)';
-  c.fill('evenodd');
 };
 const DiveLabels: React.FC = () => {
   const t = useT();
   if (t < T.dive + 0.1 || t >= T.ctrl) return null;
-  const cy = diveY(t);
+  const p = diveP(t);
+  const brain = p > END - 4;
+  const m = matAt(p + 1);
+  const name = brain ? 'OTAK' : m.name;
+  const from = T.dive + 0.1;
   return (
-    <>
-      {DIVE.map((d, i) => {
-        const mid = (d.y0 + Math.min(d.y1, d.y0 + 140)) / 2;
-        const sy = ((mid - cy) * DZ + PH / 2) * 4;
-        if (sy < 260 || sy > 1700) return null;
-        return (
-          <div key={i} style={{position: 'absolute', left: i % 2 ? 640 : 90, top: sy, transform: 'translateY(-50%)', background: i === 4 ? '#C32454' : '#2A2F6B', border: `6px solid ${INK}`, borderRadius: 12, boxShadow: `0 8px 0 ${INK}`, padding: '8px 26px', fontFamily: F_PIX, fontWeight: 700, fontSize: 54, color: '#fff', textShadow: `0 4px 0 ${INK}`}}>
-            {d.name}
-          </div>
-        );
-      })}
-    </>
+    <div key={name} style={{position: 'absolute', left: 540, top: 330, transform: `translate(-50%,-50%) scale(${popK(t, from, 0.2)})`, background: brain ? '#C32454' : '#2A2F6B', border: `6px solid ${INK}`, borderRadius: 12, boxShadow: `0 8px 0 ${INK}`, padding: '8px 30px', fontFamily: F_PIX, fontWeight: 700, fontSize: 64, color: '#fff', textShadow: `0 4px 0 ${INK}`}}>
+      {name}
+    </div>
   );
 };
 
