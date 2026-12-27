@@ -17,24 +17,24 @@ def merge(ms):
 
 # ---------- pudding ----------
 def pudding():
-    c = np.array([(0, TOP), (.22, TOP), (.40, .787), (.525, .75), (.63, .675), (.725, .53), (.81, .33), (.865, .16), (.893, .075), (.888, .028), (.862, .004), (.80, 0), (0, 0)])
+    c = np.array([(0, TOP), (.25, TOP), (.42, .789), (.545, .752), (.645, .680), (.735, .550), (.825, .36), (.905, .165), (.932, .085), (.926, .042), (.895, .011), (.83, 0), (0, 0)])
     k = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; t = np.r_[np.linspace(0, k[-3], 130), np.linspace(k[-3], k[-1], 8)[1:]]
     r0, y = PI(k, c[:, 0])(t), PI(k, c[:, 1])(t); C = NL * 28 + 1; th = np.linspace(0, 2 * np.pi, C)
-    lob = np.sqrt(np.cos(NL / 2 * th) ** 2 + .14); lob = (lob - lob.min()) / np.ptp(lob)          # broad lobe, soft groove
-    a = (.125 * smooth(.30, .85, r0) + .02 * smooth(.2, .5, r0))[:, None] * np.where(np.arange(len(t)) > 130, .8, 1)[:, None]
+    lob = np.sqrt(np.cos(NL / 2 * (th + .15)) ** 2 + .16); lob = (lob - lob.min()) / np.ptp(lob)                                                  # broad lobe, soft rolling groove
+    a = (.135 * smooth(.30, .78, r0) * (1 - .25 * smooth(.45, .04, y)))[:, None] * np.where(np.arange(len(t)) > 130, .8, 1)[:, None]
     g = np.random.default_rng(2); wob = sum(g.normal(0, .003) * np.cos(m * th + g.uniform(0, 6)) for m in range(2, 7))
-    r = np.maximum(r0[:, None] + a * (lob - .30) + wob * smooth(.2, .7, r0)[:, None], 0); r[[0, -1]] = 0
+    r = np.maximum(r0[:, None] + a * (lob - .52) + wob * smooth(.2, .7, r0)[:, None], 0); r[[0, -1]] = 0
     # grooves also dip into the shoulder
-    yy = y[:, None] - .035 * (1 - lob) * (smooth(.32, .60, r0) * smooth(.30, .62, y))[:, None]
+    yy = y[:, None] - .030 * (1 - lob) * (smooth(.32, .60, r0) * smooth(.30, .62, y))[:, None]
     P = np.stack([r * np.cos(th), yy, -r * np.sin(th)], -1); P[:, -1] = P[:, 0]; p, n, f = grid(P)
-    S = 512; m, q, big = nz((S, S), 9), nz((S, S), 2.2), nz((S, S), 50)
-    col = to8(mix([251, 184, 0], [255, 198, 2], np.clip(.5 + .25 * big + .06 * m, 0, 1)))
+    S = 512; m, q, big = nz((S, S), 6), nz((S, S), 2.4), nz((S, S), 50)
+    col = to8(mix([254, 194, 0], [255, 203, 0], np.clip(.5 + .25 * big + .06 * m, 0, 1)))
     uv = np.stack([np.tile(th / (2 * np.pi) * 6, len(t)), np.repeat(t * 1.1, C)], 1)
-    G.add("Pudding", p, n, f, G.material("Mango_Pudding", .40, col, normal_map(.00014 * m + .00007 * q, .95 / S, .9 / S)), uv, (.86, .46, .0))
+    G.add("Pudding", p, n, f, G.material("Mango_Pudding", .36, col, normal_map(.00009 * m + .00011 * q, .95 / S, .9 / S), spec=.6, glow=.10), uv, (.62, .175, .0), power=2.5)
     return trimesh.Trimesh(p, f, process=False)
 
 def cube(cx, cz, e, rot, y, tilt=(0, 0)):
-    m = 15; a = np.linspace(-1, 1, m); a = np.sign(a) * np.abs(a) ** .55; ms = []; h, rad = e / 2, .020      # samples crowd the edges
+    m = 15; a = np.linspace(-1, 1, m); a = np.sign(a) * np.abs(a) ** .55; ms = []; h, rad = e / 2, .026      # samples crowd the edges
     for ax in range(3):
         for s in (1, -1):
             u, v = np.meshgrid(a, a[::-1]); q = np.zeros((m, m, 3)); q[..., ax] = s; q[..., (ax + 1) % 3] = u * s; q[..., (ax + 2) % 3] = v
@@ -61,8 +61,8 @@ def tube(pts, r, m=8):
 
 pud = pudding()
 cubes = [cube(.09, -.36, .305, 27, TOP - .030, (-.06, 0)), cube(-.185, .15, .275, 14, TOP - .012, (.02, .03)), cube(.175, .20, .285, 33, TOP - .012, (.03, 0))]
-G.add("Mango_Cube_1", *cubes[0], (mango := G.material("Mango_Cube", .34, factor=(1.0, .43, .008), coat=(.35, .15))), None, (.85, .30, .0))
-for i in (1, 2): G.add(f"Mango_Cube_{i+1}", *cubes[i], mango, None, (.85, .30, .0))
+G.add("Mango_Cube_1", *cubes[0], (mango := G.material("Mango_Cube", .30, factor=(1.0, .545, .0), spec=.4, coat=(.55, .10), glow=.10)), None, (.70, .13, .0), power=1.9)
+for i in (1, 2): G.add(f"Mango_Cube_{i+1}", *cubes[i], mango, None, (.70, .13, .0), power=1.9)
 scene = trimesh.util.concatenate([pud] + [trimesh.Trimesh(c[0], c[2], process=False) for c in cubes])
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 rays = {"all": RayMeshIntersector(scene), "pud": RayMeshIntersector(pud)}; meshes = {"all": scene, "pud": pud}
@@ -70,68 +70,78 @@ EL = np.radians(32); FWD = np.array([0, -np.sin(EL), -np.cos(EL)]); UP = np.arra
 def at(px, py, on="pud"):
     """Reference-photo pixel (first view) -> point and normal on the model."""
     o = np.array([(px - 313) / 270, TOP, 0]) + UP * (190 - py) / 270 - FWD * 4
-    loc, _, tri = rays[on].intersects_location(o[None], FWD[None], multiple_hits=False); return loc[0], meshes[on].face_normals[tri[0]]
+    loc, _, tri = rays[on].intersects_location(o[None], FWD[None], multiple_hits=False)
+    if not len(tri): return at(px + 4 * np.sign(313 - px), py, on)                   # off the silhouette: step inwards
+    return loc[0], meshes[on].face_normals[tri[0]]
 
 # petals
-S = 512; v, u = np.meshgrid((np.arange(S) + .5) / S, (np.arange(S) + .5) / S, indexing="ij"); t = 1 - v; s = 2 * u - 1
-vein = np.abs(np.sin(26 * s * (1 + .25 * np.sin(5 * t)) + .5 * nz((S, S), (40, 8)))) ** .5; pn = nz((S, S), (24, 8))
-c = mix([206, 0, 84], [240, 34, 128], np.clip(.35 + .30 * vein + .10 * pn + .35 * smooth(.6, 1, np.abs(s)), 0, 1))
-c = mix(c, [250, 150, 196], .75 * smooth(.42, .12, t + .10 * s ** 2 + .02 * pn)); c = mix(c, [255, 238, 226], smooth(.20, .03, t + .02 * pn))
-pmat = G.material("Rose_Petal", .5, to8(c), normal_map(.0012 * vein + .0010 * pn, .8 / S, 1 / S), double=True)
-rose = lambda t: .36 * np.sqrt(np.clip(1 - np.abs(2 * np.clip(t, 0, 1) ** .74 - 1) ** 2.5, 0, 1)) + .004
-def petal(name, px, py, L, d, on="pud", cup=.55, lift=.018, n=None, curl=.10, seed=0):
+S = 768; v, u = np.meshgrid((np.arange(S) + .5) / S, (np.arange(S) + .5) / S, indexing="ij"); t = 1 - v; s = 2 * u - 1
+vein = nz((S, S), (90, 3.0)) * .6 + nz((S, S), (60, 8)) * .4; pn = nz((S, S), (60, 60))
+heart = t + .16 * s * s - .13 * s + .035 * vein + .03 * pn                       # pale heart, stronger on one side
+c = mix([255, 168, 204], [246, 44, 134], smooth(.16, .46, heart)); c = mix(c, [226, 0, 88], smooth(.40, .86, heart)); c = mix(c, [255, 226, 176], smooth(.21, .02, heart))
+c = c * (1 + .022 * vein)[..., None]; c = mix(c, [255, 120, 176], .45 * smooth(.95, 1, np.abs(s)) + .30 * smooth(.985, 1, t))
+pmat = G.material("Rose_Petal", .48, to8(c), normal_map(.0011 * vein, .8 / S, 1 / S), double=True, spec=.5, glow=.05)
+def rose(t): t = np.clip(t, 0, 1); return .40 * t ** .50 * np.sqrt(np.clip(1 - t ** 4.2, 0, 1)) * 1.12 + .004
+def petal(name, px, py, L, d, on="pud", cup=.55, lift=.018, n=None, curl=.10, seed=0, drape=True):
     o, nn = at(px, py, on); n = unit(nn if n is None else n); a = frame(n, d)[1]; k = np.random.default_rng(seed).uniform(0, 6)
     # curl follows the pudding along the petal, rims lift off slightly
     bend = lambda s, t: cup * (s * rose(t)) ** 2 - curl * (2 * t - 1) ** 2 + .018 * np.sin(5 * t + k) * s + .012 * np.cos(7 * s + k) * t ** 3
-    p = list(sheet(o + n * lift - a * L * .5, n, d, L, rose, bend, R=34, C=21)); q = p[0]
+    p = list(sheet(o + n * lift - a * L * .5, n, d, L, rose, bend, R=40, C=25)); q = p[0]
+    tt, ss = 1 - p[3][:, 1], 2 * p[3][:, 0] - 1; q = q - a * (L * (.085 * np.exp(-((ss - .42) / .10) ** 2) + .02 * np.sin(6 * ss + k)) * tt ** 7)[:, None]   # nick in the tip
     loc, ri, _ = rays["pud"].intersects_location(q + n * .4, np.tile(-n, (len(q), 1)), multiple_hits=False)   # drape over the pudding
     h = np.full(len(q), -9.); h[ri] = .4 - np.linalg.norm(loc - (q + n * .4)[ri], axis=1); gap = -h
-    up = np.where(gap < .05, .012 + .038 * np.exp(np.clip((gap - .012) / .038, -9, 1) - 1) - gap, 0); q = q + n * np.maximum(up, 0)[:, None]
-    gr = grid(q.reshape(34, 21, 3), False); bad = np.linalg.norm(gr[1], axis=1) < .5; p[0], p[1] = q, np.where(bad[:, None], n, gr[1]); G.add(name, *p[:3], pmat, p[3], (.55, .05, .25), cull=False)
+    up = np.where((gap < .05) & drape, .012 + .038 * np.exp(np.clip((gap - .012) / .038, -9, 1) - 1) - gap, 0); q = q + n * np.maximum(up, 0)[:, None]
+    gr = grid(q.reshape(40, 25, 3), False); bad = np.linalg.norm(gr[1], axis=1) < .5; p[0], p[1] = q, np.where(bad[:, None], n, gr[1]); G.add(name, *p[:3], pmat, p[3], (.50, .02, .14), cull=False)
 petal("Petal_1", 296, 256, .330, (1, -.25, .15), n=(-.03, .80, .60), lift=.034, seed=1)
 petal("Petal_2", 447, 189, .285, (1, .15, -.30), n=(.25, .85, .40), lift=.040, seed=2)
 petal("Petal_3", 444, 239, .285, (1, -.35, .05), n=(.30, .80, .52), lift=.040, seed=3)
-petal("Petal_4", 530, 400, .330, (.75, -.55, -.35), n=(.72, .38, .58), curl=.16, lift=.030, cup=.3, seed=4)
-o4 = np.array([-.150, TOP + .215, -.115]); k4 = sheet(o4, (-.35, .70, .62), (.55, .50, .02), .20, rose, lambda s, t: .5 * (s * rose(t)) ** 2 + .05 * t)
-G.add("Petal_5", *k4[:3], pmat, k4[3], (.55, .05, .25), cull=False)
+petal("Petal_4", 520, 420, .330, (.70, -.50, .0), n=(.45, .42, .79), curl=.10, lift=.095, cup=.35, seed=4, drape=False)
+o4 = np.array([-.150, TOP + .215, -.115]); k4 = sheet(o4, (-.35, .70, .62), (.55, .50, .02), .235, rose, lambda s, t: .5 * (s * rose(t)) ** 2 + .05 * t)
+G.add("Petal_5", *k4[:3], pmat, k4[3], (.50, .02, .14), cull=False)
 
 # mint
-def leafw(t): return .33 * np.sin(np.pi * np.clip(t, 0, 1) ** .80) ** .72 * (1 + .13 * (((t * 9.0) % 1) ** 1.3 - .5) * smooth(.04, .14, t)) + .004
-q = (t - .42 * np.abs(s) * (1 - .35 * t)) * 8.5; lat = np.abs(q - np.round(q)) / 8.5
-ve = np.maximum(np.exp(-(lat / .0085) ** 2) * (1 - .6 * np.abs(s)), np.exp(-(s / (.050 * (1.25 - t))) ** 2)); web = nz((S, S), 7)
-puff = smooth(0, .05, lat) * smooth(.02, .3, np.abs(s))
-c = mix([44, 104, 12], [96, 162, 34], np.clip(.30 + .40 * puff + .13 * web, 0, 1)); c = mix(c, [160, 200, 92], .62 * ve)
-lmat = G.material("Mint_Leaf", .5, to8(c), normal_map(.010 * puff - .006 * ve + .0016 * web, .6 / S, 1 / S), double=True)
+NV = 6.0
+def leafw(t):
+    t = np.clip(t, 0, 1); q = (t * NV) % 1; tooth = np.where(q < .78, (q / .78) ** .8, (1 - q) / .22)     # forward-pointing teeth
+    return .345 * np.sin(np.pi * t ** .82) ** .80 * (1 + .15 * (tooth - .6) * smooth(.05, .18, t) * (1 - .5 * smooth(.85, 1, t))) + .004
+q = (t - .40 * np.abs(s) ** 1.15 * (1 - .45 * t)) * NV + .25; lat = np.abs(q - np.round(q)) / NV; lat2 = np.abs((q + 1.7 * np.sin(9 * np.abs(s) + 2 * np.round(q)) * .12) * 3 % 1 - .5) / (3 * NV)
+web = nz((S, S), 9); fine = nz((S, S), 2.5); mids = np.exp(-(s / (.045 * (1.3 - t))) ** 2)
+ve = np.maximum(np.exp(-(lat / .0075) ** 2) * (1 - .55 * np.abs(s)), mids); v2 = np.exp(-(lat2 / .004) ** 2) * (1 - ve)
+puff = smooth(0, .055, lat) * smooth(.01, .22, np.abs(s))
+c = mix([64, 120, 6], [138, 190, 28], np.clip(.18 + .52 * puff + .10 * web + .04 * fine, 0, 1)); c = mix(c, [172, 208, 74], np.clip(.62 * ve + .14 * v2, 0, 1)); c = mix(c, [150, 196, 40], .5 * smooth(.93, 1, np.abs(s)))
+lmat = G.material("Mint_Leaf", .36, to8(c), normal_map(.014 * puff - .007 * ve - .0012 * v2 + .0016 * web + .0002 * fine, .6 / S, 1 / S), double=True, spec=.6, glow=.07)
 def leaf(o, n, d, L, arch=.22, fold=.5):
-    b = lambda s, t: fold * .5 * np.abs(s * leafw(t)) - arch * t ** 2 + .008 * np.sin(2 * np.pi * (t * 8.5 - 2.6 * np.abs(s))) * smooth(.1, .4, np.abs(s))
-    return sheet(np.asarray(o, float), n, d, L, leafw, b, R=100, C=21)
+    b = lambda s, t: fold * .5 * np.abs(s * leafw(t)) - arch * t ** 2 + .012 * np.cos(2 * np.pi * ((t - .40 * np.abs(s) ** 1.15 * (1 - .45 * t)) * NV + .75)) * smooth(.05, .4, np.abs(s)) + .02 * np.sin(5 * t + 3 * s)
+    return sheet(np.asarray(o, float), n, d, L, leafw, b, R=127, C=21)
 base = np.array([-.315, TOP - .01, -.13]); top1 = base + [-.01, .13, -.03]; rb = np.array([.29, TOP + .02, -.10])
-sprig = [leaf(top1, (-.05, .50, .85), (.42, 1, -.35), .37), leaf(top1 - [0, .015, 0], (.10, .62, .75), (-.62, .85, -.35), .29), leaf(top1 - [0, .035, -.01], (-.1, .85, .50), (-1, .18, .25), .30)]
+sprig = [leaf(top1, (-.05, .50, .85), (.42, 1, -.35), .37), leaf(top1 - [0, .015, 0], (.10, .62, .75), (-.62, .85, -.35), .29), leaf(top1 - [0, .035, -.01], (-.1, .85, .50), (-1, .18, .25), .30),
+         leaf(top1 + [0, -.005, .02], (.1, .3, .95), (-.12, 1, .15), .15, arch=-.1), leaf(top1 + [0, -.01, .02], (-.5, .3, .8), (.5, .6, .25), .11), leaf(top1 - [0, .02, .02], (0, .75, -.66), (-.35, .5, -.8), .24)]
 sprig2 = [leaf(rb + [.02, .05, 0], (-.10, .62, .75), (.90, .50, -.35), .35), leaf(rb + [0, .03, -.03], (.1, .9, -.45), (.45, .25, -.9), .26)]
-o, _ = at(214, 214); tiny = [leaf(o + [.02, .015, 0], (-.25, .75, .55), (-1, .35, -.1), .21, arch=.5)]
+o, _ = at(214, 224); tiny = [leaf(o + [.01, .012, -.03], (.10, .80, .60), (-1, -.05, .05), .25, arch=-.75)]
 for nme, m in (("Mint_Left", sprig), ("Mint_Right", sprig2), ("Mint_Small", tiny)):
-    m = merge(m); G.add(nme, *m[:3], lmat, m[3], (.14, .30, .05), cull=False)
+    m = merge(m); G.add(nme, *m[:3], lmat, m[3], (.20, .34, .02), cull=False)
 st = merge([tube([base + [.01, -.03, 0], base + [0, .05, 0], base + [-.005, .10, -.02], top1 + [.0, .005, 0], top1 + [0, .012, 0]], .010),
             tube([rb - [.03, .06, 0], rb, rb + [.012, .035, 0], rb + [.03, .056, 0], rb + [.035, .06, 0]], .009)])
 G.add("Mint_Stems", *st, G.material("Mint_Stem", .55, factor=(.16, .34, .05)), None, (.2, .3, .1))
 
 # white blossoms
-c = mix([255, 254, 248], [214, 224, 170], .75 * smooth(.24, .02, t)); c = c * (1 - .035 * np.exp(-(((s * 5) % 1 - .5) / .12) ** 2))[..., None]
-fmat = G.material("White_Blossom", .55, to8(c), double=True); cmat = G.material("Blossom_Centre", .6, factor=(.50, .52, .10)); amat = G.material("Blossom_Anthers", .7, factor=(.16, .15, .09))
+ln = nz((S, S), (80, 9))
+c = mix([246, 243, 232], [252, 250, 244], np.clip(.5 + .3 * ln, 0, 1)); c = mix(c, [206, 212, 150], .85 * smooth(.26, .04, t + .03 * ln)); c = mix(c, [232, 224, 200], .5 * np.exp(-(s / .07) ** 2) * smooth(.9, .3, t))
+fmat = G.material("White_Blossom", .5, to8(c), normal_map(.0022 * ln - .004 * np.exp(-(s / .08) ** 2), .5 / S, 1 / S), double=True, spec=.6, glow=.05); cmat = G.material("Blossom_Centre", .6, factor=(.50, .52, .10)); amat = G.material("Blossom_Anthers", .7, factor=(.16, .15, .09))
 ico = trimesh.creation.icosphere(subdivisions=2)
 def ball(c, r, sc=(1, 1, 1), M=np.eye(3)): return (ico.vertices * r * sc) @ M + c, unit_rows(ico.vertices / sc) @ M, ico.faces
 def unit_rows(a): return a / np.linalg.norm(a, axis=1, keepdims=True)
 def flower(name, o, n, L, seed):
-    g = np.random.default_rng(seed); M = frame(n, (g.normal(), g.normal(), g.normal())); w = lambda t: .235 * np.sin(np.pi * np.clip(t, 0, 1) ** .72) ** .8 + .003; ms, ce, an = [], [], []
-    for i in range(6):
-        a = 2 * np.pi * i / 6 + g.normal(0, .07); d = np.cos(a) * M[0] + np.sin(a) * M[1]; lift = g.uniform(.18, .34); dd = unit(d + M[2] * lift)
-        ms.append(sheet(o + d * .006 + M[2] * .002 * (i % 2), unit(M[2] - d * lift), dd, L * g.uniform(.92, 1.06), w, lambda s, t: .9 * (s * w(t)) ** 2 - .20 * t ** 2.2, R=20, C=9))
-    m = merge(ms); G.add(name, *m[:3], fmat, m[3], (.55, .58, .42), cull=False)
+    g = np.random.default_rng(seed); M = frame(n, (g.normal(), g.normal(), g.normal())); w = lambda t: .335 * np.sin(np.pi * np.clip(t, 0, 1) ** .86) ** .86 * (1 - .18 * np.clip(t, 0, 1) ** 3) + .003; ms, ce, an = [], [], []
+    for i in range(5):
+        a = 2 * np.pi * i / 5 + g.normal(0, .07); d = np.cos(a) * M[0] + np.sin(a) * M[1]; lift = g.uniform(.18, .34); dd = unit(d + M[2] * lift)
+        ms.append(sheet(o + d * .006 + M[2] * .002 * (i % 2), unit(M[2] - d * lift), dd, L * g.uniform(.92, 1.06), w, lambda s, t: 1.5 * (s * w(t)) ** 2 - .30 * t ** 2.4 + .02 * np.sin(4 * t + 2 * s + i), R=26, C=13))
+    m = merge(ms); G.add(name, *m[:3], fmat, m[3], (.62, .58, .42), cull=False, power=1.2)
     ce.append(ball(o + M[2] * .008, .017, (1, 1, .8), M))
-    for i in range(7):
-        a = 2 * np.pi * i / 7 + g.normal(0, .15); d = np.cos(a) * M[0] + np.sin(a) * M[1]; e = o + d * g.uniform(.026, .036) + M[2] * g.uniform(.036, .048)
-        ce.append(tube([o + d * .008, o + d * .014 + M[2] * .018, (o + d * .012 + M[2] * .02 + e) / 2, e, e + M[2] * .001], .0022, 6)); an.append(ball(e, .0062, (1, 1.5, 1), M))
+    for i in range(11):
+        a = 2 * np.pi * i / 11 + g.normal(0, .15); d = np.cos(a) * M[0] + np.sin(a) * M[1]; e = o + d * g.uniform(.014, .036) + M[2] * g.uniform(.036, .048)
+        ce.append(tube([o + d * .008, o + d * .014 + M[2] * .018, (o + d * .012 + M[2] * .02 + e) / 2, e, e + M[2] * .001], .0022, 6)); an.append(ball(e, .0040, (1, 1.7, 1), M))
     G.add(name + "_Centre", *merge(ce), cmat, None, (.35, .4, .1)); G.add(name + "_Anthers", *merge(an), amat, None, (.4, .4, .3))
 o, _ = at(300, 152, "all"); flower("Blossom_1", np.array([-.035, TOP + .245, .315]), (-.05, .55, .85), .140, 1)
 o, n = at(221, 226); flower("Blossom_2", o + [-.055, .055, .035], (-.12, .55, .85), .122, 5)
-G.save(sys.argv[1], SCALE, rng, rays=64)
+G.save(sys.argv[1], SCALE, rng, rays=112, soften=10)

@@ -2,6 +2,7 @@
 import io, json, struct
 import numpy as np, trimesh
 from scipy.ndimage import gaussian_filter
+from scipy.sparse import coo_matrix
 from PIL import Image
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 
@@ -44,27 +45,39 @@ class Glb:
         b = io.BytesIO(); Image.fromarray(img).save(b, "JPEG", quality=q, subsampling=0)
         s.G["images"].append(dict(name=name, mimeType="image/jpeg", bufferView=s._view(b.getvalue()))); s.G["textures"].append(dict(source=len(s.G["images"]) - 1, sampler=0))
         return dict(index=len(s.G["textures"]) - 1)
-    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None, double=False):
+    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None, double=False, spec=None, glow=0):
+        """spec: dielectric specular strength. glow: self-lit share of the colour map, a cheap stand-in for translucency."""
         p = dict(metallicFactor=0, roughnessFactor=rough, baseColorFactor=[*factor, 1]); m = dict(name=name, pbrMetallicRoughness=p)
         if color is not None: p["baseColorTexture"] = s._tex(color, name + "_color")
         if normal is not None: m["normalTexture"] = s._tex(normal, name + "_normal")
         if double: m["doubleSided"] = True
-        if coat:
-            m["extensions"] = dict(KHR_materials_clearcoat=dict(clearcoatFactor=coat[0], clearcoatRoughnessFactor=coat[1])); s.G["extensionsUsed"] = ["KHR_materials_clearcoat"]
+        if glow:
+            m["emissiveFactor"] = [glow * f for f in factor]
+            if color is not None: m["emissiveTexture"] = p["baseColorTexture"]
+        ext = {}
+        if coat: ext["KHR_materials_clearcoat"] = dict(clearcoatFactor=coat[0], clearcoatRoughnessFactor=coat[1])
+        if spec is not None: ext["KHR_materials_specular"] = dict(specularFactor=spec)
+        if ext: m["extensions"] = ext; s.G["extensionsUsed"] = sorted(set(s.G.get("extensionsUsed", [])) | set(ext))
         s.G["materials"].append(m); return len(s.G["materials"]) - 1
-    def add(s, name, p, n, f, mat, uv=None, tint=(.3, .3, .3), cull=True): s.parts.append((name, p, n, f, mat, uv, np.array(tint), cull))
-    def save(s, path, scale, rng, rays=80, eps=.004):
+    def add(s, name, p, n, f, mat, uv=None, tint=(.3, .3, .3), cull=True, power=1.0): s.parts.append((name, p, n, f, mat, uv, np.array(tint), cull, power))
+    def save(s, path, scale, rng, rays=80, eps=.004, soften=0):
+        """soften: smoothing passes over the baked occlusion, removes ray noise."""
         V = np.concatenate([p[1] for p in s.parts]); N = np.concatenate([p[2] for p in s.parts]); off = np.cumsum([0] + [len(p[1]) for p in s.parts])
         ray = RayMeshIntersector(trimesh.Trimesh(V, np.concatenate([p[3] + o for p, o in zip(s.parts, off)]), process=False)); AO = np.zeros(len(V))
         for _ in range(rays):
             d = rng.standard_normal(V.shape); d /= np.linalg.norm(d, axis=1, keepdims=True); d += N * 1.0001; d /= np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
             AO += ~ray.intersects_any(V + N * eps, d)
         AO /= rays; tris = 0; G = s.G
-        for (name, p, n, f, mat, uv, tint, cull), o in zip(s.parts, off):
+        for (name, p, n, f, mat, uv, tint, cull, power), o in zip(s.parts, off):
             ao = AO[o:o + len(p)]
+            if soften:
+                key = np.unique(p.round(6), axis=0, return_inverse=True)[1].ravel(); m = key.max() + 1; e = np.concatenate([key[f[:, [0, 1]]], key[f[:, [1, 2]]], key[f[:, [2, 0]]]]); e = np.r_[e, e[:, ::-1]]
+                A = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (m, m)).tocsr(); deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1); w = np.bincount(key, ao) / np.bincount(key)
+                for _ in range(soften): w = .4 * w + .6 * (A @ w) / deg
+                ao = w[key]
             if cull: f = f[(ao[f] > 0).any(1)]
             a, b, c = p[f[:, 0]], p[f[:, 1]], p[f[:, 2]]; f = f[np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-10]
-            used, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3); k = np.clip(ao[used] * 1.1, 0, 1)[:, None]; col = tint * (1 - k) + k; tris += len(f)
+            used, inv = np.unique(f, return_inverse=True); f = inv.reshape(-1, 3); k = np.clip(ao[used] * 1.1, 0, 1)[:, None] ** power; col = tint * (1 - k) + k; tris += len(f)
             pp = (p[used] * scale).astype("<f4"); big = len(pp) > 65534
             at = dict(POSITION=s._acc(pp, "VEC3", 5126, 34962, min=pp.min(0).tolist(), max=pp.max(0).tolist()), NORMAL=s._acc(n[used].astype("<f4"), "VEC3", 5126, 34962),
                 COLOR_0=s._acc(np.c_[(col * 255).round(), np.full(len(col), 255)].astype("u1"), "VEC4", 5121, 34962, normalized=True))
