@@ -514,12 +514,12 @@ const Razor3D: React.FC<{t: number; x: number; broke: number; jam: number}> = ({
           const age = Math.max(0, broke + 0.05);
           const p = V(Math.cos(a) * sp * age, Math.abs(Math.sin(a)) * sp * age * 1.2 - age * age * 3, (rr(k + 9) - 0.5) * sp * age);
           return (
-            <sprite key={k} position={p} scale={[0.09, 0.09, 1]}>
+            <sprite key={k} position={p} scale={[0.035, 0.035, 1]}>
               <spriteMaterial map={GLOW()} color={k % 3 ? '#FFC24A' : '#FFFFFF'} transparent opacity={1 - age / 0.85} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
             </sprite>
           );
         })}
-      {broke > -0.05 && broke < 0.4 && <pointLight position={[0, 0.3, 0]} color="#FFB040" intensity={6 * (1 - broke / 0.4)} distance={3} decay={1.5} />}
+      
     </group>
   );
 };
@@ -621,7 +621,7 @@ const Leaves: React.FC<{t: number; c: THREE.Vector3}> = ({t, c}) => (
 
 /* ======================= WORLD ======================= */
 export type ASet = 'room' | 'gold' | 'out' | 'studio' | 'macro';
-const POST: Record<ASet, Env> = {room: 'room', gold: 'golden', out: 'golden', studio: 'studio', macro: 'tint'};
+const POST: Record<ASet, Env> = {room: 'room', gold: 'golden', out: 'golden', studio: 'clear', macro: 'clear'};
 export const postEnv = (s: ASet) => POST[s];
 export const AWorld: React.FC<{t: number; set: ASet; cam: Cam; blobs?: THREE.Vector3[]; house?: HouseProps; spot?: number; cone?: number; leaves?: boolean; post?: Env; children?: React.ReactNode; macro?: React.ComponentProps<typeof HairMacro>}> = ({t, set, cam, blobs = [], house, spot, cone, leaves, post, children, macro}) => {
   const {scene, gl} = useThree();

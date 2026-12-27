@@ -417,8 +417,8 @@ const SHOTS: Shot[] = [
       [28.25, MC(0.9, 1.7, 1.5), MC(0.1, 0.1, 0), 30],
       [29.94, MC(1.0, 1.8, 1.7), MC(-0.1, 0.15, 0), 34],
     ],
+    post: 'clear',
     macro: (t) => ({grow: 0.5, razor: {x: 0.15, jam: lin(t, 28.1, 28.4), broke: t - 29.1}}),
-    ui: () => <Flash a={29.05} b={29.1} c={29.35} color="#FFC24A" max={0.5} />,
   },
   /* STUDIO HERO — spotlight clicks on */
   {
@@ -513,9 +513,10 @@ const SHOTS: Shot[] = [
     keys: [0, 0.25, 0.5, 0.75, 1].map((k) => {
       const t = 41.05 + 2.13 * k;
       const x = trimX(t);
-      return [t, MC(x - 0.6, 1.25, 2.6), MC(x + 0.2, 0.15, 0), 40] as Key;
+      return [t, MC(x - 0.4, 1.9, 2.4), MC(x + 0.1, 0.1, 0), 38] as Key;
     }),
-    macro: (t) => ({grow: 0.75, cutX: trimX(t), trimmer: {x: trimX(t)}}),
+    post: 'clear',
+    macro: (t) => ({grow: 0.45, cutX: trimX(t), trimmer: {x: trimX(t)}}),
   },
   /* detail trimmer — double ring spinning */
   {
@@ -527,7 +528,8 @@ const SHOTS: Shot[] = [
       [45.2, ST(0.15, 2.35, 1.75), ST(0, 1.3, 0), 32],
       [47.12, ST(-1.1, 2.15, 1.6), ST(0, 1.3, 0), 34],
     ],
-    spot: () => 0.5,
+    spot: () => 0.45,
+    post: 'clear',
     s3d: (t) => <Hero t={t} rot={0.2} head="detail" spin={t * 22} />,
     ui: () => (
       <Col y={240}>
@@ -651,26 +653,28 @@ const SHOTS: Shot[] = [
     from: 58.62,
     to: 62.69,
     set: 'studio',
-    cone: 0.5,
+    post: 'clear',
+    cone: 0.25,
     keys: [
-      [58.62, ST(0.2, 1.3, 3.4), ST(0, 1.1, -0.6), 46],
+      [58.62, ST(0.2, 1.35, 4.6), ST(0, 1.1, -0.7), 48],
       [62.69, ST(0.1, 1.5, 6.4), ST(0, 1.15, -0.8), 52],
     ],
     s3d: (t) => <Lineup t={t} />,
-    items: () => [char(V(STUDIO.x, 0, 0.55), {...MEOK, fur: 0, glowUp: 1, expr: 'happy', poses: [{t: 0, h: 'wave2'}], jump: 6})],
+    items: () => [char(V(STUDIO.x, 0, 0.55), {...MEOK, fur: 0, glowUp: 0.35, expr: 'happy', poses: [{t: 0, h: 'wave2'}], jump: 6})],
   },
   /* CTA — before day 30: press the bag */
   {
     from: 62.69,
     to: ALLTOU5_S + 1,
     set: 'studio',
-    cone: 0.5,
+    post: 'clear',
+    cone: 0.25,
     keys: [
       [62.69, ST(0.1, 1.5, 6.4), ST(0, 1.15, -0.8), 52],
       [67.0, ST(0.05, 1.6, 6.9), ST(0, 1.2, -0.8), 52],
     ],
     s3d: (t) => <Lineup t={t} />,
-    items: (t) => [char(V(STUDIO.x, 0, 0.55), {...MEOK, fur: 0, glowUp: 1, expr: t > 64.9 ? 'happy' : 'smug', poses: [{t: 0, h: 'wave2'}, {t: 64.9, h: 'pointDown'}]})],
+    items: (t) => [char(V(STUDIO.x, 0, 0.55), {...MEOK, fur: 0, glowUp: 0.35, expr: t > 64.9 ? 'happy' : 'smug', poses: [{t: 0, h: 'wave2'}, {t: 64.9, h: 'pointDown'}]})],
     ui: (t) => (
       <>
         <DayCard at={62.75} n={30} cross={63.9} until={64.95} />
