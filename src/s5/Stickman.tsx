@@ -54,6 +54,7 @@ export const OUTFITS: Record<string, Outfit> = {
   pyjama: {body: '#7FA8E0', pattern: 'stripes', trim: '#5E86C4', collar: 'v'},
   blouse: {body: '#E8909E', pattern: 'plain', collar: 'round'},
   sage: {body: '#79AC8A', pattern: 'plain', collar: 'round'},
+  pjPink: {body: '#F4B6CA', pattern: 'stripes', trim: '#E596AE', collar: 'v'},
 };
 export type Hat = 'topknot' | 'band' | 'bald' | 'hair' | 'cap' | 'beanie' | 'curly' | 'hijab';
 export type Holding = 'none' | 'box' | 'stick' | 'guitar' | 'ball' | 'torch' | 'logs' | 'pot' | 'product' | 'garlic' | 'honey' | 'toothpaste' | 'phone' | 'ladle' | 'ice' | 'shirt' | 'coffee' | 'tissue' | 'puff' | 'thumb' | 'razor' | 'razorBroken';
