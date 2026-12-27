@@ -3,6 +3,7 @@ Usage: python build_mango_pudding.py out.glb   Units: metres, Y up, base on y=0,
 import sys
 import numpy as np, trimesh
 from scipy.interpolate import PchipInterpolator as PI
+from scipy.ndimage import map_coordinates
 from glbkit import Glb, noise, smooth, mix, to8, normal_map, grid
 
 rng = np.random.default_rng(6); nz = lambda *a: noise(rng, *a)
@@ -16,33 +17,95 @@ def merge(ms):
     return [np.concatenate([m[i] for m in ms]) for i in (0, 1)] + [np.concatenate([m[2] + o for m, o in zip(ms, off)])] + ([np.concatenate([m[3] for m in ms])] if len(ms[0]) > 3 else [])
 
 # ---------- pudding ----------
+VOL = [noise(np.random.default_rng(90 + i), (96, 96, 96), 1.6) for i in range(3)]
+def n3(P, size, i=0, stretch=(1, 1, 1)):
+    """Smooth 3D noise sampled on the surface, so nothing pinches or repeats at the poles. size ~ blob diameter."""
+    return map_coordinates(VOL[i % 3], np.moveaxis(P / np.asarray(stretch) / size * 4.5 + 31.7 * i, -1, 0), order=1, mode="grid-wrap").astype(np.float32)
+
 def pudding():
     c = np.array([(0, TOP), (.25, TOP), (.42, .789), (.545, .752), (.645, .680), (.735, .550), (.825, .36), (.905, .165), (.932, .085), (.926, .042), (.895, .011), (.83, 0), (0, 0)])
-    k = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; t = np.r_[np.linspace(0, k[-3], 130), np.linspace(k[-3], k[-1], 8)[1:]]
-    r0, y = PI(k, c[:, 0])(t), PI(k, c[:, 1])(t); C = NL * 28 + 1; th = np.linspace(0, 2 * np.pi, C)
-    lob = np.sqrt(np.cos(NL / 2 * (th + .15)) ** 2 + .16); lob = (lob - lob.min()) / np.ptp(lob)                                                  # broad lobe, soft rolling groove
-    a = (.135 * smooth(.30, .78, r0) * (1 - .25 * smooth(.45, .04, y)))[:, None] * np.where(np.arange(len(t)) > 130, .8, 1)[:, None]
-    g = np.random.default_rng(2); wob = sum(g.normal(0, .003) * np.cos(m * th + g.uniform(0, 6)) for m in range(2, 7))
-    r = np.maximum(r0[:, None] + a * (lob - .52) + wob * smooth(.2, .7, r0)[:, None], 0); r[[0, -1]] = 0
-    # grooves also dip into the shoulder
+    k = np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]; t = np.r_[np.linspace(0, k[-3], 150), np.linspace(k[-3], k[-1], 8)[1:]]
+    fr, fy = PI(k, c[:, 0]), PI(k, c[:, 1]); r0, y = fr(t), fy(t); C = NL * 30 + 1; th = np.linspace(0, 2 * np.pi, C); g = np.random.default_rng(8)
+    # no two lobes alike: uneven spacing, width and depth
+    tw = th + .15 + sum(g.normal(0, .020) * np.cos(m * th + g.uniform(0, 6)) for m in range(1, 7)); jl = g.normal(0, 1, (2, NL)); li = np.arange(NL + 1) * 2 * np.pi / NL
+    amp = 1 + .13 * np.interp(th, li, np.r_[jl[0], jl[0, 0]]); foot = np.interp(th, li, np.r_[jl[1], jl[1, 0]])
+    lob = np.sqrt(np.cos(NL / 2 * tw) ** 2 + .16); lob = (lob - lob.min()) / np.ptp(lob)
+    a = (.135 * smooth(.30, .78, r0) * (1 - .25 * smooth(.45, .04, y)))[:, None] * np.where(np.arange(len(t)) > 150, .8, 1)[:, None] * amp
+    wob = sum(g.normal(0, .006) * np.cos(m * th + g.uniform(0, 6)) for m in range(2, 7)) + .010 * foot * lob
+    r = np.maximum(r0[:, None] + a * (lob - .52) + wob * (smooth(.2, .7, r0) * smooth(.75, .1, y))[:, None], 0); r[[0, -1]] = 0
     yy = y[:, None] - .030 * (1 - lob) * (smooth(.32, .60, r0) * smooth(.30, .62, y))[:, None]
-    P = np.stack([r * np.cos(th), yy, -r * np.sin(th)], -1); P[:, -1] = P[:, 0]; p, n, f = grid(P)
-    S = 512; m, q, big = nz((S, S), 6), nz((S, S), 2.4), nz((S, S), 50)
-    col = to8(mix([254, 194, 0], [255, 203, 0], np.clip(.5 + .25 * big + .06 * m, 0, 1)))
-    uv = np.stack([np.tile(th / (2 * np.pi) * 6, len(t)), np.repeat(t * 1.1, C)], 1)
-    G.add("Pudding", p, n, f, G.material("Mango_Pudding", .36, col, normal_map(.00009 * m + .00011 * q, .95 / S, .9 / S), spec=.6, glow=.10), uv, (.62, .175, .0), power=2.5)
+    P = np.stack([r * np.cos(th), yy, -r * np.sin(th)], -1); P[:, -1] = P[:, 0]; _, n, _ = grid(P); n = n.reshape(P.shape)
+    lump = (.0050 * n3(P, .34, 0) + .0026 * n3(P, .13, 1, (1, 2.2, 1))) * smooth(.0, .06, y)[:, None]           # soft, sagging skin
+    P = P + n * lump[..., None]; P[:, -1] = P[:, 0]; P[0] = P[0].mean(0); p, n, f = grid(P)
+
+    # unwrapped skin texture: 1 texel ~ 0.0015 units
+    W, Hh = 4096, 1024; L = k[-3]; sv = (np.arange(Hh) + .5) / Hh * L; rv, yv = np.maximum(fr(sv), 1e-3), fy(sv); tv = (np.arange(W) + .5) / W * 2 * np.pi
+    Q = np.stack([rv[:, None] * np.cos(tv), np.broadcast_to(yv[:, None], (Hh, W)), -rv[:, None] * np.sin(tv)], -1).astype(np.float32)
+    mid, fine, micro, big = n3(Q, .060, 1), n3(Q, .022, 2), n3(Q, .0085, 0), n3(Q, .42, 2); drag = n3(Q, .030, 0, (1, 9, 1)); side = smooth(.74, .60, yv)[:, None]
+    torn = smooth(.55, 1.05, n3(Q, .10, 2, (1, 1.8, 1)) + .30 * fine + .12 * micro)                            # patches where skin stuck to the mould
+    h = .00085 * mid + .00015 * fine * (.4 + torn) + .00055 * drag * side * smooth(-.4, .9, n3(Q, .3, 0)) - .0013 * torn + .00024 * micro * torn
+    pit, pale, ring = np.zeros((Hh, W), np.float32), np.zeros((Hh, W), np.float32), np.zeros((Hh, W), np.float32)
+    def stamp(theta, s0, rad):
+        """Window of texels around a feature with its local coordinates in units of rad."""
+        i0 = s0 / L * Hh; hw = int(1.7 * rad / L * Hh) + 2; rows = np.arange(max(int(i0) - hw, 0), min(int(i0) + hw + 1, Hh)); rr = max(np.interp(s0, sv, rv), .03)
+        cw = min(int(1.7 * rad / rr / (2 * np.pi) * W) + 2, W // 2 - 1); j0 = theta / (2 * np.pi) * W; cols = np.arange(int(j0) - cw, int(j0) + cw + 1)
+        x = (cols - j0) * 2 * np.pi / W * rr / rad; yq = (rows - i0) * L / Hh / rad; return np.ix_(rows, cols % W), np.meshgrid(x, yq)
+    def spot():                                                                                                  # area-uniform position on the skin
+        while True:
+            s0 = g.uniform(.03, L - .05)
+            if g.random() < np.interp(s0, sv, rv) / .95: return g.uniform(0, 2 * np.pi), s0
+    def hole(theta, s0, rad, deep, blister=False):
+        ix, (x, yq) = stamp(theta, s0, rad); a = g.uniform(0, 3); e = g.uniform(.78, 1); X, Y = x * np.cos(a) + yq * np.sin(a), (yq * np.cos(a) - x * np.sin(a)) / e
+        an = np.arctan2(Y, X); d = np.hypot(X, Y) * (1 + .07 * np.sin(2 * an + a) + .05 * np.sin(3 * an + 2 * a))
+        rim = np.exp(-((d - 1.06) / .17) ** 2)
+        if blister: h[ix] += rad * (.20 * np.sqrt(np.clip(1 - d ** 2, 0, 1)) - .10 * np.exp(-((d - 1.05) / .13) ** 2)); ring[ix] = np.maximum(ring[ix], rim)
+        else:
+            h[ix] += -deep * rad * np.clip(1 - d ** 2, 0, 1) ** .6 + .035 * rad * rim; pit[ix] = np.maximum(pit[ix], smooth(1.05, .30, d)); pale[ix] = np.maximum(pale[ix], .22 * rim)
+    for _ in range(330): hole(*spot(), g.uniform(.0028, .0058), .75)                                             # pinholes
+    for _ in range(17):                                                                                          # bubbles gather in little groups
+        q0, s0 = spot(); rr = np.interp(s0, sv, rv)
+        for _ in range(g.integers(3, 11)): hole((q0 + g.normal(0, .035) / rr) % (2 * np.pi), np.clip(s0 + g.normal(0, .035), .03, L - .04), np.clip(g.lognormal(-4.95, .42), .0035, .017), g.uniform(.5, .85))
+    for _ in range(26): hole(*spot(), g.uniform(.009, .020), g.uniform(.30, .52))                                 # open air holes
+    for _ in range(20): hole(*spot(), g.uniform(.014, .027), 0, True)                                             # bubbles trapped under the skin
+    for _ in range(30):                                                                                          # chipped flecks
+        rad = g.uniform(.012, .032); ix, (x, yq) = stamp(*spot(), rad); d = np.hypot(x, yq * g.uniform(.6, 1.6)) + .30 * fine[ix] + .16 * micro[ix]; m = smooth(.72, .55, d)
+        h[ix] += -.10 * rad * m + .0011 * micro[ix] * m; pale[ix] = np.maximum(pale[ix], .9 * m)
+    col = mix([252, 186, 0], [255, 206, 2], np.clip(.5 + .20 * big + .10 * mid + .05 * fine, 0, 1)); pulp = smooth(1.5, 2.6, n3(Q, .016, 1, (1, 2.5, 1)))
+    col = mix(col, [240, 150, 0], .25 * pulp); col = mix(col, [255, 214, 60], .22 * torn); col = mix(col, [255, 226, 120], np.clip(pale, 0, 1) * .75); col = mix(col, [214, 128, 0], .48 * pit); col = mix(col, [236, 158, 0], .28 * ring)
+    ro = np.clip(.215 + .035 * mid + .15 * torn + .05 * n3(Q, .2, 1) + .30 * np.maximum(pit, pale), .16, .85)
+    nm = normal_map(h, (2 * np.pi * np.maximum(rv, .02) / W)[:, None], L / Hh); nm[[0, 1, 2, -1]] = [128, 128, 255]
+    uv = np.stack([np.tile(th / (2 * np.pi), len(t)), np.repeat(np.minimum(t / L, 1) * .998 + .001, C)], 1)
+    G.add("Pudding", p, n, f, G.material("Mango_Pudding", 1.0, to8(col), nm, spec=.75, glow=.10, rough_map=ro), uv, (.62, .175, .0), power=2.5)
     return trimesh.Trimesh(p, f, process=False)
 
-def cube(cx, cz, e, rot, y, tilt=(0, 0)):
-    m = 15; a = np.linspace(-1, 1, m); a = np.sign(a) * np.abs(a) ** .55; ms = []; h, rad = e / 2, .026      # samples crowd the edges
+def mango_texture(S=1024):
+    """Left half: cut along the fibres. Right half: across them."""
+    H2 = S // 2; o = lambda *s: nz((S, H2), *s)
+    fib, thin, m, f = o((70, 3.5)), o((34, 1.3)), o((26, 26)), o((2.2, 2.2)); grain = np.clip(.55 * fib + .45 * thin, -2.5, 2.5); gap = smooth(1.1, 2.4, fib * .6 + thin * .8)
+    e1, e2 = o((9, 9)), o((3, 3)); dots = smooth(1.2, 2.3, e2 + .4 * e1); knife = np.sin(np.arange(S)[:, None] / 21 + .8 * m + .4 * fib) * .5
+    hL = .00026 * grain - .0011 * gap + .0011 * m + .00022 * knife + .00007 * f; hR = .0005 * e1 - .0011 * dots + .0011 * m + .00010 * f
+    cL = mix([255, 172, 4], [255, 202, 14], np.clip(.55 + .13 * grain + .16 * m, 0, 1)); cL = mix(cL, [246, 132, 0], .30 * gap); cL = mix(cL, [255, 218, 74], .22 * smooth(1.3, 2.5, thin - fib * .3))
+    cR = mix([254, 168, 0], [255, 198, 10], np.clip(.5 + .22 * e1 + .14 * m, 0, 1)); cR = mix(cR, [255, 214, 80], .25 * dots)
+    ro = np.clip(np.concatenate([.29 + .06 * m + .03 * grain + .12 * gap, .33 + .06 * m + .12 * dots], 1), .15, .9)
+    return to8(np.concatenate([cL, cR], 1)), normal_map(.40 * np.concatenate([hL, hR], 1), .3 / H2, .32 / S), ro
+
+def chunk(cx, cz, dims, rot, y, tilt, seed):
+    """A hand-cut mango piece: skewed box, wavy knife faces, uneven soft edges."""
+    g = np.random.default_rng(seed); m = 33; a = np.linspace(-1, 1, m); a = np.sign(a) * np.abs(a) ** .72; ms = []; uvs = []; dims = np.array(dims); corner = g.normal(0, 1, (2, 2, 2, 3)) * dims * .050
+    def shape(q):                                                                                                # q in [-1, 1]^3
+        w = [(1 - q[..., i]) / 2 for i in range(3)]; off = sum(corner[i, j, l] * ((w[0] if i == 0 else 1 - w[0]) * (w[1] if j == 0 else 1 - w[1]) * (w[2] if l == 0 else 1 - w[2]))[..., None] for i in (0, 1) for j in (0, 1) for l in (0, 1))
+        rad = (.030 + .010 * n3(q * dims / 2, .22, seed))[..., None]; b = q * dims / 2; core = np.clip(b, -dims / 2 + rad, dims / 2 - rad); d = b - core; d /= np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9)
+        P = core + d * rad; bump = .0070 * n3(P, .26, seed + 1) + .0016 * n3(P, .085, seed + 2, (1, 1, 2.5)); return P + off + d * bump[..., None]
     for ax in range(3):
         for s in (1, -1):
             u, v = np.meshgrid(a, a[::-1]); q = np.zeros((m, m, 3)); q[..., ax] = s; q[..., (ax + 1) % 3] = u * s; q[..., (ax + 2) % 3] = v
-            q *= h; core = np.clip(q, -h + rad, h - rad); d = q - core; d /= np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-9)
-            bulge = .006 * np.prod([1 - (q[..., i] / h) ** 2 for i in ((ax + 1) % 3, (ax + 2) % 3)], axis=0)
-            P = core + d * rad; P[..., ax] += s * bulge; p, _, f = grid(P, False); ms.append((p, d.reshape(-1, 3), f))
-    p, n, f = merge(ms); M = trimesh.transformations.euler_matrix(tilt[0], np.radians(rot), tilt[1], "sxyz")[:3, :3]
-    p = p @ M.T; return p + [cx, y - p[:, 1].min(), cz], n @ M.T, f
+            p, _, f = grid(shape(q), False); ms.append((p, p * 0, f)); x, z = (u * .5 + .5).ravel(), (.5 - v * .5).ravel(); o = g.uniform(0, .12, 2)
+            if ax == 1: x, z = z, 1 - x                                                                          # keep fibres running along local z
+            uvs.append(np.stack([(.5 if ax == 2 else 0) + .02 + o[0] * .4 + x * .40, .02 + o[1] + z * .84], 1))
+    p, _, f = merge(ms); key = np.unique(p.round(5), axis=0, return_inverse=True)[1].ravel(); fn = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); acc = np.zeros((key.max() + 1, 3))
+    for i in range(3): np.add.at(acc, key[f[:, i]], fn)
+    n = acc[key]; n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); M = trimesh.transformations.euler_matrix(tilt[0], np.radians(rot), tilt[1], "sxyz")[:3, :3]
+    p = p @ M.T; return p + [cx, y - np.percentile(p[:, 1], 2), cz], n @ M.T, f, np.concatenate(uvs)
 
 # ---------- thin sheets: petals, leaves ----------
 def sheet(o, n, d, L, width, bend, R=26, C=15):
@@ -60,9 +123,9 @@ def tube(pts, r, m=8):
     p, n, f = grid(np.array(P)); return p, n, f
 
 pud = pudding()
-cubes = [cube(.09, -.36, .305, 27, TOP - .030, (-.06, 0)), cube(-.185, .15, .275, 14, TOP - .012, (.02, .03)), cube(.175, .20, .285, 33, TOP - .012, (.03, 0))]
-G.add("Mango_Cube_1", *cubes[0], (mango := G.material("Mango_Cube", .30, factor=(1.0, .545, .0), spec=.4, coat=(.55, .10), glow=.10)), None, (.70, .13, .0), power=1.9)
-for i in (1, 2): G.add(f"Mango_Cube_{i+1}", *cubes[i], mango, None, (.70, .13, .0), power=1.9)
+cubes = [chunk(.095, -.37, (.36, .285, .30), 24, TOP - .030, (-.07, .05), 3), chunk(-.185, .135, (.245, .285, .27), 12, TOP - .014, (.05, .07), 7), chunk(.180, .185, (.30, .250, .325), 36, TOP - .014, (.03, -.05), 12)]
+mc, mn, mr = mango_texture(); mango = G.material("Mango_Flesh", 1.0, mc, mn, spec=.65, coat=(.25, .16), glow=.09, rough_map=mr)
+for i, q in enumerate(cubes): G.add(f"Mango_Cube_{i+1}", *q[:3], mango, q[3], (.74, .19, .0), power=1.6)
 scene = trimesh.util.concatenate([pud] + [trimesh.Trimesh(c[0], c[2], process=False) for c in cubes])
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 rays = {"all": RayMeshIntersector(scene), "pud": RayMeshIntersector(pud)}; meshes = {"all": scene, "pud": pud}
@@ -79,8 +142,8 @@ S = 768; v, u = np.meshgrid((np.arange(S) + .5) / S, (np.arange(S) + .5) / S, in
 vein = nz((S, S), (90, 3.0)) * .6 + nz((S, S), (60, 8)) * .4; pn = nz((S, S), (60, 60))
 heart = t + .16 * s * s - .13 * s + .035 * vein + .03 * pn                       # pale heart, stronger on one side
 c = mix([255, 168, 204], [246, 44, 134], smooth(.16, .46, heart)); c = mix(c, [226, 0, 88], smooth(.40, .86, heart)); c = mix(c, [255, 226, 176], smooth(.21, .02, heart))
-c = c * (1 + .022 * vein)[..., None]; c = mix(c, [255, 120, 176], .45 * smooth(.95, 1, np.abs(s)) + .30 * smooth(.985, 1, t))
-pmat = G.material("Rose_Petal", .48, to8(c), normal_map(.0011 * vein, .8 / S, 1 / S), double=True, spec=.5, glow=.05)
+c = c * (1 + .014 * vein)[..., None]; c = mix(c, [255, 120, 176], .45 * smooth(.95, 1, np.abs(s)) + .30 * smooth(.985, 1, t))
+pmat = G.material("Rose_Petal", .48, to8(c), normal_map(.00035 * vein, .8 / S, 1 / S), double=True, spec=.5, glow=.05)
 def rose(t): t = np.clip(t, 0, 1); return .40 * t ** .50 * np.sqrt(np.clip(1 - t ** 4.2, 0, 1)) * 1.12 + .004
 def petal(name, px, py, L, d, on="pud", cup=.55, lift=.018, n=None, curl=.10, seed=0, drape=True):
     o, nn = at(px, py, on); n = unit(nn if n is None else n); a = frame(n, d)[1]; k = np.random.default_rng(seed).uniform(0, 6)

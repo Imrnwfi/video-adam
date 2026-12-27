@@ -45,11 +45,13 @@ class Glb:
         b = io.BytesIO(); Image.fromarray(img).save(b, "JPEG", quality=q, subsampling=0)
         s.G["images"].append(dict(name=name, mimeType="image/jpeg", bufferView=s._view(b.getvalue()))); s.G["textures"].append(dict(source=len(s.G["images"]) - 1, sampler=0))
         return dict(index=len(s.G["textures"]) - 1)
-    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None, double=False, spec=None, glow=0):
+    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None, double=False, spec=None, glow=0, rough_map=None):
         """spec: dielectric specular strength. glow: self-lit share of the colour map, a cheap stand-in for translucency."""
         p = dict(metallicFactor=0, roughnessFactor=rough, baseColorFactor=[*factor, 1]); m = dict(name=name, pbrMetallicRoughness=p)
         if color is not None: p["baseColorTexture"] = s._tex(color, name + "_color")
         if normal is not None: m["normalTexture"] = s._tex(normal, name + "_normal")
+        if rough_map is not None:          # 0..1 array, multiplied by rough
+            p["metallicRoughnessTexture"] = s._tex(to8(np.stack([np.full_like(rough_map, 1.), rough_map, np.zeros_like(rough_map)], -1) * 255), name + "_roughness", 88)
         if double: m["doubleSided"] = True
         if glow:
             m["emissiveFactor"] = [glow * f for f in factor]
