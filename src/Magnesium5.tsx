@@ -3,7 +3,7 @@ import React from 'react';
 import {AbsoluteFill, Audio, Img, Sequence, staticFile, useVideoConfig} from 'remotion';
 import {Handle3} from './s3/ui3';
 import captions from './captions-magnesium5.json';
-import {C, cam, clamp, drop, ell, face, Expr, line, noiseTex, OUT, Pix, PH, poly, PW, rect, rr, sEll, ss, txt, vgrad} from './p1/pix1';
+import {C, cam, cellsTex, clamp, drop, ell, face, Expr, line, noiseTex, OUT, Pix, PH, poly, PW, rect, rr, sEll, ss, txt, vgrad} from './p1/pix1';
 import {Badge, buildPhrases, Burst, Caption1, F_PIX, Flash, Hud, INK, NameTag, popK, useT, YEL, ZoomBracket} from './p1/ui1';
 import {bag, siren, sparkles} from './Oyster1';
 
@@ -403,20 +403,76 @@ const ICONS: {at: number; x: number; y: number; f: (c: C, x: number, y: number, 
   {at: 36.9, x: 46, y: 290, f: sun},
   {at: 39.79, x: 224, y: 290, f: bolt},
 ];
-const drawProd = (c: C, t: number) => {
-  vgrad(c, -100, 600, ['#8FD3FF', '#A884F3'], -200, 470);
-  // diagonal pastel band
-  poly(c, [180, -20, 300, -20, 300, 520, 60, 520], {fill: 'rgba(234,173,237,0.65)', stroke: null});
-  for (let i = 0; i < 26; i++) {
-    const x = rr(i) * 280;
-    const y = ((rr(i + 7) * 500 - t * 8 * (1 + rr(i + 2))) % 500 + 500) % 500;
-    ell(c, x, y, 3, 3, {fill: 'rgba(255,255,255,0.5)', stroke: null});
+const neuron = (c: C, x: number, y: number, r: number, t: number, seed: number) => {
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rr(seed + i) * 0.6;
+    const L = r * (2.4 + rr(seed * 3 + i) * 1.6);
+    const mx = x + Math.cos(a) * L * 0.55 + Math.sin(a) * r * 0.5;
+    const my = y + Math.sin(a) * L * 0.55 - Math.cos(a) * r * 0.5;
+    const ex = x + Math.cos(a) * L;
+    const ey = y + Math.sin(a) * L;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(mx, my, ex, ey);
+    c.strokeStyle = OUT;
+    c.lineWidth = 3.4;
+    c.stroke();
+    c.strokeStyle = '#ED8099';
+    c.lineWidth = 1.8;
+    c.stroke();
+    // signal pulse travelling outwards
+    const k = (t * 0.9 + rr(seed + i * 5)) % 1;
+    const px = (1 - k) * (1 - k) * x + 2 * (1 - k) * k * mx + k * k * ex;
+    const py = (1 - k) * (1 - k) * y + 2 * (1 - k) * k * my + k * k * ey;
+    ell(c, px, py, 1.8, 1.8, {fill: '#FBFF86', stroke: null});
   }
-  // pixel podium
-  ell(c, 135, 320, 70, 14, {fill: '#6B3E75', lw: 1.8});
-  rect(c, 65, 320, 140, 22, {fill: '#905EA9', stroke: null});
-  ell(c, 135, 342, 70, 14, {fill: '#905EA9', lw: 1.8});
-  ell(c, 135, 318, 70, 14, {fill: '#EAADED', lw: 1.8});
+  sEll(c, x, y, r, r * 0.9, '#F68181', '#CF657F', '#FDCBB0');
+  ell(c, x + r * 0.15, y + r * 0.1, r * 0.38, r * 0.36, {fill: '#A24B6F', lw: 1});
+};
+const drawProd = (c: C, t: number) => {
+  // inside the body: warm organic tissue cavity
+  vgrad(c, -100, 600, ['#7A3045', '#A24B6F', '#753C54'], -200, 470);
+  ell(c, 135, 230, 150, 210, {fill: 'rgba(237,128,153,0.35)', stroke: null});
+  // tissue walls (left + right) with cells
+  cellsTex(c, -30, -20, 70, 520, '#CF657F', '#7A3045', '#F68181', 26, 3, 7, 13);
+  cellsTex(c, 230, -20, 70, 520, '#CF657F', '#7A3045', '#F68181', 26, 11, 7, 13);
+  // blood vessels
+  for (const [x0, seed] of [[18, 1], [252, 2]] as [number, number][]) {
+    c.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const y = -20 + i * 22;
+      const x = x0 + Math.sin(i * 0.7 + seed + t * 0.6) * 7;
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.strokeStyle = OUT;
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = '#C32454';
+    c.lineWidth = 4.4;
+    c.stroke();
+    for (let i = 0; i < 5; i++) {
+      const y = ((i * 110 + t * 40 * (seed === 1 ? 1 : -1)) % 520 + 520) % 520 - 20;
+      ell(c, x0 + Math.sin(((y + 20) / 22) * 0.7 + seed + t * 0.6) * 7, y, 2.6, 1.8, {fill: '#E83B3B', lw: 0.8});
+    }
+  }
+  // neurons in the back
+  neuron(c, 92, 60, 9, t, 4);
+  neuron(c, 190, 200, 7, t, 9);
+  neuron(c, 80, 250, 6, t, 15);
+  neuron(c, 175, 420, 8, t, 21);
+  // floating particles
+  for (let i = 0; i < 22; i++) {
+    const x = 40 + rr(i) * 190;
+    const y = ((rr(i + 7) * 500 - t * 8 * (1 + rr(i + 2))) % 500 + 500) % 500;
+    ell(c, x, y, 1.5 + (i % 3), 1.5 + (i % 3), {fill: 'rgba(253,203,176,0.55)', stroke: null});
+  }
+  // soft membrane platform
+  ell(c, 135, 322, 74, 16, {fill: '#831C5D', lw: 1.8});
+  rect(c, 61, 318, 148, 20, {fill: '#C32454', stroke: null});
+  ell(c, 135, 340, 74, 16, {fill: '#C32454', lw: 1.8});
+  ell(c, 135, 318, 74, 16, {fill: '#F04F78', lw: 1.8});
+  for (let i = 0; i < 7; i++) ell(c, 85 + i * 17, 318 + Math.sin(i * 2) * 4, 5, 2.4, {fill: '#ED8099', stroke: null});
   sparkles(c, t, 26, '#FFFFFF');
   for (const ic of ICONS) {
     const k = popK(t, ic.at, 0.3);
