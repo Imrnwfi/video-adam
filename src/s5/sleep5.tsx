@@ -30,6 +30,66 @@ const cnv = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, 
   return t;
 };
 
+
+/* ---------- surface helpers: procedural noise, normal + roughness maps, fresnel rim ---------- */
+const vnoise = (() => {
+  const P = Array.from({length: 512}, (_, i) => Math.floor(rr(i + 77) * 256));
+  const f = (x: number) => x * x * (3 - 2 * x);
+  const h = (i: number, j: number) => P[(P[i & 255] + j) & 255] / 255;
+  return (x: number, y: number) => {
+    const i = Math.floor(x), j = Math.floor(y), u = f(x - i), v = f(y - j);
+    return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
+  };
+})();
+const fbm = (x: number, y: number) => vnoise(x, y) * 0.5 + vnoise(x * 2.1, y * 2.1) * 0.27 + vnoise(x * 4.3, y * 4.3) * 0.15 + vnoise(x * 8.7, y * 8.7) * 0.08;
+// height field → canvas textures (colour / normal / roughness)
+const fieldTex = (n: number, rep: number, height: (x: number, y: number) => number, paint: (x: number, y: number, h: number) => [number, number, number], rough: (x: number, y: number, h: number) => number, bump = 2.5) => {
+  const H = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) H[y * n + x] = height(x / n, y / n);
+  const mk = (fn: (x: number, y: number, d: ImageData['data'], k: number) => void, srgb: boolean) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = n;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) fn(x, y, img.data, (y * n + x) * 4);
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rep, rep);
+    t.anisotropy = 8;
+    return t;
+  };
+  const at = (x: number, y: number) => H[((y + n) % n) * n + ((x + n) % n)];
+  const map = mk((x, y, d, k) => {
+    const [r, g, b] = paint(x / n, y / n, at(x, y));
+    d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+  }, true);
+  const normalMap = mk((x, y, d, k) => {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * bump;
+    const dy = (at(x, y + 1) - at(x, y - 1)) * bump;
+    const l = Math.hypot(dx, dy, 1);
+    d[k] = (-dx / l * 0.5 + 0.5) * 255; d[k + 1] = (dy / l * 0.5 + 0.5) * 255; d[k + 2] = (1 / l * 0.5 + 0.5) * 255; d[k + 3] = 255;
+  }, false);
+  const roughnessMap = mk((x, y, d, k) => {
+    const v = Math.max(0, Math.min(1, rough(x / n, y / n, at(x, y)))) * 255;
+    d[k] = v; d[k + 1] = v; d[k + 2] = v; d[k + 3] = 255;
+  }, false);
+  return {map, normalMap, roughnessMap};
+};
+// fresnel rim: patches a standard/physical material so its edges glow in the key light's colour
+export const rim = (color: string, strength = 0.6, power = 3) => {
+  const c = new THREE.Color(color);
+  const fn = (sh: {uniforms: Record<string, {value: unknown}>; fragmentShader: string}) => {
+    sh.uniforms.rimCol = {value: c};
+    sh.fragmentShader = sh.fragmentShader
+      .replace('void main() {', `uniform vec3 rimCol;\nvoid main() {`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n  float fr = pow(1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0), ${power.toFixed(1)});\n  totalEmissiveRadiance += rimCol * fr * ${strength.toFixed(2)};`);
+  };
+  return fn;
+};
+const rimKey = (color: string, strength = 0.6) => () => `rim${color}${strength}`;
+
 // bed geometry: centred at origin, head (pillows) at -z
 export const BED = {w: 1.7, l: 2.2, top: 0.56};
 
@@ -51,27 +111,32 @@ const Sheet: React.FC = () => {
     g.computeVertexNormals();
     return g;
   }, []);
-  const map = useMemo(
+  // cotton weave: fine woven bumps + soft procedural noise, slightly rougher in the folds
+  const fab = useMemo(
     () =>
-      cnv(512, 512, (g) => {
-        g.fillStyle = '#FBFAF8';
-        g.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 4000; i++) {
-          g.fillStyle = `rgba(200,200,215,${0.05 + rr(i) * 0.05})`;
-          g.fillRect(rr(i + 3) * 512, rr(i + 7) * 512, 1.5, 1.5);
-        }
-      }, 3),
+      fieldTex(
+        256,
+        6,
+        (x, y) => 0.5 * Math.sin(x * 256 * Math.PI) * Math.sin(y * 256 * Math.PI) * 0.35 + fbm(x * 12, y * 12) * 0.6,
+        (x, y, h) => {
+          const v = 246 + h * 8;
+          return [v, v, v + 3];
+        },
+        (x, y, h) => 0.85 + h * 0.12,
+        3,
+      ),
     [],
   );
+  const map = fab.map;
   return (
     <group>
       <mesh geometry={geo} position={[0, BED.top, 0]} receiveShadow>
-        <meshPhysicalMaterial map={map} color="#FFFFFF" roughness={0.92} sheen={1} sheenColor="#FFFFFF" sheenRoughness={0.6} />
+        <meshPhysicalMaterial map={map} normalMap={fab.normalMap} normalScale={new THREE.Vector2(0.35, 0.35)} roughnessMap={fab.roughnessMap} color="#FFFFFF" roughness={1} sheen={1} sheenColor="#FFFFFF" sheenRoughness={0.6} onBeforeCompile={rim('#C9D6FF', 0.35)} customProgramCacheKey={rimKey('#C9D6FF', 0.35)} />
       </mesh>
       {/* sheet skirt hanging over the sides */}
       <mesh position={[0, BED.top - 0.17, 0]} receiveShadow>
         <boxGeometry args={[BED.w + 0.06, 0.34, BED.l + 0.06]} />
-        <meshPhysicalMaterial map={map} color="#FBFAF8" roughness={0.95} sheen={1} sheenColor="#FFFFFF" />
+        <meshPhysicalMaterial map={map} normalMap={fab.normalMap} normalScale={new THREE.Vector2(0.3, 0.3)} color="#FBFAF8" roughness={0.95} sheen={1} sheenColor="#FFFFFF" />
       </mesh>
     </group>
   );
@@ -91,7 +156,7 @@ const Pillow: React.FC<{p: [number, number, number]; r?: number}> = ({p, r = 0})
   }, []);
   return (
     <mesh geometry={geo} position={p} rotation={[0.08, r, 0]} castShadow receiveShadow>
-      <meshPhysicalMaterial color="#FFFFFF" roughness={0.9} sheen={1} sheenColor="#F4F0FF" />
+      <meshPhysicalMaterial color="#FFFFFF" roughness={0.9} sheen={1} sheenColor="#F4F0FF" onBeforeCompile={rim('#D8E0FF', 0.3)} customProgramCacheKey={rimKey('#D8E0FF', 0.3)} />
     </mesh>
   );
 };
@@ -113,33 +178,128 @@ const Duvet: React.FC = () => {
   );
 };
 
+
+/* ---------- volumetric light shaft from the side window, with dust drifting in it ---------- */
+const SHAFT_VS = `varying vec3 vP; varying vec3 vN; varying vec3 vW;
+void main(){ vP = position; vN = normalize(normalMatrix * normal); vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; gl_Position = projectionMatrix * mv; }`;
+const SHAFT_FS = `uniform vec3 col; uniform float str; uniform float len; varying vec3 vP; varying vec3 vN; varying vec3 vW;
+void main(){ float along = clamp((vP.y + len*0.5)/len, 0.0, 1.0);
+  float edge = pow(abs(vN.z), 1.5);
+  float n = 0.75 + 0.25*sin(vW.x*9.0 + vW.z*13.0) * sin(vW.y*7.0);
+  float a = str * smoothstep(0.0, 0.25, along) * edge * n * (0.35 + 0.65*along);
+  gl_FragColor = vec4(col * a, a); }`;
+const Shaft: React.FC<{color: string; strength: number; t: number}> = ({color, strength, t}) => {
+  const from = new THREE.Vector3(-2.25, 1.6, 0.1);
+  const to = new THREE.Vector3(0.2, 0.0, -0.05);
+  const dir = to.clone().sub(from);
+  const len = dir.length();
+  const mid = from.clone().add(to).multiplyScalar(0.5);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
+  const mat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {col: {value: new THREE.Color(color)}, str: {value: strength}, len: {value: len}},
+        vertexShader: SHAFT_VS,
+        fragmentShader: SHAFT_FS,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+      }),
+    [color, strength, len],
+  );
+  return (
+    <group>
+      <mesh position={mid} quaternion={q} material={mat} renderOrder={5}>
+        <cylinderGeometry args={[0.95, 0.6, len, 32, 1, true]} />
+      </mesh>
+      {Array.from({length: 40}, (_, i) => {
+        const k = rr(i + 300);
+        const p = from.clone().lerp(to, 0.15 + k * 0.8);
+        const o = (rr(i + 301) - 0.5) * 0.9;
+        return (
+          <mesh key={i} position={[p.x + Math.sin(t * 0.3 + i) * 0.05, p.y + o * 0.6 + Math.sin(t * 0.4 + i * 2) * 0.04, p.z + o]}>
+            <sphereGeometry args={[0.006 + rr(i + 302) * 0.006, 6, 6]} />
+            <meshBasicMaterial color={color} transparent opacity={0.7} toneMapped={false} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+
+/* ---------- baked ambient occlusion: soft dark decals where surfaces meet ---------- */
+const aoTex = (() => {
+  let t: THREE.Texture | null = null;
+  return () => {
+    if (t) return t;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    g.filter = 'blur(14px)';
+    g.fillStyle = '#000';
+    g.beginPath();
+    g.roundRect(28, 28, 72, 72, 22);
+    g.fill();
+    t = new THREE.CanvasTexture(c);
+    return t;
+  };
+})();
+const AO: React.FC<{p: [number, number, number]; s: [number, number]; o?: number; r?: [number, number, number]}> = ({p, s, o = 0.5, r = [-Math.PI / 2, 0, 0]}) => {
+  const map = useMemo(aoTex, []);
+  return (
+    <mesh position={p} rotation={r} renderOrder={2}>
+      <planeGeometry args={s} />
+      <meshBasicMaterial map={map} transparent opacity={o} depthWrite={false} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
+  );
+};
+
 /* ---------- bedroom ---------- */
-const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock = '02:00'}) => {
-  const floor = useMemo(
+const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, t, clock = '02:00'}) => {
+  // oak planks: grain noise (colour), plank grooves + grain (normal), worn vs varnished patches (roughness)
+  const wood = useMemo(
     () =>
-      cnv(512, 512, (g) => {
-        for (let i = 0; i < 8; i++) {
-          g.fillStyle = ['#A9825E', '#9E7754', '#B28C67'][i % 3];
-          g.fillRect(0, i * 64, 512, 64);
-          g.fillStyle = 'rgba(60,40,20,0.35)';
-          g.fillRect(0, i * 64, 512, 2);
-          g.fillRect(((i * 197) % 512), i * 64, 2, 64);
-        }
-      }, 4),
+      fieldTex(
+        512,
+        2,
+        (x, y) => {
+          const row = Math.floor(y * 8);
+          const gy = (y * 8) % 1;
+          const groove = gy < 0.025 || gy > 0.975 ? -1 : 0;
+          const cut = (x + row * 0.37) % 1 < 0.006 ? -1 : 0;
+          const grain = Math.sin((x * 40 + fbm(x * 3 + row, y * 30) * 6) * Math.PI) * 0.12;
+          return groove + cut + grain;
+        },
+        (x, y, h) => {
+          const row = Math.floor(y * 8);
+          const tone = [0, 0.08, -0.05, 0.04, -0.08, 0.06, -0.02, 0.1][row];
+          const n = fbm(x * 6 + row * 3, y * 40);
+          const k = 0.82 + tone + n * 0.22 + h * 0.25;
+          return [176 * k, 132 * k, 92 * k];
+        },
+        (x, y, h) => (h < -0.5 ? 0.95 : 0.35 + fbm(x * 4, y * 4) * 0.4),
+        4,
+      ),
     [],
   );
-  const wall = useMemo(
+  const plaster = useMemo(
     () =>
-      cnv(256, 256, (g) => {
-        g.fillStyle = '#E9E2F0';
-        g.fillRect(0, 0, 256, 256);
-        for (let x = 0; x < 256; x += 32) {
-          g.fillStyle = 'rgba(160,140,190,0.12)';
-          g.fillRect(x, 0, 12, 256);
-        }
-      }, 3),
+      fieldTex(
+        256,
+        3,
+        (x, y) => fbm(x * 20, y * 20) * 0.6 + (((x * 8) % 1) < 0.35 ? 0.15 : 0),
+        (x, y, h) => {
+          const k = 0.95 + h * 0.06;
+          return [233 * k, 226 * k, 240 * k];
+        },
+        () => 0.92,
+        1.5,
+      ),
     [],
   );
+  const wall = plaster.map;
   const clockTex = useMemo(
     () =>
       cnv(256, 128, (g) => {
@@ -153,28 +313,41 @@ const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock =
       }),
     [clock],
   );
+  // lamp-shade glow: brightest where the bulb sits, fading to the rims (light scattering through fabric)
+  const shadeGlow = useMemo(
+    () =>
+      cnv(64, 64, (g) => {
+        const gr = g.createLinearGradient(0, 0, 0, 64);
+        gr.addColorStop(0, '#555');
+        gr.addColorStop(0.55, '#FFF');
+        gr.addColorStop(1, '#888');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 64);
+      }),
+    [],
+  );
   const night = set === 'night';
   const lilac = set === 'lilac';
   const glass = night ? '#3B5CB8' : lilac ? '#C9B4F4' : '#FFE2B0';
   return (
     <group>
       {/* floor + rug */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[9, 9]} />
-        <meshStandardMaterial map={floor} roughness={0.7} />
+        <meshStandardMaterial map={wood.map} normalMap={wood.normalMap} normalScale={new THREE.Vector2(0.8, 0.8)} roughnessMap={wood.roughnessMap} roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.2, 0.005, 1.6]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.2, 0.005, 1.6]} receiveShadow>
         <circleGeometry args={[1.1, 48]} />
         <meshStandardMaterial color="#CBB8E8" roughness={1} />
       </mesh>
       {/* walls */}
       <mesh position={[0, 1.6, -1.55]} receiveShadow>
         <planeGeometry args={[9, 3.2]} />
-        <meshStandardMaterial map={wall} roughness={0.95} />
+        <meshStandardMaterial map={wall} normalMap={plaster.normalMap} normalScale={new THREE.Vector2(0.5, 0.5)} roughness={0.95} />
       </mesh>
       <mesh position={[-2.3, 1.6, 1]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
         <planeGeometry args={[7, 3.2]} />
-        <meshStandardMaterial map={wall} roughness={0.95} />
+        <meshStandardMaterial map={wall} normalMap={plaster.normalMap} normalScale={new THREE.Vector2(0.5, 0.5)} roughness={0.95} />
       </mesh>
       {/* side window (left wall) */}
       <group position={[-2.28, 1.55, 0.1]} rotation={[0, Math.PI / 2, 0]}>
@@ -208,6 +381,7 @@ const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock =
           </mesh>
         ))}
       </group>
+      {set !== 'lilac' && <Shaft color={night ? '#8EA8FF' : '#FFD8A0'} strength={night ? 0.16 : 0.2} t={t} />}
       {/* bed frame + headboard */}
       <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
         <boxGeometry args={[BED.w + 0.12, 0.4, BED.l + 0.1]} />
@@ -222,6 +396,14 @@ const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock =
         <meshPhysicalMaterial color="#9C86C8" roughness={0.8} sheen={1} sheenColor="#E8DDFF" />
       </mesh>
       <Sheet />
+      {/* AO: bed on the floor, bed against the wall, pillows on the sheet, nightstand + lamp */}
+      <AO p={[0, 0.006, 0.02]} s={[BED.w + 0.9, BED.l + 0.9]} o={0.55} />
+      <AO p={[0, 0.7, -1.53]} s={[BED.w + 0.8, 1.6]} o={0.35} r={[0, 0, 0]} />
+      <AO p={[-0.4, BED.top + 0.035, -BED.l / 2 + 0.32]} s={[0.85, 0.6]} o={0.35} />
+      <AO p={[0.4, BED.top + 0.035, -BED.l / 2 + 0.32]} s={[0.85, 0.6]} o={0.35} />
+      <AO p={[0, BED.top + 0.035, -BED.l / 2 + 0.1]} s={[BED.w + 0.1, 0.4]} o={0.3} />
+      <AO p={[1.35, 0.007, -0.95]} s={[0.95, 0.85]} o={0.5} />
+      <AO p={[1.25, 0.565, -0.95]} s={[0.32, 0.32]} o={0.35} />
       <Pillow p={[-0.4, BED.top + 0.1, -BED.l / 2 + 0.3]} r={0.05} />
       <Pillow p={[0.4, BED.top + 0.1, -BED.l / 2 + 0.3]} r={-0.05} />
       <Duvet />
@@ -237,8 +419,14 @@ const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock =
         </mesh>
         <mesh position={[-0.1, 0.8, 0]} castShadow>
           <cylinderGeometry args={[0.1, 0.15, 0.22, 24, 1, true]} />
-          <meshStandardMaterial color="#FFF3DD" emissive={set === 'night' ? '#FFB860' : set === 'lilac' ? '#D9A8FF' : '#FFE0B0'} emissiveIntensity={set === 'morning' ? 0.2 : 1.6} side={THREE.DoubleSide} />
+          <meshPhysicalMaterial color="#FFF3DD" emissiveMap={shadeGlow} emissive={set === 'night' ? '#FFB860' : set === 'lilac' ? '#D9A8FF' : '#FFE0B0'} emissiveIntensity={set === 'morning' ? 0.25 : 2.2} transmission={0.35} thickness={0.05} roughness={0.8} side={THREE.DoubleSide} />
         </mesh>
+        {set !== 'morning' && (
+          <mesh position={[-0.1, 0.76, 0]}>
+            <sphereGeometry args={[0.035, 16, 12]} />
+            <meshBasicMaterial color={set === 'night' ? '#FFD9A0' : '#F0D4FF'} toneMapped={false} />
+          </mesh>
+        )}
         <group position={[0.14, 0.62, 0.12]} rotation={[0, -0.5, 0]}>
           <mesh>
             <boxGeometry args={[0.18, 0.1, 0.07]} />
@@ -275,16 +463,18 @@ const Puff: React.FC<{p: [number, number, number]; s: number; c?: string}> = ({p
     ].map(([x, y, z, r], i) => (
       <mesh key={i} position={[x, y, z]} castShadow>
         <sphereGeometry args={[r, 32, 24]} />
-        <meshPhysicalMaterial color={c} roughness={0.95} sheen={1} sheenColor="#FFFFFF" />
+        <meshPhysicalMaterial color={c} roughness={0.95} sheen={1} sheenColor="#FFFFFF" transmission={0.08} thickness={0.6} onBeforeCompile={rim('#FFFFFF', 0.5, 2)} customProgramCacheKey={rimKey('#FFFFFF', 0.5)} />
       </mesh>
     ))}
   </group>
 );
 export const Podium: React.FC = () => (
   <group>
+    <AO p={[0, 0.006, 0]} s={[2.4, 2.4]} o={0.4} />
+    <AO p={[-0.12, 0.41, -0.25]} s={[1.1, 0.5]} o={0.35} />
     <mesh position={[0, 0.2, 0]} castShadow receiveShadow>
       <cylinderGeometry args={[0.75, 0.8, 0.4, 64]} />
-      <meshPhysicalMaterial color="#E9DDFF" roughness={0.6} clearcoat={0.4} />
+      <meshPhysicalMaterial color="#E9DDFF" roughness={0.6} clearcoat={0.4} onBeforeCompile={rim('#FFFFFF', 0.45)} customProgramCacheKey={rimKey('#FFFFFF', 0.45)} />
     </mesh>
     <mesh position={[0, 0.405, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <circleGeometry args={[0.75, 64]} />
@@ -342,7 +532,7 @@ export const Pack3D: React.FC<{h?: number}> = ({h = 1.1}) => {
     <group>
       <mesh position={[0, h / 2, 0]} castShadow>
         <planeGeometry args={[w, h]} />
-        <meshStandardMaterial map={tx} transparent alphaTest={0.5} roughness={0.45} metalness={0} side={THREE.FrontSide} />
+        <meshPhysicalMaterial map={tx} transparent alphaTest={0.5} roughness={0.32} clearcoat={0.5} clearcoatRoughness={0.25} metalness={0} side={THREE.FrontSide} />
       </mesh>
       <mesh position={[0, h / 2, -0.012]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[w * 0.96, h * 0.96]} />
@@ -385,7 +575,7 @@ export const Pants3D: React.FC<{stretch?: number}> = ({stretch = 0}) => {
       }),
     [],
   );
-  const mat = <meshPhysicalMaterial map={map} roughness={0.9} sheen={1} sheenColor="#FFFFFF" />;
+  const mat = <meshPhysicalMaterial map={map} roughness={0.95} sheen={1} sheenColor="#FFFFFF" sheenRoughness={0.4} transmission={0.06} thickness={0.3} onBeforeCompile={rim('#FFFFFF', 0.55, 2.5)} customProgramCacheKey={rimKey('#FFFFFF', 0.55)} />;
   const cuffMat = <meshPhysicalMaterial map={band} roughness={0.85} sheen={1} sheenColor="#FFFFFF" />;
   const legX = 0.17 * (1 + sk * 0.25);
   return (
@@ -471,7 +661,7 @@ export const SWorld: React.FC<{t: number; set: SSet; cam: Cam; blobs?: THREE.Vec
         <>
           <hemisphereLight args={['#33447A', '#140F1E', 0.35]} />
           <directionalLight target={tgt} position={[-6, 3.4, 0.3]} color="#9DB4FF" intensity={2.1 * spot} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={12} shadow-blurSamples={24} />
-          <pointLight position={[1.25, 0.82, -0.95]} color="#FFC98A" intensity={2.2} distance={4.5} decay={1.6} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-radius={10} shadow-bias={-0.002} />
+          <pointLight position={[1.25, 0.82, -0.95]} color="#FFC98A" intensity={2.2} distance={4.5} decay={1.6} />
         </>
       )}
       {set === 'morning' && (
@@ -484,7 +674,7 @@ export const SWorld: React.FC<{t: number; set: SSet; cam: Cam; blobs?: THREE.Vec
         <>
           <hemisphereLight args={['#FFFFFF', '#B89CE8', 0.9]} />
           <directionalLight target={tgt} position={[-6, 3.0, 0.4]} color="#E6D4FF" intensity={2.2} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={12} shadow-blurSamples={24} />
-          <pointLight position={[1.25, 0.82, -0.95]} color="#D9A8FF" intensity={2.6} distance={5} decay={1.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-radius={10} shadow-bias={-0.002} />
+          <pointLight position={[1.25, 0.82, -0.95]} color="#D9A8FF" intensity={2.6} distance={5} decay={1.4} />
         </>
       )}
       <Bedroom set={set} t={t} clock={clock} />
