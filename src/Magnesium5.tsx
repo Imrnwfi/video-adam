@@ -7,12 +7,12 @@ import {C, cam, cellsTex, clamp, drop, ell, face, Expr, line, noiseTex, OUT, Pix
 import {Badge, buildPhrases, Burst, Caption1, F_PIX, Flash, Hud, INK, NameTag, popK, useT, YEL, ZoomBracket} from './p1/ui1';
 import {bag, siren, sparkles} from './Oyster1';
 
-export const MAG5_S = 59.9;
+export const MAG5_S = 58.0;
 
 const KEYS = ['otak', '2', 'zoom', 'replay!', '2018,', 'mesej', 'makan', 'diam', 'degil.', 'stres,', 'brek', 'standby,', 'nhf', 'albion®', 'perut.', 'l-theanine', 'd3', 'b6', 'timer', 'pinggang,', 'jantung', 'ubat,', 'doktor', 'beg', 'panggung'];
 const PHRASES = buildPhrases(captions as any, KEYS.map((k) => k.replace(/[^\p{L}\p{N}-]/gu, '')), 4);
 
-const T = {hook: 0, zoom: 3.5, dive: 4.0, ctrl: 7.2, shout: 17.1, brake: 20.25, prod: 27.1, timer: 45.15, klinik: 50.35, cta: 55.7};
+const T = {hook: 0, zoom: 3.3, dive: 3.7, ctrl: 5.25, shout: 15.18, brake: 18.33, prod: 25.18, timer: 43.23, klinik: 48.43, cta: 53.78};
 
 const SKIN = '#FCA790';
 const SKIN_D = '#E6904E';
@@ -213,7 +213,7 @@ const MAT = [
 const END = 31;
 const matAt = (w: number) => (w >= 20 ? MAT[2] : w >= 10 ? MAT[1] : MAT[0]);
 const diveP = (t: number) => {
-  const u = clamp((t - T.dive) / 2.9);
+  const u = clamp((t - T.dive) / 1.45);
   return (0.65 * u + 0.35 * ss(0, 1, u)) * (END - 0.9);
 };
 const drawDive = (c: C, t: number) => {
@@ -279,7 +279,7 @@ const drawDive = (c: C, t: number) => {
     ell(c, cx, cy, rx, ry, {stroke: OUT, lw: 1.6});
   }
   // light at the end grows into the cut
-  const dk = ss(6.65, T.ctrl, t);
+  const dk = ss(4.95, T.ctrl, t);
   if (dk > 0) ell(c, cx, cy, 10 + dk * 220, 18 + dk * 380, {fill: 'rgba(255,255,255,0.9)', stroke: null});
   // speed streaks
   for (let i = 0; i < 24; i++) {
@@ -378,11 +378,11 @@ const console_ = (c: C, t: number, press: number, label = 'REPLAY') => {
 };
 
 const drawCtrl = (c: C, t: number) => {
-  const red = ss(10.45, 10.85, t);
+  const red = ss(8.4, 8.8, t);
   ctrlRoom(c, t, red, 0);
   if (red > 0) siren(c, 236, 36, 0.9, t);
-  const press = [10.29, 11.38, 13.07, 14.19, 15.5].some((a) => t > a - 0.05 && t < a + (a === 10.29 ? 0.45 : 0.25)) ? 1 : 0;
-  const giddy = t > 10.75;
+  const press = [8.25, 9.25, 10.71, 11.96, 13.39].some((a) => t > a - 0.05 && t < a + (a === 8.25 ? 0.45 : 0.25)) ? 1 : 0;
+  const giddy = t > 8.7;
   const hop = giddy ? Math.abs(Math.sin(t * 7)) * 4 : 0;
   otak(c, 120, 282, 1.5, {expr: giddy ? 'evil' : 'happy', armR: press ? 1.9 : 0.6 + Math.sin(t * 3) * 0.2, armL: giddy ? 2.4 + Math.sin(t * 12) * 0.3 : 0.3, hop}, t);
   console_(c, t, press);
@@ -440,7 +440,7 @@ const drawBrake = (c: C, t: number) => {
   const lx = 206;
   rect(c, lx - 28, 260, 56, 40, {fill: '#625565', lw: 1.8}, 3);
   rect(c, lx - 4, 210, 8, 4, {fill: '#3E3546', stroke: null});
-  const jam = t > 24.2 ? Math.sin(t * 38) * 0.06 : 0;
+  const jam = t > 22.28 ? Math.sin(t * 38) * 0.06 : 0;
   c.save();
   c.translate(lx, 270);
   c.rotate(-0.55 + jam);
@@ -448,11 +448,11 @@ const drawBrake = (c: C, t: number) => {
   ell(c, 0, -64, 8, 8, {fill: '#E83B3B', lw: 1.4});
   c.restore();
   // chains + lock = stuck
-  if (t > 25.4) {
+  if (t > 23.48) {
     for (let i = 0; i < 4; i++) ell(c, lx - 18 + i * 9, 262, 4, 3, {fill: '#9BABB2', lw: 1});
     rect(c, lx + 14, 258, 10, 10, {fill: '#F9C22B', lw: 1.2}, 1);
   }
-  const pulling = t > 24.1;
+  const pulling = t > 22.18;
   const lean = pulling ? Math.sin(t * 9) * 0.08 - 0.25 : 0;
   otak(c, pulling ? 168 : 138, 284, 1.3, {expr: pulling ? 'panic' : 'think', armR: pulling ? 2.3 : 0.4, armL: pulling ? 2.1 : 0.3, tilt: lean}, t);
   rect(c, -20, 300, 310, 40, {fill: '#625565', lw: 1.8});
@@ -501,10 +501,10 @@ const bolt = (c: C, x: number, y: number, s: number, t: number) => {
   }
 };
 const ICONS: {at: number; x: number; y: number; f: (c: C, x: number, y: number, s: number, t: number) => void}[] = [
-  {at: 33.57, x: 46, y: 118, f: (c, x, y, s) => shield(c, x, y, s)},
-  {at: 37.67, x: 224, y: 118, f: leaf},
-  {at: 39.4, x: 46, y: 290, f: sun},
-  {at: 42.29, x: 224, y: 290, f: bolt},
+  {at: 31.65, x: 46, y: 118, f: (c, x, y, s) => shield(c, x, y, s)},
+  {at: 35.75, x: 224, y: 118, f: leaf},
+  {at: 37.48, x: 46, y: 290, f: sun},
+  {at: 40.37, x: 224, y: 290, f: bolt},
 ];
 const neuron = (c: C, x: number, y: number, r: number, t: number, seed: number) => {
   for (let i = 0; i < 6; i++) {
@@ -587,7 +587,7 @@ const drawProd = (c: C, t: number) => {
 };
 
 const drawTimer = (c: C, t: number) => {
-  const blue = ss(48.1, 49.1, t);
+  const blue = ss(46.18, 47.18, t);
   ctrlRoom(c, t, 1 - blue, blue);
   if (blue < 0.5) siren(c, 236, 36, 0.9, t);
   // big timer on wall
@@ -595,7 +595,7 @@ const drawTimer = (c: C, t: number) => {
   const cy = 112;
   ell(c, cx, cy, 52, 52, {fill: '#FFFFFF', lw: 2.4});
   ell(c, cx, cy, 46, 46, {fill: '#F4F4F4', stroke: '#2E222F', lw: 1.2});
-  const p = ss(45.4, 49.7, t);
+  const p = ss(43.48, 47.78, t);
   c.beginPath();
   c.moveTo(cx, cy);
   c.arc(cx, cy, 44, -Math.PI / 2 + Math.PI, -Math.PI / 2 + Math.PI + p * Math.PI * 1.5);
@@ -611,10 +611,10 @@ const drawTimer = (c: C, t: number) => {
   ell(c, cx, cy, 4, 4, {fill: OUT, stroke: null});
   rect(c, cx - 8, cy - 64, 16, 10, {fill: '#9BABB2', lw: 1.4}, 2);
   // otak yawns then sleeps under a blanket
-  const yawn = ss(47.4, 47.8, t) * (1 - ss(48.5, 48.8, t));
-  const asleep = t > 48.7;
+  const yawn = ss(45.48, 45.88, t) * (1 - ss(46.58, 46.88, t));
+  const asleep = t > 46.78;
   otak(c, 120, 282, 1.5, {expr: asleep ? 'sleep' : yawn > 0.2 ? 'sleep' : 'think', yawn: asleep ? 0 : yawn, armL: yawn > 0.2 ? 2.8 : 0.3, armR: yawn > 0.2 ? 2.8 : 0.3}, t);
-  const bk = ss(48.5, 49.0, t);
+  const bk = ss(46.58, 47.08, t);
   if (bk > 0) {
     const top = 304 - bk * 10;
     c.beginPath();
@@ -665,9 +665,9 @@ const drawKlinik = (c: C, t: number) => {
 const drawCta = (c: C, t: number) => {
   drawBed(c, t, true);
   // nightstand glow + bag
-  const k = popK(t, 57.85, 0.3);
+  const k = popK(t, 55.93, 0.3);
   if (k > 0) {
-    const bounce = t > 58.45 ? Math.abs(Math.sin((t - 58.45) * 9)) * 9 * Math.exp(-(t - 58.45) * 1.2) : Math.abs(Math.sin(t * 4)) * 2;
+    const bounce = t > 56.53 ? Math.abs(Math.sin((t - 56.53) * 9)) * 9 * Math.exp(-(t - 56.53) * 1.2) : Math.abs(Math.sin(t * 4)) * 2;
     c.save();
     c.translate(212, 372 - bounce);
     c.scale(k, k);
@@ -680,14 +680,14 @@ const drawCta = (c: C, t: number) => {
 
 // ---------- HTML overlays ----------
 const POPS = [
-  {at: 11.38, text: 'BELI ELRAH KE ESR?', sub: 'tengah fikir dalam-dalam', x: 60, y: 300, col: '#C32454', rot: -3},
-  {at: 13.07, text: 'JANDA SEBELAH', sub: 'kenapa teringat sekarang?', x: 330, y: 500, col: '#2E6FC8', rot: 2},
-  {at: 14.19, text: 'TITIK TERENDAH', sub: 'memori lama.exe', x: 80, y: 700, col: '#6B3E75', rot: -2},
-  {at: 15.5, text: 'ESOK MAKAN APA?', sub: 'soalan penting sangat', x: 340, y: 900, col: '#3E9A3A', rot: 2},
+  {at: 9.25, text: 'BELI ELRAH KE ESR?', sub: 'tengah fikir dalam-dalam', x: 60, y: 300, col: '#C32454', rot: -3},
+  {at: 10.71, text: 'JANDA SEBELAH', sub: 'kenapa teringat sekarang?', x: 330, y: 500, col: '#2E6FC8', rot: 2},
+  {at: 11.96, text: 'TITIK TERENDAH', sub: 'memori lama.exe', x: 80, y: 700, col: '#6B3E75', rot: -2},
+  {at: 13.39, text: 'ESOK MAKAN APA?', sub: 'soalan penting sangat', x: 340, y: 900, col: '#3E9A3A', rot: 2},
 ]
 const Popups: React.FC = () => {
   const t = useT();
-  if (t < 11.3 || t >= T.shout) return null;
+  if (t < 9.2 || t >= T.shout) return null;
   return (
     <>
       {POPS.map((p, i) => {
@@ -707,7 +707,7 @@ const Popups: React.FC = () => {
               <svg width={64} height={64} viewBox="0 0 20 20">
                 <polygon points="10,2 19,18 1,18" fill="#FFD23F" stroke={INK} strokeWidth={1.6} />
                 <rect x={9} y={7} width={2} height={6} fill={INK} />
-                <rect x={9} y={17.0} width={2} height={2} fill={INK} />
+                <rect x={9} y={14.5} width={2} height={2} fill={INK} />
               </svg>
               <div>
                 <div style={{fontFamily: F_PIX, fontWeight: 700, fontSize: 54, color: INK, lineHeight: 1.05}}>{p.text}</div>
@@ -741,7 +741,7 @@ const Dialog: React.FC = () => {
 const Bottle: React.FC = () => {
   const t = useT();
   let L: {x: number; top: number; w: number; at: number} | null = null;
-  if (t >= T.prod && t < T.timer) L = {x: 540, top: 590, w: 330, at: 27.45};
+  if (t >= T.prod && t < T.timer) L = {x: 540, top: 590, w: 330, at: 25.53};
   if (t >= T.cta) L = {x: 210, top: 1050, w: 190, at: T.cta + 0.3};
   if (!L) return null;
   const k = popK(t, L.at, 0.35);
@@ -752,9 +752,9 @@ const Bottle: React.FC = () => {
 
 const BagLabel: React.FC = () => {
   const t = Math.floor(useT() * 12) / 12;
-  if (t < 57.85) return null;
-  const k = popK(t, 57.85);
-  const bounce = t > 58.45 ? Math.abs(Math.sin((t - 58.45) * 9)) * 9 * Math.exp(-(t - 58.45) * 1.2) : Math.abs(Math.sin(t * 4)) * 2;
+  if (t < 55.93) return null;
+  const k = popK(t, 55.93);
+  const bounce = t > 56.53 ? Math.abs(Math.sin((t - 56.53) * 9)) * 9 * Math.exp(-(t - 56.53) * 1.2) : Math.abs(Math.sin(t * 4)) * 2;
   return <div style={{position: 'absolute', left: 848, top: (372 - bounce + 4 * 1.2 * k) * 4, transform: `translate(-50%,-50%) scale(${k})`, fontFamily: 'Montserrat', fontWeight: 900, fontSize: 52, color: '#fff', WebkitTextStroke: `10px ${INK}`, paintOrder: 'stroke fill', letterSpacing: 2}}>BELI</div>;
 };
 
@@ -763,19 +763,19 @@ type CK = [number, number, number, number, number?];
 const CAM: CK[] = [
   [0, 540, 1000, 1.0, 0],
   [0.4, 540, 960, 1.45, 2.6],
-  [3.55, 540, 820, 2.4, 0.45],
+  [3.3, 540, 820, 2.4, 0.4],
   [T.dive, 540, 960, 1.0, 0],
   [T.ctrl, 540, 960, 1.35, 0],
   [T.ctrl + 0.1, 540, 960, 1.0, 1.4],
-  [10.1, 620, 1150, 1.3, 0.3],
-  [11.2, 540, 960, 1.0, 0.5],
+  [8.18, 620, 1150, 1.3, 0.3],
+  [9.28, 540, 960, 1.0, 0.5],
   [T.shout, 540, 960, 1.0, 0],
   [T.brake, 260, 900, 1.55, 0],
-  [20.7, 280, 880, 1.45, 3.0],
-  [24.2, 760, 1020, 1.45, 1.2],
+  [18.78, 280, 880, 1.45, 3.0],
+  [22.28, 760, 1020, 1.45, 1.2],
   [T.prod, 540, 960, 1, 0],
   [T.timer, 540, 900, 1.3, 0],
-  [45.5, 540, 960, 1.0, 4.4],
+  [43.58, 540, 960, 1.0, 4.4],
   [T.klinik, 540, 960, 1, 0],
   [T.cta, 540, 960, 1, 0],
 ];
@@ -801,7 +801,7 @@ const CamWrap: React.FC<{children: React.ReactNode}> = ({children}) => {
   const dy = Math.cos(t * 0.55) * 6;
   return <div style={{position: 'absolute', inset: 0, transformOrigin: '0 0', transform: `translate(${540 + dx}px,${960 + dy}px) scale(${z * 1.012}) translate(${-x}px,${-y}px)`}}>{children}</div>;
 };
-const SHAKES: [number, number, number][] = [[0.4, 10, 0.4], [10.29, 12, 0.4], [11.38, 9, 0.3], [13.07, 9, 0.3], [14.19, 9, 0.3], [15.5, 9, 0.3], [T.shout, 16, 0.6], [25.4, 10, 0.4], [27.45, 8, 0.35]];
+const SHAKES: [number, number, number][] = [[0.4, 10, 0.4], [8.25, 12, 0.4], [9.25, 9, 0.3], [10.71, 9, 0.3], [11.96, 9, 0.3], [13.39, 9, 0.3], [T.shout, 16, 0.6], [23.48, 10, 0.4], [25.53, 8, 0.35]];
 const ShakeWrap: React.FC<{children: React.ReactNode}> = ({children}) => {
   const t = useT();
   let dx = 0;
@@ -846,23 +846,23 @@ const Scene: React.FC = () => {
 
 const SFX: [string, number, number, number?][] = [
   ['ding', 0.4, 0.4, 1.2],
-  ['rewind', 3.6, 0.35, 1.3],
-  ['bubbles', 4.1, 0.3, 3.0],
-  ['arcade', 10.29, 0.3, 1.2],
-  ['pop', 11.38, 0.4],
-  ['pop', 13.07, 0.4],
-  ['pop', 14.19, 0.4],
-  ['pop', 15.5, 0.4],
+  ['rewind', 3.35, 0.35, 1.3],
+  ['bubbles', 3.75, 0.3, 1.5],
+  ['arcade', 8.25, 0.3, 1.2],
+  ['pop', 9.25, 0.4],
+  ['pop', 10.71, 0.4],
+  ['pop', 11.96, 0.4],
+  ['pop', 13.39, 0.4],
   ['horn', T.shout, 0.3, 1.4],
-  ['siren', 20.5, 0.12, 1.4],
-  ['stamp', 25.4, 0.4, 0.9],
-  ['sparkle', 27.45, 0.35, 1.6],
-  ['pop', 33.57, 0.4],
-  ['pop', 37.67, 0.4],
-  ['pop', 39.4, 0.4],
-  ['pop', 42.29, 0.4],
-  ['bubbles', 48.5, 0.35],
-  ['pop', 58.45, 0.55],
+  ['siren', 18.58, 0.12, 1.4],
+  ['stamp', 23.48, 0.4, 0.9],
+  ['sparkle', 25.53, 0.35, 1.6],
+  ['pop', 31.65, 0.4],
+  ['pop', 35.75, 0.4],
+  ['pop', 37.48, 0.4],
+  ['pop', 40.37, 0.4],
+  ['bubbles', 46.58, 0.35],
+  ['pop', 56.53, 0.55],
 ];
 
 export const Magnesium5Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
@@ -875,31 +875,31 @@ export const Magnesium5Video: React.FC<{watermark?: string; watermarkOpacity?: n
           <Scene />
           <Bottle />
           <BagLabel />
-          <NameTag text="BRADER OTAK" at={7.9} to={10.1} x={480} y={880} />
-          <Badge text="OTAK: 100% AKTIF" at={20.5} to={T.prod} x={232} y={530} color="red" icon="alert" size={30} />
-          <Badge text="BREK / OFF" at={24.3} to={T.prod} x={826} y={1240} color="navy" size={34} />
-          <Badge text="TERSEKAT!" at={25.4} to={T.prod} x={700} y={700} color="red" icon="no" size={36} rot={-4} />
-          <Badge text="MOD STANDBY" at={28.7} to={T.timer} x={540} y={400} color="navy" size={42} />
-          <Badge text="ALBION® MAGNESIUM" at={33.57} to={T.timer} x={190} y={600} color="blue" size={28} />
-          <Badge text="L-THEANINE" at={37.67} to={T.timer} x={895} y={600} color="green" size={32} />
-          <Badge text="VITAMIN D3" at={39.4} to={T.timer} x={190} y={1270} color="red" size={32} />
-          <Badge text="VITAMIN B6" at={42.29} to={T.timer} x={895} y={1270} color="pink" size={32} />
-          <Badge text="30–90 MIN" at={45.4} to={48.5} x={540} y={700} color="red" size={50} />
-          <Badge text="MODE: STANDBY" at={48.6} to={T.klinik} x={540} y={700} color="blue" icon="check" size={40} />
-          <Badge text="BUAH PINGGANG" at={51.5} to={T.cta} x={330} y={1010} color="red" icon="alert" size={36} rot={-3} />
-          <Badge text="JANTUNG TAK SEKATA" at={52.44} to={T.cta} x={700} y={1100} color="red" icon="alert" size={34} rot={3} />
-          <Badge text="AMBIL UBAT" at={53.98} to={T.cta} x={360} y={1190} color="red" icon="alert" size={36} rot={-2} />
-          <Badge text="TANYA DOKTOR" at={54.8} to={T.cta} x={540} y={1490} color="blue" icon="check" size={46} />
-          <ZoomBracket at={3.6} x={540} y={820} w={300} dur={0.5} />
+          <NameTag text="BRADER OTAK" at={5.98} to={8.18} x={480} y={880} />
+          <Badge text="OTAK: 100% AKTIF" at={18.58} to={T.prod} x={232} y={530} color="red" icon="alert" size={30} />
+          <Badge text="BREK / OFF" at={22.38} to={T.prod} x={826} y={1240} color="navy" size={34} />
+          <Badge text="TERSEKAT!" at={23.48} to={T.prod} x={700} y={700} color="red" icon="no" size={36} rot={-4} />
+          <Badge text="MOD STANDBY" at={26.78} to={T.timer} x={540} y={400} color="navy" size={42} />
+          <Badge text="ALBION® MAGNESIUM" at={31.65} to={T.timer} x={190} y={600} color="blue" size={28} />
+          <Badge text="L-THEANINE" at={35.75} to={T.timer} x={895} y={600} color="green" size={32} />
+          <Badge text="VITAMIN D3" at={37.48} to={T.timer} x={190} y={1270} color="red" size={32} />
+          <Badge text="VITAMIN B6" at={40.37} to={T.timer} x={895} y={1270} color="pink" size={32} />
+          <Badge text="30–90 MIN" at={43.48} to={46.58} x={540} y={700} color="red" size={50} />
+          <Badge text="MODE: STANDBY" at={46.68} to={T.klinik} x={540} y={700} color="blue" icon="check" size={40} />
+          <Badge text="BUAH PINGGANG" at={49.58} to={T.cta} x={330} y={1010} color="red" icon="alert" size={36} rot={-3} />
+          <Badge text="JANTUNG TAK SEKATA" at={50.52} to={T.cta} x={700} y={1100} color="red" icon="alert" size={34} rot={3} />
+          <Badge text="AMBIL UBAT" at={52.06} to={T.cta} x={360} y={1190} color="red" icon="alert" size={36} rot={-2} />
+          <Badge text="TANYA DOKTOR" at={52.88} to={T.cta} x={540} y={1490} color="blue" icon="check" size={46} />
+          <ZoomBracket at={3.35} x={540} y={820} w={300} dur={0.5} />
         </CamWrap>
         <Popups />
         <Dialog />
         <Scanlines from={T.ctrl} to={T.ctrl + 0.9} />
         <Flash at={T.ctrl} dur={0.15} max={0.7} />
-        <Flash at={27.45} dur={0.15} max={0.4} />
-        <Burst at={27.5} x={540} y={900} />
+        <Flash at={25.53} dur={0.15} max={0.4} />
+        <Burst at={25.58} x={540} y={900} />
       </ShakeWrap>
-      <Hud kind="ff" label="ZOOM IN" from={3.5} to={T.ctrl} />
+      <Hud kind="ff" label="ZOOM IN" from={3.3} to={T.ctrl} />
       <DiveLabels />
       <Caption1 phrases={PHRASES} y={capY} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
