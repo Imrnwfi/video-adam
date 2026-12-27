@@ -17,9 +17,10 @@ def normal_map(h, dx, dy):
     gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * dx); gy = (np.roll(h, 1, 0) - np.roll(h, -1, 0)) / (2 * dy)
     n = np.stack([-gx, -gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
     return (n * 127.5 + 127.5).round().astype(np.uint8)
-def grid(P):
-    """Closed-in-u grid (rows x cols x 3); column direction x (towards row 0) points outward."""
-    r, c = P.shape[:2]; du = np.gradient(P, axis=1); du[:, 0] = du[:, -1] = (P[:, 1] - P[:, -2]) / 2
+def grid(P, wrap=True):
+    """Grid mesh (rows x cols x 3), closed in u when wrap; column direction x (towards row 0) points outward."""
+    r, c = P.shape[:2]; du = np.gradient(P, axis=1)
+    if wrap: du[:, 0] = du[:, -1] = (P[:, 1] - P[:, -2]) / 2
     N = np.cross(du, -np.gradient(P, axis=0)); N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-12)
     for a, b in ((0, 1), (r - 1, r - 2)):
         if np.ptp(P[a], axis=0).max() < 1e-7: m = N[b].mean(0); N[a] = m / np.linalg.norm(m)
@@ -43,10 +44,11 @@ class Glb:
         b = io.BytesIO(); Image.fromarray(img).save(b, "JPEG", quality=q, subsampling=0)
         s.G["images"].append(dict(name=name, mimeType="image/jpeg", bufferView=s._view(b.getvalue()))); s.G["textures"].append(dict(source=len(s.G["images"]) - 1, sampler=0))
         return dict(index=len(s.G["textures"]) - 1)
-    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None):
+    def material(s, name, rough, color=None, normal=None, factor=(1, 1, 1), coat=None, double=False):
         p = dict(metallicFactor=0, roughnessFactor=rough, baseColorFactor=[*factor, 1]); m = dict(name=name, pbrMetallicRoughness=p)
         if color is not None: p["baseColorTexture"] = s._tex(color, name + "_color")
         if normal is not None: m["normalTexture"] = s._tex(normal, name + "_normal")
+        if double: m["doubleSided"] = True
         if coat:
             m["extensions"] = dict(KHR_materials_clearcoat=dict(clearcoatFactor=coat[0], clearcoatRoughnessFactor=coat[1])); s.G["extensionsUsed"] = ["KHR_materials_clearcoat"]
         s.G["materials"].append(m); return len(s.G["materials"]) - 1
