@@ -247,14 +247,14 @@ export const Shaver3D: React.FC<{color: ShaverColor; e?: number; head?: 'body' |
       {/* head */}
       {head === 'body' ? (
         <group>
-          <mesh geometry={geo.housing} position={[0, 0.83 + 0.16 * ex, 0]} scale={[1, 1, FZ]} castShadow>
+          <mesh geometry={geo.housing} position={[0, 0.815 + 0.16 * ex, 0]} scale={[1, 1, FZ]} castShadow>
             {bodyMat}
           </mesh>
-          <mesh geometry={geo.blade} position={[0, 0.875 + 0.28 * ex, 0.0]} castShadow>
+          <mesh geometry={geo.blade} position={[0, 0.862 + 0.28 * ex, 0.0]} castShadow>
             <meshPhysicalMaterial map={bladeTex} metalness={0.9} roughness={0.2} envMap={env} envMapIntensity={1.3} />
           </mesh>
           {/* comb guard: teeth + two side arms */}
-          <group position={[0, 0.42 * ex, 0.05 * ex]}>
+          <group position={[0, -0.012 + 0.42 * ex, 0.05 * ex]}>
             {Array.from({length: 17}, (_, k) => (
               <mesh key={k} geometry={geo.tooth} position={[-0.112 + k * 0.014, 0, 0]} rotation={[0, -Math.PI / 2, 0]} castShadow>
                 <meshPhysicalMaterial color={C.body} roughness={0.35} clearcoat={0.5} envMap={env} envMapIntensity={0.5} />
@@ -526,54 +526,76 @@ const Razor3D: React.FC<{t: number; x: number; broke: number; jam: number}> = ({
 
 /* ======================= WATER ======================= */
 // tap stream from `from` falling onto `to`; droplets burst in slow motion (k = slow-mo time since start)
-export const Water: React.FC<{t: number; from: THREE.Vector3; to: THREE.Vector3; k: number; r?: number; sc?: number}> = ({t, from, to, k, r = 0.035, sc = 1}) => {
+export const Water: React.FC<{t: number; from: THREE.Vector3; to: THREE.Vector3; k: number; r?: number; sc?: number; drops?: number; floorY?: number}> = ({t, from, to, k, r = 0.035, sc = 1, drops = 60, floorY}) => {
   const env = useEnv2();
-  const stream = useMemo(
-    () =>
-      cnv(64, 256, (g) => {
-        g.fillStyle = 'rgba(200,235,255,0.55)';
-        g.fillRect(0, 0, 64, 256);
-        for (let i = 0; i < 40; i++) {
-          g.fillStyle = `rgba(255,255,255,${0.3 + rr(i) * 0.6})`;
-          g.fillRect(rr(i + 1) * 64, rr(i + 2) * 256, 3 + rr(i + 3) * 6, 18 + rr(i + 4) * 40);
-        }
-      }),
-    [],
-  );
-  stream.wrapS = stream.wrapT = THREE.RepeatWrapping;
-  stream.offset.y = t * 0.8;
-  const len = from.distanceTo(to);
-  const mid = from.clone().add(to).multiplyScalar(0.5);
+  const stream = useMemo(() => {
+    const x = cnv(128, 512, (g) => {
+      const gr = g.createLinearGradient(0, 0, 128, 0);
+      gr.addColorStop(0, 'rgba(120,180,220,0.85)');
+      gr.addColorStop(0.3, 'rgba(210,240,255,0.55)');
+      gr.addColorStop(0.5, 'rgba(255,255,255,0.75)');
+      gr.addColorStop(0.7, 'rgba(200,235,255,0.5)');
+      gr.addColorStop(1, 'rgba(110,170,215,0.85)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 512);
+      for (let i = 0; i < 70; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.25 + rr(i) * 0.5})`;
+        g.fillRect(rr(i + 1) * 128, rr(i + 2) * 512, 2 + rr(i + 3) * 4, 30 + rr(i + 4) * 80);
+        g.fillStyle = `rgba(70,130,180,${0.15 + rr(i + 5) * 0.25})`;
+        g.fillRect(rr(i + 6) * 128, rr(i + 7) * 512, 2 + rr(i + 8) * 3, 20 + rr(i + 9) * 60);
+      }
+    });
+    x.wrapS = x.wrapT = THREE.RepeatWrapping;
+    return x;
+  }, []);
+  stream.offset.y = t * 1.6;
+  const dir = to.clone().sub(from);
+  const len = dir.length();
   const reach = Math.min(1, k * 3);
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir.clone().normalize());
+  const mid = from.clone().add(dir.clone().multiplyScalar(reach / 2));
+  const up = V(0, 1, 0);
   return (
     <group>
       {reach > 0 && (
-        <mesh position={[from.x, from.y - (len * reach) / 2, from.z]}>
-          <cylinderGeometry args={[r * 0.8, r, len * reach, 16, 1, true]} />
-          <meshPhysicalMaterial map={stream} transparent opacity={0.85} roughness={0.05} clearcoat={1} envMap={env} envMapIntensity={1.4} color="#DFF4FF" side={THREE.DoubleSide} depthWrite={false} />
-        </mesh>
+        <group position={mid} quaternion={q}>
+          <mesh>
+            <cylinderGeometry args={[r * (1 + 0.08 * Math.sin(t * 20)), r * 0.85, len * reach, 20, 8, true]} />
+            <meshPhysicalMaterial map={stream} transparent roughness={0.05} clearcoat={1} envMap={env} envMapIntensity={0.9} color="#E8F7FF" side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+          <mesh position={[r * 0.35, 0, r * 0.2]}>
+            <cylinderGeometry args={[r * 0.3, r * 0.25, len * reach, 10, 1, true]} />
+            <meshPhysicalMaterial color="#FFFFFF" transparent opacity={0.45} roughness={0.05} envMap={env} envMapIntensity={1} depthWrite={false} />
+          </mesh>
+        </group>
       )}
       {reach >= 1 &&
-        Array.from({length: 70}, (_, i) => {
+        Array.from({length: drops}, (_, i) => {
           const life = 0.9;
           const age = (k - 0.33 + rr(i) * life) % life;
-          if (age < 0) return null;
+          if (age < 0.01) return null;
           const a = rr(i + 40) * Math.PI * 2;
-          const sp = (0.4 + rr(i + 80) * 0.9) * sc;
-          const up = (0.6 + rr(i + 120) * 1.0) * sc;
-          const p = to.clone().add(V(Math.cos(a) * sp * age, up * age - 2.2 * sc * age * age, Math.sin(a) * sp * age));
-          const s = (0.008 + rr(i + 160) * 0.016) * sc;
+          const sp = (0.5 + rr(i + 80) * 1.0) * sc;
+          const vu = (0.5 + rr(i + 120) * 1.0) * sc;
+          const g = 2.4 * sc;
+          const p = to.clone().add(V(Math.cos(a) * sp * age, vu * age - g * age * age, Math.sin(a) * sp * age));
+          if (floorY !== undefined && p.y < floorY) return null;
+          const vel = V(Math.cos(a) * sp, vu - 2 * g * age, Math.sin(a) * sp);
+          const qq = new THREE.Quaternion().setFromUnitVectors(up, vel.clone().normalize());
+          const s = (0.004 + rr(i + 160) * 0.007) * sc;
           return (
-            <mesh key={i} position={p} scale={[s, s * 1.3, s]}>
+            <mesh key={i} position={p} quaternion={qq} scale={[s, s * (1.6 + vel.length() * 1.2), s]}>
               <sphereGeometry args={[1, 10, 8]} />
-              <meshPhysicalMaterial color="#EAF8FF" roughness={0.02} clearcoat={1} envMap={env} envMapIntensity={1.8} transparent opacity={0.85} />
+              <meshPhysicalMaterial color="#BFE6FA" roughness={0.03} clearcoat={1} envMap={env} envMapIntensity={0.7} transparent opacity={0.6} />
             </mesh>
           );
         })}
+      {/* splash crown: thin translucent sheet flaring out at the impact */}
       {reach >= 1 && (
-        <sprite position={mid.clone().setY(to.y + 0.02)} scale={[0.25, 0.12, 1]}>
-          <spriteMaterial map={GLOW()} color="#CFEFFF" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} />
-        </sprite>
+        <mesh position={to.clone().add(V(0, 0.02 * sc, 0))}>
+          <cylinderGeometry args={[0.09 * sc * (1 + 0.15 * Math.sin(t * 13)), 0.035 * sc, 0.05 * sc, 28, 1, true]} />
+          <meshPhysicalMaterial color="#DDF3FF" transparent opacity={0.18} roughness={0.05} clearcoat={1} envMap={env} envMapIntensity={0.8} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
       )}
     </group>
   );

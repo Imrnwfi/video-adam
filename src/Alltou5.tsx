@@ -191,15 +191,15 @@ const Hero: React.FC<{t: number; rot?: number; e?: number; head?: 'body' | 'deta
     </group>
   </group>
 );
-const Tap: React.FC<{p: [number, number, number]; len?: number}> = ({p, len = 0.5}) => (
-  <group position={p}>
+const Tap: React.FC<{p: [number, number, number]; len?: number; sc?: number}> = ({p, len = 0.5, sc = 1}) => (
+  <group position={p} scale={sc}>
     <mesh position={[0, 0, -len / 2]} rotation={[Math.PI / 2, 0, 0]}>
       <cylinderGeometry args={[0.035, 0.035, len, 20]} />
-      <meshPhysicalMaterial color="#DDE3EA" metalness={1} roughness={0.12} />
+      <meshPhysicalMaterial color="#C9D0D8" metalness={0.35} roughness={0.2} clearcoat={1} />
     </mesh>
     <mesh position={[0, -0.03, 0]}>
       <cylinderGeometry args={[0.045, 0.04, 0.08, 20]} />
-      <meshPhysicalMaterial color="#DDE3EA" metalness={1} roughness={0.12} />
+      <meshPhysicalMaterial color="#C9D0D8" metalness={0.35} roughness={0.2} clearcoat={1} />
     </mesh>
   </group>
 );
@@ -207,7 +207,7 @@ const LINEUP: {c: ShaverColor; at: number; x: number; z: number}[] = [
   {c: 'black', at: 59.93, x: -1.6, z: -0.75},
   {c: 'white', at: 60.47, x: -0.98, z: -1.05},
   {c: 'orange', at: 60.95, x: -0.33, z: -1.2},
-  {c: 'purple', at: 61.11, x: 0.33, z: -1.2},
+  {c: 'purple', at: 61.4, x: 0.33, z: -1.2},
   {c: 'blue', at: 61.7, x: 0.98, z: -1.05},
   {c: 'pink', at: 62.47, x: 1.6, z: -0.75},
 ];
@@ -285,123 +285,123 @@ const SHOTS: Shot[] = [
   /* "eh tak apa lah, nanti-nanti je cukur" — shrugs it off */
   {
     from: 7.55,
-    to: 10.95,
+    to: 11.62,
     set: 'room',
     keys: [
       [7.55, [-1.5, 1.45, 0.6], off([-1.5, 1.45, 0.6], P3(M, 1.0), -0.2), 44],
-      [10.95, [-1.85, 1.4, -0.3], off([-1.85, 1.4, -0.3], P3(M, 1.05), -0.2), 38],
+      [11.62, [-1.85, 1.4, -0.3], off([-1.85, 1.4, -0.3], P3(M, 1.05), -0.2), 38],
     ],
-    items: (t) => [char(M, {...ME, fur: 0.14, expr: t > 8.4 ? 'laugh' : 'smug', poses: [{t: 0, h: 'hips'}, {t: 8.45, h: 'wave'}, {t: 10.0, h: 'hips'}], talk: t > 8.4 && t < 10.8, tilt: t > 8.4 ? 8 : 0})],
+    items: (t) => [char(M, {...ME, fur: 0.14, expr: t > 8.9 ? 'laugh' : 'smug', poses: [{t: 0, h: 'hips'}, {t: 8.95, h: 'wave'}, {t: 10.4, h: 'hips'}], talk: t > 8.9 && t < 11.4, tilt: t > 8.9 ? 8 : 0})],
   },
   /* DAY 7 — golden hour, "ha sudah" */
   {
-    from: 10.95,
-    to: 13.22,
+    from: 11.62,
+    to: 13.62,
     set: 'gold',
-    house: {wardrobe: 1, clock: 18.6},
-    shake: kick(12.61, 0.04, 0.5),
+    house: {wardrobe: 1, clock: 18.96},
+    shake: kick(13.2, 0.04, 0.5),
     keys: [
-      [10.95, [-2.4, 1.55, 1.3], off([-2.4, 1.55, 1.3], P3(R7, 1.1), 0.2), 44],
-      [13.22, [-2.75, 1.5, 0.9], off([-2.75, 1.5, 0.9], P3(R7, 1.05), 0.2), 44],
+      [11.62, [-2.4, 1.55, 1.3], off([-2.4, 1.55, 1.3], P3(R7, 1.1), 0.2), 44],
+      [13.62, [-2.75, 1.5, 0.9], off([-2.75, 1.5, 0.9], P3(R7, 1.05), 0.2), 44],
     ],
-    items: (t) => [char(R7, {...ME7, fur: 0.45, expr: t > 12.61 ? 'shock' : 'neutral', poses: [{t: 0, h: 'down'}, {t: 12.61, h: 'cheeks'}], hopAt: 12.61, sweat: t > 12.61})],
-    ui: () => <DayCard at={11.06} n={7} until={13.22} />,
+    items: (t) => [char(R7, {...ME7, fur: 0.45, expr: t > 13.2 ? 'shock' : 'neutral', poses: [{t: 0, h: 'down'}, {t: 13.2, h: 'cheeks'}], hopAt: 13.2, sweat: t > 13.2})],
+    ui: () => <DayCard at={11.72} n={7} until={13.62} />,
   },
   /* whip-pan: calf → armpit as he lifts the arm, then hides it */
   {
-    from: 13.22,
-    to: 15.1,
+    from: 13.62,
+    to: 15.45,
     set: 'gold',
-    house: {wardrobe: 1, clock: 18.6},
-    blur: (t) => 18 * Math.sin(Math.PI * lin(t, 13.24, 13.58)),
+    house: {wardrobe: 1, clock: 18.96},
+    blur: (t) => 18 * Math.sin(Math.PI * lin(t, 13.64, 13.98)),
     keys: [
-      [13.22, [-3.0, 0.45, -0.3], [-3.45, 0.35, -1.8], 40],
-      [13.3, [-3.0, 0.5, -0.3], [-3.45, 0.42, -1.8], 40],
-      [13.58, [-2.95, 1.2, 0.45], [-3.27, 1.05, -1.8], 40],
-      [15.1, [-3.0, 1.2, 0.3], [-3.28, 1.05, -1.8], 42],
+      [13.62, [-3.0, 0.45, -0.3], [-3.45, 0.35, -1.8], 40],
+      [13.7, [-3.0, 0.5, -0.3], [-3.45, 0.42, -1.8], 40],
+      [13.98, [-2.95, 1.2, 0.45], [-3.27, 1.05, -1.8], 40],
+      [15.45, [-3.0, 1.2, 0.3], [-3.28, 1.05, -1.8], 42],
     ],
-    items: (t) => [char(R7, {...ME7, fur: 0.45, expr: t > 14.3 ? 'nervous' : 'shock', poses: [{t: 0, h: 'pitUp'}, {t: 14.3, h: 'cross'}], blush: t > 14.3, sweat: true})],
+    items: (t) => [char(R7, {...ME7, fur: 0.45, expr: t > 14.68 ? 'nervous' : 'shock', poses: [{t: 0, h: 'pitUp'}, {t: 14.68, h: 'cross'}], blush: t > 14.68, sweat: true})],
   },
   /* quick zoom-out: the friend side-eyes, sweat dripping */
   {
-    from: 15.1,
-    to: 17.12,
+    from: 15.45,
+    to: 17.5,
     set: 'gold',
-    house: {wardrobe: 1, clock: 18.6},
+    house: {wardrobe: 1, clock: 18.96},
     keys: [
-      [15.1, [-3.0, 1.2, 0.3], [-3.28, 1.05, -1.8], 42],
-      [15.55, [-2.55, 1.55, 2.2], [-2.57, 1.0, -2.4], 50],
-      [17.12, [-2.55, 1.55, 2.45], [-2.57, 1.0, -2.4], 50],
+      [15.45, [-3.0, 1.2, 0.3], [-3.28, 1.05, -1.8], 42],
+      [15.9, [-2.55, 1.55, 2.2], [-2.57, 1.0, -2.4], 50],
+      [17.5, [-2.55, 1.55, 2.45], [-2.57, 1.0, -2.4], 50],
     ],
     items: (t) => [
       char(R7, {...ME7, fur: 0.48, expr: 'nervous', poses: [{t: 0, h: 'cross'}], sweat: true, wet: 0.35, shake: 2}),
-      char(FR7, {...FRIEND, expr: t > 15.6 ? 'disgust' : 'neutral', look: -1, sweat: t > 15.8, poses: [{t: 0, h: 'hips'}], tilt: -6, flip: true}),
+      char(FR7, {...FRIEND, expr: t > 15.95 ? 'disgust' : 'neutral', look: -1, sweat: t > 16.15, poses: [{t: 0, h: 'hips'}], tilt: -6, flip: true}),
     ],
   },
   /* low on the calves — "macam rumput lepas hujan" */
   {
-    from: 17.12,
-    to: 18.95,
+    from: 17.5,
+    to: 19.3,
     set: 'gold',
-    house: {wardrobe: 1, clock: 18.6},
+    house: {wardrobe: 1, clock: 18.96},
     keys: [
-      [17.12, [-2.75, 0.28, -0.85], [-3.42, 0.32, -1.8], 40],
-      [18.95, [-3.05, 0.25, -0.75], [-3.4, 0.34, -1.8], 36],
+      [17.5, [-2.75, 0.28, -0.85], [-3.42, 0.32, -1.8], 40],
+      [19.3, [-3.05, 0.25, -0.75], [-3.4, 0.34, -1.8], 36],
     ],
     items: () => [char(R7, {...ME7, fur: 0.58, expr: 'nervous', poses: [{t: 0, h: 'cross'}]})],
   },
   /* DAY 30 — outdoors, golden backlight, low angle */
   {
-    from: 18.95,
-    to: 21.0,
+    from: 19.3,
+    to: 21.2,
     set: 'out',
     leaves: true,
     keys: [
-      [18.95, [1.5, 0.32, 7.1], off([1.5, 0.32, 7.1], P3(O, 1.4), 0.1), 50],
-      [21.0, [1.1, 0.38, 6.3], off([1.1, 0.38, 6.3], P3(O, 1.4), 0.1), 46],
+      [19.3, [1.5, 0.32, 7.1], off([1.5, 0.32, 7.1], P3(O, 1.4), 0.1), 50],
+      [21.2, [1.1, 0.38, 6.3], off([1.1, 0.38, 6.3], P3(O, 1.4), 0.1), 46],
     ],
-    items: (t) => [char(O, {...ME30, fur: 1, furWind: 0.45, expr: t > 20.9 ? 'smug' : 'blank', poses: [{t: 0, h: 'hips'}]})],
-    ui: () => <DayCard at={18.96} n={30} until={21.0} />,
+    items: (t) => [char(O, {...ME30, fur: 1, furWind: 0.45, expr: t > 21.11 ? 'smug' : 'blank', poses: [{t: 0, h: 'hips'}]})],
+    ui: () => <DayCard at={19.31} n={30} until={21.2} />,
   },
   /* "dah boleh buat sanggul!" — arms up, armpit buns */
   {
-    from: 21.0,
-    to: 22.86,
+    from: 21.2,
+    to: 23.0,
     set: 'out',
     leaves: true,
     keys: [
-      [21.0, [1.15, 1.35, 6.9], [0.5, 1.15, 4.6], 42],
-      [22.86, [0.95, 1.35, 6.55], [0.5, 1.15, 4.6], 40],
+      [21.2, [1.15, 1.35, 6.9], [0.5, 1.15, 4.6], 42],
+      [23.0, [0.95, 1.35, 6.55], [0.5, 1.15, 4.6], 40],
     ],
-    items: (t) => [char(O, {...ME30, fur: 1, furWind: 0.35, bun: ease(lin(t, 21.45, 21.95)), expr: t > 21.9 ? 'laugh' : 'smug', poses: [{t: 0, h: 'up'}], sparkle: 0})],
+    items: (t) => [char(O, {...ME30, fur: 1, furWind: 0.35, bun: ease(lin(t, 21.64, 22.12)), expr: t > 22.07 ? 'laugh' : 'smug', poses: [{t: 0, h: 'up'}], sparkle: 0})],
   },
   /* epic low-angle pull-out: hair blowing, leaves, a bird lands; "spesies baru?" */
   {
-    from: 22.86,
-    to: 26.0,
+    from: 23.0,
+    to: 26.1,
     set: 'out',
     leaves: true,
     keys: [
-      [22.86, [1.25, 0.3, 6.7], [0.5, 1.4, 4.6], 50],
-      [26.0, [2.4, 0.5, 7.2], [0.1, 1.45, 3.7], 58],
+      [23.0, [1.25, 0.3, 6.7], [0.5, 1.4, 4.6], 50],
+      [26.1, [2.4, 0.5, 7.2], [0.1, 1.45, 3.7], 58],
     ],
     items: (t) => [
-      char(O, {...ME30, fur: 1, furWind: 1, bun: 1, bird: ease(lin(t, 23.5, 24.0)), expr: t > 25.0 ? 'shock' : 'blank', poses: [{t: 0, h: 'up'}, {t: 24.9, h: 'down'}]}),
-      char(FR30, {...FRIEND, expr: t > 24.5 ? 'shock' : 'disgust', look: 1, hopAt: 24.55, poses: [{t: 0, h: 'down'}, {t: 24.55, h: 'cheeks'}], sweat: true}),
+      char(O, {...ME30, fur: 1, furWind: 1, bun: 1, bird: ease(lin(t, 23.63, 24.13)), expr: t > 25.11 ? 'shock' : 'blank', poses: [{t: 0, h: 'up'}, {t: 25.01, h: 'down'}]}),
+      char(FR30, {...FRIEND, expr: t > 24.62 ? 'shock' : 'disgust', look: 1, hopAt: 24.67, poses: [{t: 0, h: 'down'}, {t: 24.67, h: 'cheeks'}], sweat: true}),
     ],
     ui: () => (
       <div style={{position: 'absolute', left: 60, top: 1070}}>
-        <Pill at={25.06} text="SPESIES BARU?" color="#2E7D4A" size={56} />
+        <Pill at={25.17} text="SPESIES BARU?" color="#2E7D4A" size={56} />
       </div>
     ),
   },
   /* the cheap razor — pain at the sink */
   {
-    from: 26.0,
+    from: 26.1,
     to: 28.0,
     set: 'room',
     keys: [
-      [26.0, [1.35, 1.5, -0.45], off([1.35, 1.5, -0.45], P3(B, 1.2), 0.2), 42],
+      [26.1, [1.35, 1.5, -0.45], off([1.35, 1.5, -0.45], P3(B, 1.2), 0.2), 42],
       [28.0, [1.1, 1.45, -1.05], off([1.1, 1.45, -1.05], P3(B, 1.22), 0.2), 36],
     ],
     items: (t) => [char(B, {...ME30, fur: 1, expr: t > 27.2 ? 'angry' : 'nervous', holding: 'razor', poses: [{t: 0, h: 'cross'}], sting: t > 27.2 ? 0.6 + 0.4 * Math.sin(t * 9) : 0, shake: 3, sweat: true})],
@@ -425,7 +425,7 @@ const SHOTS: Shot[] = [
     from: 29.94,
     to: 33.5,
     set: 'studio',
-    spot: (t) => 0.06 + 0.94 * lin(t, 30.25, 30.4),
+    spot: (t) => 0.06 + 0.94 * lin(t, 30.0, 30.15),
     keys: [
       [29.94, ST(0.15, 0.75, 3.7), ST(0, 1.0, 0), 40],
       [33.5, ST(0.35, 1.05, 2.75), ST(0.15, 0.98, 0), 40],
@@ -433,9 +433,9 @@ const SHOTS: Shot[] = [
     s3d: (t) => (
       <>
         <Hero t={t} rot={(t - 29.94) * 0.6 - 0.4} />
-        {t > 32.6 && (
-          <group position={[0.75, 1.05 + Math.sin(t * 2) * 0.03, 0.25]} rotation={[0.5, t * 1.4, 0.2]} scale={1.3 * ease(lin(t, 32.6, 33.0))}>
-            <group position={[0, -0.85, 0]}>
+        {t > 32.4 && (
+          <group position={[0.34, 0.3, 0.14]} rotation={[0, 0.6 + (t - 32.4) * 0.5, 0]} scale={1.3 * ease(lin(t, 32.4, 32.75))}>
+            <group position={[0, -0.8, 0]}>
               <Shaver3D color="pink" t={t} head="detail" headOnly />
             </group>
           </group>
@@ -444,9 +444,9 @@ const SHOTS: Shot[] = [
     ),
     ui: () => (
       <Col y={240}>
-        <Pill at={30.78} text="ALLTOU" color="#E8457A" size={76} />
-        <Pill at={31.1} text="DUAL-HEAD SHAVER" color="#141414" size={46} />
-        <Pill at={32.81} text="2-DALAM-1" color="#3C7DD9" size={54} />
+        <Pill at={30.58} text="ALLTOU" color="#E8457A" size={76} />
+        <Pill at={30.9} text="DUAL-HEAD SHAVER" color="#141414" size={46} />
+        <Pill at={32.56} text="2-DALAM-1" color="#3C7DD9" size={54} />
       </Col>
     ),
   },
@@ -548,14 +548,15 @@ const SHOTS: Shot[] = [
       [51.52, ST(0.36, 1.13, 0.62), ST(0, 1.106, 0), 40],
     ],
     spot: () => 0.55,
-    s3d: (t) => <Hero t={t} rot={0.0} e={1} motor={lin(t, 47.6, 48.4)} />,
-    ui: () => <Rpm at={48.34} until={51.52} />,
+    s3d: (t) => <Hero t={t} rot={0.0} e={1} motor={lin(t, 47.4, 48.2)} />,
+    ui: () => <Rpm at={48.15} until={51.52} />,
   },
   /* IPX7 — tilt down with the slow-motion tap water onto the shaver */
   {
     from: 51.52,
     to: 54.15,
     set: 'studio',
+    post: 'clear',
     cone: 0,
     keys: [
       [51.52, ST(0.55, 2.3, 2.3), ST(0, 2.7, 0), 38],
@@ -566,7 +567,8 @@ const SHOTS: Shot[] = [
       <>
         <Hero t={t} rot={0.25} wet={lin(t, 52.2, 52.8)} />
         <Tap p={[0, 2.95, 0.0]} />
-        <Water t={t} from={V(0, 2.92, 0)} to={V(0, 1.47, 0.02)} k={(t - 51.6) * 0.45} />
+        <Water t={t} from={V(0, 2.92, 0)} to={V(0, 1.47, 0.02)} k={(t - 51.6) * 0.45} r={0.045} drops={90} />
+        <Water t={t + 0.3} from={V(0.02, 1.45, 0.17)} to={V(0.02, 0.32, 0.2)} k={(t - 52.0) * 0.45} r={0.012} sc={0.5} drops={20} />
       </>
     ),
     ui: () => (
@@ -584,7 +586,7 @@ const SHOTS: Shot[] = [
       [54.15, [1.45, 1.5, -0.6], off([1.45, 1.5, -0.6], P3(B, 1.15), -0.2), 42],
       [55.62, [1.25, 1.48, -0.95], off([1.25, 1.48, -0.95], P3(B, 1.18), -0.2), 38],
     ],
-    items: () => [char(B, {...MEOK, fur: 0, glowUp: 0.6, expr: 'happy', holding: 'product', product: PRODUCT, poses: [{t: 0, h: 'pitUp'}], sparkle: 1})],
+    items: () => [char(B, {...MEOK, fur: 0, glowUp: 0.15, expr: 'happy', holding: 'product', product: PRODUCT, poses: [{t: 0, h: 'pitUp'}], sparkle: 0})],
   },
   /* shower — water on, still fine */
   {
@@ -609,27 +611,40 @@ const SHOTS: Shot[] = [
           <cylinderGeometry args={[0.12, 0.06, 0.06, 24]} />
           <meshPhysicalMaterial color="#DDE3EA" metalness={1} roughness={0.15} />
         </mesh>
-        <Water t={t} from={V(-0.5, 2.46, -3.2)} to={V(-0.5, 1.95, -2.95)} k={(t - 55.5) * 0.7} r={0.09} />
+        {Array.from({length: 10}, (_, i) => {
+          const a = (i / 10) * Math.PI * 2;
+          return <Water key={i} t={t + i * 0.13} from={V(-0.5 + Math.cos(a) * 0.08, 2.46, -3.2 + Math.sin(a) * 0.08)} to={V(-0.5 + Math.cos(a) * 0.5, 0.02, -2.95 + Math.sin(a) * 0.35)} k={(t - 55.45) * 0.8} r={0.012} sc={0.6} drops={14} floorY={0} />;
+        })}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.5, 0.012, -2.95]}>
+          <circleGeometry args={[0.7, 40]} />
+          <meshPhysicalMaterial color="#BFE4F5" transparent opacity={0.35} roughness={0.02} clearcoat={1} />
+        </mesh>
       </>
     ),
-    items: (t) => [char(SHOWER, {...MEOK, fur: 0, glowUp: 0.6, expr: 'laugh', holding: 'product', product: PRODUCT, poses: [{t: 0, h: 'wave'}], wet: 0.6, talk: t < 56.5})],
+    items: (t) => [char(SHOWER, {...MEOK, fur: 0, glowUp: 0, expr: 'laugh', holding: 'product', product: PRODUCT, poses: [{t: 0, h: 'wave'}], wet: 0.6, talk: t < 56.5})],
   },
-  /* rinse under the tap — tilt down with the stream */
+  /* rinse under the tap — tilt down with the stream onto the shaver */
   {
     from: 56.82,
     to: 58.62,
     set: 'room',
+    post: 'clear',
     keys: [
-      [56.82, [1.3, 1.75, 0.2], [0.3, 1.3, -3.2], 38],
-      [58.62, [1.25, 1.55, 0.0], [0.3, 1.05, -3.2], 38],
+      [56.82, [0.7, 1.35, -2.75], [0.4, 1.13, -3.66], 26],
+      [58.62, [0.72, 1.24, -2.78], [0.42, 1.02, -3.63], 26],
     ],
     s3d: (t) => (
       <>
-        <Tap p={[0.4, 1.12, -3.66]} len={0.14} />
-        <Water t={t} from={V(0.4, 1.09, -3.66)} to={V(0.4, 0.88, -3.6)} k={(t - 56.85) * 0.6} r={0.012} sc={0.25} />
+        <Tap p={[0.4, 1.12, -3.66]} len={0.3} sc={0.45} />
+        <Water t={t} from={V(0.4, 1.1, -3.66)} to={V(0.4, 1.028, -3.65)} k={(t - 56.85) * 0.6} r={0.012} sc={0.3} drops={50} />
+        <group position={[0.42, 1.0, -3.62]} rotation={[0.1, 0.45, -1.45]} scale={0.22}>
+          <group position={[0, -0.86, 0]}>
+            <Shaver3D color="pink" t={t} wet={1} />
+          </group>
+        </group>
+        <Water t={t + 0.4} from={V(0.34, 0.99, -3.6)} to={V(0.34, 0.93, -3.6)} k={(t - 57.2) * 0.6} r={0.004} sc={0.12} drops={10} />
       </>
     ),
-    items: () => [char(V(0.05, 0, -2.85), {...MEOK, fur: 0, glowUp: 0.5, expr: 'happy', holding: 'product', product: PRODUCT, poses: [{t: 0, h: 'reach'}]})],
   },
   /* SIX COLOURS — line up behind him, smooth pull-out */
   {
@@ -689,12 +704,12 @@ const Pop: React.FC<{at: number; children: React.ReactNode}> = ({at, children}) 
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
 const SFX: [string, number, number][] = [
   ['sfx1', 0.2, 0.5], // hairs shoot up
-  ['sfx2', 12.61, 0.35], // ha sudah
-  ['sfx3', 21.5, 0.6], // armpit bun
+  ['sfx2', 13.2, 0.35], // ha sudah
+  ['sfx3', 21.68, 0.6], // armpit bun
   ['sfx2', 29.1, 0.45], // razor snaps
-  ['sfx4', 30.28, 0.55], // spotlight reveal
-  ['sfx3', 32.81, 0.5], // 2-in-1
-  ['sfx2', 48.34, 0.35], // 10,000 RPM
+  ['sfx4', 30.02, 0.55], // spotlight reveal
+  ['sfx3', 32.56, 0.5], // 2-in-1
+  ['sfx2', 48.15, 0.35], // 10,000 RPM
   ['sfx3', 52.75, 0.5], // IPX7
   ['sfx3', 65.04, 0.8], // beg kuning
 ];
