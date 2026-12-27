@@ -8,7 +8,7 @@ import {AbsoluteFill, Audio, interpolate, Sequence, spring, staticFile, useCurre
 import * as THREE from 'three';
 import {Stickman, StickProps} from './s5/Stickman';
 import {camPath, Cam, H, Key, makeCam, W} from './s5/world5';
-import {BED, Pack3D, Pants3D, Podium, SSet, STAGE, SWorld} from './s5/sleep5';
+import {BED, LIGHT_DIR, Pack3D, Pants3D, Podium, SSet, STAGE, SWorld} from './s5/sleep5';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import captions from './captions-sleep5.json';
@@ -30,12 +30,12 @@ const toScreen = (cam: THREE.PerspectiveCamera, p: THREE.Vector3) => {
   return {x: ((q.x + 1) / 2) * W, y: ((1 - q.y) / 2) * H};
 };
 const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; set: SSet}> = ({cam, items, set}) => {
-  const look = set === 'night' ? 'brightness(0.86) saturate(0.9) drop-shadow(-6px 0 10px rgba(90,120,255,0.45))' : set === 'lilac' || set === 'stage' ? 'drop-shadow(0 8px 10px rgba(120,80,180,0.3))' : 'drop-shadow(0 6px 8px rgba(0,0,0,0.25))';
+  const look = set === 'night' ? 'brightness(0.9) saturate(0.92)' : '';
   return (
     <>
       {items.map((it, i) => {
         const cs = it.p.clone().applyMatrix4(cam.matrixWorldInverse);
-        if (cs.z > -0.2) return null;
+        if (cs.z > -0.02) return null;
         const f = toScreen(cam, it.p);
         const h = toScreen(cam, it.head ?? it.p.clone().add(V(0, 1.75, 0)));
         const dx = h.x - f.x;
@@ -44,8 +44,19 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; set: S
         if (hp < 6) return null;
         const w = hp / 2;
         const ang = (Math.atan2(dx, -dy) * 180) / Math.PI + (it.roll ?? 0);
+        // soft cast shadow, pushed away from the scene's light source and rotated into the sprite's frame
+        const L = LIGHT_DIR[set];
+        const mid = it.head ? it.p.clone().lerp(it.head, 0.45) : it.p.clone().add(V(0, 0.8, 0));
+        const lift = it.head ? 0.07 : 0.25;
+        const sp0 = toScreen(cam, mid);
+        const sp1 = toScreen(cam, mid.clone().add(V(L.x * lift * 2.4, -lift, L.z * lift * 2.4)));
+        const a = (-ang * Math.PI) / 180;
+        const ox = (sp1.x - sp0.x) * Math.cos(a) - (sp1.y - sp0.y) * Math.sin(a);
+        const oy = (sp1.x - sp0.x) * Math.sin(a) + (sp1.y - sp0.y) * Math.cos(a);
+        const sc = set === 'night' ? 'rgba(5,8,30,0.55)' : set === 'morning' ? 'rgba(70,40,15,0.38)' : 'rgba(70,40,120,0.3)';
+        const shadow = `drop-shadow(${ox.toFixed(1)}px ${oy.toFixed(1)}px ${Math.max(6, w * 0.06).toFixed(1)}px ${sc})`;
         return (
-          <div key={i} style={{position: 'absolute', left: f.x - w / 2, top: f.y - 2 * w, transformOrigin: '50% 100%', transform: `rotate(${ang}deg)`, filter: look}}>
+          <div key={i} style={{position: 'absolute', left: f.x - w / 2, top: f.y - 2 * w, transformOrigin: '50% 100%', transform: `rotate(${ang}deg)`, filter: `${look} ${shadow}`}}>
             {it.el(w)}
           </div>
         );
@@ -56,7 +67,7 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; set: S
 // lying on the bed: feet at +z, head on the pillow
 const LY_FOOT = V(0, BED.top + 0.06, 0.88);
 const LY_HEAD = V(0, BED.top + 0.06, -0.86);
-const lying = (props: Partial<StickProps>, roll = 0): Placement => ({p: LY_FOOT, head: LY_HEAD, roll, el: (w) => <Stickman {...(props as StickProps)} w={w} />});
+const lying = (props: Partial<StickProps>, roll = 0, dx = 0): Placement => ({p: LY_FOOT.clone().add(V(dx, 0, 0)), head: LY_HEAD.clone().add(V(dx * 0.6, 0, 0)), roll, el: (w) => <Stickman {...(props as StickProps)} w={w} />});
 const standing = (p: THREE.Vector3, props: Partial<StickProps>): Placement => ({p, el: (w) => <Stickman {...(props as StickProps)} w={w} />});
 
 /* ---------- overlay UI ---------- */
@@ -100,20 +111,26 @@ const Flash: React.FC<{a: number; b: number; c: number; color?: string; max?: nu
   return <AbsoluteFill style={{background: color, opacity: o * max}} />;
 };
 // bomb-defuse wires: red + blue with a tiny timer
-const Wires: React.FC<{at: number; x: number; y: number}> = ({at, x, y}) => {
+// defuse-the-bomb gadget: ticking red timer + red/blue wires, pulses on every tick
+const Wires: React.FC<{at: number; x: number; y: number; sc?: number; until?: number}> = ({at, x, y, sc = 1, until}) => {
   const t = useCurrentFrame() / 30;
+  const u = Math.max(0, t - at);
+  const tick = u % 0.7;
+  const pulse = 1 + 0.08 * Math.max(0, 1 - tick / 0.15);
+  const n = Math.max(1, 5 - Math.floor(u / 0.7));
   return (
-    <div style={{position: 'absolute', left: x, top: y}}>
-      <Pop at={at}>
-        <svg width={300} height={190} viewBox="0 0 300 190">
-          <rect x={90} y={20} width={120} height={60} rx={12} fill="#2A2630" stroke="#141414" strokeWidth={6} />
-          <text x={150} y={62} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize={34} fill={Math.floor(t * 3) % 2 ? '#FF4A4A' : '#FF9A9A'}>
-            00:0{Math.max(0, 9 - Math.floor((t - at) * 2))}
+    <div style={{position: 'absolute', left: x - 150 * sc, top: y, transform: `scale(${sc * pulse})`, transformOrigin: '50% 30%'}}>
+      <Pop at={at} until={until}>
+        <svg width={300} height={200} viewBox="0 0 300 200" style={{filter: `drop-shadow(0 0 ${tick < 0.15 ? 26 : 8}px rgba(255,60,60,0.8))`}}>
+          <rect x={70} y={14} width={160} height={74} rx={14} fill="#1E1A24" stroke="#141414" strokeWidth={7} />
+          <text x={150} y={66} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize={44} fill={tick < 0.35 ? '#FF3B30' : '#8A2A26'}>
+            00:0{n}
           </text>
-          <path d="M110 80 C 80 130, 40 120, 20 170" stroke="#141414" strokeWidth={14} fill="none" strokeLinecap="round" />
-          <path d="M110 80 C 80 130, 40 120, 20 170" stroke="#E8443A" strokeWidth={8} fill="none" strokeLinecap="round" />
-          <path d="M190 80 C 220 130, 260 120, 280 170" stroke="#141414" strokeWidth={14} fill="none" strokeLinecap="round" />
-          <path d="M190 80 C 220 130, 260 120, 280 170" stroke="#3A7BE0" strokeWidth={8} fill="none" strokeLinecap="round" />
+          <circle cx={216} cy={28} r={7} fill={tick < 0.2 ? '#FF3B30' : '#4A1A18'} />
+          <path d="M100 88 C 70 140, 36 130, 16 186" stroke="#141414" strokeWidth={16} fill="none" strokeLinecap="round" />
+          <path d="M100 88 C 70 140, 36 130, 16 186" stroke="#E8443A" strokeWidth={9} fill="none" strokeLinecap="round" />
+          <path d="M200 88 C 230 140, 264 130, 284 186" stroke="#141414" strokeWidth={16} fill="none" strokeLinecap="round" />
+          <path d="M200 88 C 230 140, 264 130, 284 186" stroke="#3A7BE0" strokeWidth={9} fill="none" strokeLinecap="round" />
         </svg>
       </Pop>
     </div>
@@ -200,16 +217,19 @@ const Mom: React.FC<{at: number}> = ({at}) => (
     </Pop>
   </div>
 );
-const Pcs: React.FC<{at: number}> = ({at}) => (
-  <div style={{position: 'absolute', top: 980, left: 60}}>
-    <Pop at={at}>
-      <div style={{transform: 'rotate(-8deg)', background: '#FFD23F', border: '7px solid #141414', borderRadius: 30, padding: '4px 30px 10px', boxShadow: '0 12px 0 rgba(0,0,0,0.35)', textAlign: 'center', fontFamily: 'Montserrat, sans-serif', color: '#141414'}}>
-        <div style={{fontWeight: 900, fontSize: 150, lineHeight: 1}}>30</div>
-        <div style={{fontWeight: 900, fontSize: 48}}>KEPING</div>
+const Pcs: React.FC<{at: number}> = ({at}) => {
+  const f = useCurrentFrame();
+  const k = spring({frame: f - Math.round(at * 30), fps: 30, config: {damping: 6, mass: 0.7}});
+  if (f < at * 30) return null;
+  return (
+    <div style={{position: 'absolute', top: 230, left: 0, right: 0, display: 'flex', justifyContent: 'center'}}>
+      <div style={{transform: `translateY(${(1 - k) * -500}px) rotate(-6deg) scale(${0.6 + 0.4 * k})`, background: '#FFD23F', border: '8px solid #141414', borderRadius: 34, padding: '0 40px 12px', boxShadow: '0 14px 0 rgba(0,0,0,0.35)', textAlign: 'center', fontFamily: 'Montserrat, sans-serif', color: '#141414'}}>
+        <div style={{fontWeight: 900, fontSize: 190, lineHeight: 1.05}}>30</div>
+        <div style={{fontWeight: 900, fontSize: 60, marginTop: -10}}>KEPING</div>
       </div>
-    </Pop>
-  </div>
-);
+    </div>
+  );
+};
 // two cartoon hands gripping the waistband, moving apart with the stretch
 const Hands: React.FC<{cam: THREE.PerspectiveCamera; k: number}> = ({cam, k}) => {
   const bandY = PY + 0.215 * PS;
@@ -259,150 +279,277 @@ const PatHand: React.FC<{t: number}> = ({t}) => {
 type Shot = {from: number; to: number; set: SSet; keys: Key[]; items?: (t: number) => Placement[]; ui?: (t: number, cam: THREE.PerspectiveCamera) => React.ReactNode; shake?: (t: number) => number; blur?: (t: number) => number; s3d?: (t: number) => React.ReactNode; clock?: string; spot?: (t: number) => number};
 const S = (x: number, y: number, z: number): [number, number, number] => [STAGE.x + x, y, STAGE.z + z];
 const STAND = V(1.25, 0, 1.55);
-const stretchK = (t: number) => (t < 34.7 ? 0 : t < 36.6 ? ease(lin(t, 34.77, 35.5)) * (0.8 + 0.2 * Math.sin((t - 35.5) * 6)) : 1 - ease(lin(t, 37.6, 38.6)));
+const stretchK = (t: number) => {
+  // pull wide → soft wobble → let go → pull again
+  if (t < 35.3) return 0;
+  if (t < 37.2) return ease(lin(t, 35.3, 36.0)) * (0.88 + 0.12 * Math.sin((t - 36.0) * 7) * Math.exp(-(t - 36) * 1.2));
+  if (t < 37.7) return 1 - ease(lin(t, 37.2, 37.7)) * 0.75;
+  return 0.25 + 0.75 * ease(lin(t, 37.7, 38.3)) - ease(lin(t, 38.8, 39.3)) * 1.0;
+};
 const PX = 0.4, PZ = 0.55, PS = 0.62, PY = 0.85;
-const ProductSet: React.FC<{t: number; stretch?: number; spin?: number; pantsY?: number}> = ({t, stretch = 0, spin = 0, pantsY = PY}) => {
-  const k = ease(lin(t, 32.8, 33.25));
-  const pop = 1 + Math.sin(Math.min(1, lin(t, 32.8, 33.4)) * Math.PI) * 0.08;
+const ProductSet: React.FC<{t: number; stretch?: number; spin?: number; pantsY?: number; packAt?: number; pantsAt?: number; pants?: boolean}> = ({t, stretch = 0, spin = 0, pantsY = PY, packAt = 32.3, pantsAt = 33.0, pants = true}) => {
+  const f = Math.round(t * 30);
+  const k = spring({frame: f - Math.round(packAt * 30), fps: 30, config: {damping: 9, mass: 0.6}});
+  const kp = spring({frame: f - Math.round(pantsAt * 30), fps: 30, config: {damping: 10, mass: 0.5}});
   return (
     <group position={[STAGE.x, 0, 0]}>
       <Podium />
-      <group position={[-0.12, 0.405, -0.25]} rotation={[0, 0.1, 0]} scale={k * pop + 0.0001}>
+      <group position={[-0.12, 0.405, -0.25]} rotation={[0, 0.1, 0]} scale={Math.max(0.0001, k)}>
         <Pack3D h={1.25} />
       </group>
-      <group position={[PX, pantsY + Math.sin(t * 1.6) * 0.03, PZ]} rotation={[0.1, spin - 0.3 + Math.sin(t * 0.7) * 0.15, 0]} scale={ease(lin(t, 33.3, 33.8)) * PS + 0.0001}>
-        <Pants3D stretch={stretch} />
-      </group>
+      {pants && (
+        <group position={[PX, pantsY + Math.sin(t * 1.6) * 0.03, PZ]} rotation={[0.1, spin - 0.3 + Math.sin(t * 0.7) * 0.15, 0]} scale={Math.max(0.0001, kp * PS)}>
+          <Pants3D stretch={stretch} />
+        </group>
+      )}
     </group>
   );
 };
+const SIZE_CAST = [
+  {x: -1.8, girth: 0.82, h: 1.6, outfit: 'pjPink', hat: 'topknot', s: 'M', kg: '40–55KG', c: '#9B7BE0'},
+  {x: -0.6, girth: 1.05, h: 1.7, outfit: 'blouse', hat: 'hijab', s: 'L', kg: '55–70KG', c: '#7E62D6'},
+  {x: 0.6, girth: 1.32, h: 1.72, outfit: 'kurung', hat: 'hijab', s: 'XL', kg: '70–105KG', c: '#6648C8'},
+  {x: 1.8, girth: 1.62, h: 1.78, outfit: 'sage', hat: 'curly', s: 'XXL', kg: '105–140KG', c: '#4C30B4'},
+] as const;
+const SizeTag: React.FC<{cam: THREE.PerspectiveCamera; i: number; at: number}> = ({cam, i, at}) => {
+  const c = SIZE_CAST[i];
+  const p = toScreen(cam, V(STAGE.x + c.x, c.h + 0.12, 0));
+  return (
+    <div style={{position: 'absolute', left: p.x - 120, top: p.y - 170, width: 240}}>
+      <Pop at={at}>
+        <div style={{background: '#FFFFFF', border: '6px solid #141414', borderRadius: 24, overflow: 'hidden', boxShadow: '0 10px 0 rgba(0,0,0,0.3)', textAlign: 'center', fontFamily: 'Montserrat, sans-serif'}}>
+          <div style={{background: c.c, color: '#fff', fontWeight: 900, fontSize: 64, padding: '2px 0', borderBottom: '6px solid #141414'}}>{c.s}</div>
+          <div style={{fontWeight: 900, fontSize: 34, color: '#2A2040', padding: '6px 0'}}>{c.kg}</div>
+        </div>
+      </Pop>
+    </div>
+  );
+};
+const Zzz: React.FC<{t: number; x: number; y: number}> = ({t, x, y}) => (
+  <>
+    {[0, 1, 2].map((k) => {
+      const u = (t * 0.6 + k / 3) % 1;
+      return (
+        <div key={k} style={{position: 'absolute', left: x + u * 120 + k * 10, top: y - u * 220, opacity: Math.sin(u * Math.PI), fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 60 + k * 18, color: '#FFFFFF', WebkitTextStroke: '6px #5B3FC4', paintOrder: 'stroke fill'}}>
+          Z
+        </div>
+      );
+    })}
+  </>
+);
+const roll5 = (t: number) => (t < 57.1 ? Math.sin((t - 55.1) * 3.2) * 38 * (1 - lin(t, 56.6, 57.1)) : 0);
+const rollX = (t: number) => (t < 57.1 ? Math.sin((t - 55.1) * 3.2) * 0.28 * (1 - lin(t, 56.6, 57.1)) : 0);
+const FACE = (dz = 0): [number, number, number] => [0, 0.62, -0.5 + dz];
 
 const SHOTS: Shot[] = [
-  /* HOOK — high angle from the ceiling, slow push down onto her tense face */
+  /* HOOK — fast zoom from the ceiling */
   {
     from: 0,
-    to: 5.55,
+    to: 2.36,
     set: 'night',
     keys: [
-      [0, [0, 4.4, 0.95], [0, 0.6, -0.1], 46],
-      [5.55, [0, 2.75, 0.15], [0, 0.6, -0.5], 40],
+      [0, [0.25, 4.8, 1.1], [0, 0.6, -0.05], 48],
+      [2.36, [0.1, 2.5, 0.2], [0, 0.6, -0.3], 40],
     ],
     items: () => [lying({...HER, expr: 'blank', poses: [{t: 0, h: 'down'}]})],
     ui: () => (
       <Col y={250}>
-        <Pill at={1.6} text="PERIOD HARI KE-2" color="#E8457A" size={58} />
-        <Pill at={4.45} text="MOD: PATUNG" color="#5B4BC4" size={52} />
+        <Pill at={1.56} text="PERIOD HARI KE-2" color="#E8457A" size={58} />
       </Col>
     ),
   },
-  /* stiff as a plank, legs together */
+  /* "dia sebenarnya tak tidur" — extreme close-up, eyes wide open */
   {
-    from: 5.55,
-    to: 7.55,
+    from: 2.36,
+    to: 3.9,
+    set: 'night',
+    shake: () => 0.008,
+    keys: [
+      [2.36, [0.08, 2.3, -0.1], FACE(-0.05), 32],
+      [3.9, [0.06, 2.1, -0.2], FACE(-0.05), 30],
+    ],
+    items: (t) => [lying({...HER, expr: 'shock', blush: false, look: Math.sin(t * 5) * 0.6, poses: [{t: 0, h: 'down'}]})],
+  },
+  /* "berlakon jadi patung" — top-down spin, stiff as a statue */
+  {
+    from: 3.9,
+    to: 5.62,
     set: 'night',
     keys: [
-      [5.55, [0.35, 3.5, 1.4], [0, 0.6, 0.05], 42],
-      [7.55, [0.25, 3.2, 1.2], [0, 0.6, 0.05], 40],
+      [3.9, [0.25, 3.7, 0.55], [0, 0.6, 0.0], 44],
+      [4.76, [0.55, 3.5, 0.05], [0, 0.6, 0.0], 42],
+      [5.62, [0.45, 3.3, -0.35], [0, 0.6, 0.0], 42],
+    ],
+    items: () => [lying({...HER, expr: 'blank', poses: [{t: 0, h: 'down'}]})],
+    ui: () => (
+      <Col y={250}>
+        <Pill at={4.45} text="MOD: PATUNG" color="#5B4BC4" size={60} />
+      </Col>
+    ),
+  },
+  /* "Baring tegak." — side low angle at mattress level */
+  {
+    from: 5.62,
+    to: 6.51,
+    set: 'night',
+    keys: [
+      [5.62, [-2.05, 1.2, 0.5], [0, 0.72, -0.1], 46],
+      [6.51, [-1.95, 1.15, 0.4], [0, 0.72, -0.1], 44],
     ],
     items: () => [lying({...HER, expr: 'blank', poses: [{t: 0, h: 'down'}]})],
   },
-  /* trying to turn — super slow motion */
+  /* "Kaki rapat." — snap onto the feet, pressed together */
   {
-    from: 7.55,
-    to: 12.0,
+    from: 6.51,
+    to: 7.6,
     set: 'night',
     keys: [
-      [7.55, [0.1, 3.0, 0.7], [0, 0.6, 0.0], 42],
-      [12.0, [0.05, 2.3, 0.85], [0, 0.6, 0.2], 40],
+      [6.51, [0.08, 1.7, 1.15], [0, 0.6, 0.72], 40],
+      [7.6, [0.06, 1.45, 1.05], [0, 0.6, 0.72], 34],
     ],
-    items: (t) => [lying({...HER, expr: t > 8.2 ? 'nervous' : 'blank', sweat: t > 9.5, poses: [{t: 0, h: 'down'}]}, 9 * ease(lin(t, 8.2, 12.0)))],
-    ui: () => <Wires at={11.1} x={600} y={1380} />,
+    items: () => [lying({...HER, expr: 'blank', poses: [{t: 0, h: 'down'}]})],
   },
-  /* whisper close-up on the legs, micro handheld shake, a fat sweat drop falls */
+  /* "...macam tengah jinakkan bom" — dramatic low angle along the legs, slow-motion turn */
   {
-    from: 12.0,
+    from: 7.6,
+    to: 12.08,
+    set: 'night',
+    shake: () => 0.004,
+    keys: [
+      [7.6, [-1.7, 0.9, 2.3], [0, 0.66, 0.55], 44],
+      [12.08, [-1.35, 0.84, 1.95], [0, 0.66, 0.62], 40],
+    ],
+    items: (t) => [lying({...HER, expr: t > 8.3 ? 'nervous' : 'blank', sweat: t > 9.3, poses: [{t: 0, h: 'down'}]}, 6 * ease(lin(t, 8.2, 12.0)))],
+    ui: () => <Wires at={10.48} x={540} y={250} sc={1.3} />,
+  },
+  /* whisper — extreme close-up on her face, micro shake */
+  {
+    from: 12.08,
+    to: 13.75,
+    set: 'night',
+    shake: () => 0.007,
+    keys: [
+      [12.08, [0.06, 2.2, -0.15], FACE(-0.05), 32],
+      [13.75, [0.05, 2.05, -0.2], FACE(-0.05), 30],
+    ],
+    items: (t) => [lying({...HER, expr: 'nervous', sweat: true, talk: true, look: Math.sin(t * 7), poses: [{t: 0, h: 'down'}]}, 3)],
+    ui: () => <Wires at={12.08} x={540} y={230} sc={1.15} />,
+  },
+  /* "...jangan sampai pad terlipat" — low angle on the legs, sweat drop falls, bomb ticks */
+  {
+    from: 13.75,
     to: 15.8,
     set: 'night',
-    shake: () => 0.006,
+    shake: () => 0.009,
     keys: [
-      [12.0, [0.15, 1.85, 1.0], [0, 0.6, 0.62], 38],
-      [15.8, [0.12, 1.7, 0.92], [0, 0.6, 0.6], 36],
+      [13.75, [-1.3, 0.84, 2.0], [0, 0.65, 0.65], 38],
+      [15.8, [-1.1, 0.8, 1.8], [0, 0.65, 0.68], 34],
     ],
-    items: (t) => [lying({...HER, expr: 'nervous', sweat: true, talk: t < 15.6, poses: [{t: 0, h: 'down'}]}, 9 + 2 * Math.sin(t * 0.8))],
+    items: (t) => [lying({...HER, expr: 'nervous', sweat: true, talk: t < 15.6, poses: [{t: 0, h: 'down'}]}, 6 + 2 * Math.sin(t * 0.8))],
     ui: () => (
       <>
-        <Drop at={13.3} x={430} y0={520} y1={1150} />
-        <Wires at={14.6} x={640} y={250} />
+        <Drop at={13.9} x={560} y0={560} y1={1120} />
+        <Wires at={13.75} x={540} y={230} sc={1.3} />
       </>
     ),
   },
-  /* 06:00 — morning light floods in */
+  /* 06:00 — morning light floods in, fast push */
   {
     from: 15.8,
+    to: 17.6,
+    set: 'morning',
+    clock: '06:00',
+    keys: [
+      [15.8, [0.3, 4.0, 1.2], [0, 0.6, -0.1], 46],
+      [17.6, [0.1, 2.9, 0.5], [0, 0.6, -0.3], 42],
+    ],
+    items: () => [lying({...HER, expr: 'blank', poses: [{t: 0, h: 'down'}]}, 6)],
+    ui: () => <Clock6 at={17.03} />,
+  },
+  /* "mata belum buka habis" — close on the half-asleep face */
+  {
+    from: 17.6,
     to: 19.07,
     set: 'morning',
     clock: '06:00',
     keys: [
-      [15.8, [0, 3.6, 0.9], [0, 0.6, -0.1], 46],
-      [19.07, [0, 3.2, 0.75], [0, 0.6, -0.15], 44],
+      [17.6, [0.1, 2.4, -0.05], FACE(-0.05), 34],
+      [19.07, [0.08, 2.2, -0.12], FACE(-0.05), 32],
     ],
-    items: (t) => [lying({...HER, expr: t > 17.6 ? 'think' : 'blank', poses: [{t: 0, h: 'down'}, {t: 18.9, h: 'reach'}]}, 6)],
+    items: () => [lying({...HER, expr: 'think', poses: [{t: 0, h: 'down'}]}, 6)],
     ui: () => <Clock6 at={17.03} />,
   },
-  /* snap-zoom onto the hand patting the sheet */
+  /* SNAP-ZOOM onto the hand patting the sheet */
   {
     from: 19.07,
-    to: 20.7,
+    to: 20.9,
     set: 'morning',
     clock: '06:00',
-    shake: (t) => (t < 19.35 ? 0.02 * (1 - lin(t, 19.07, 19.35)) : 0),
+    shake: (t) => (t < 19.4 ? 0.03 * (1 - lin(t, 19.07, 19.4)) : 0.004),
     keys: [
-      [19.07, [0.55, 1.6, 0.5], [0.5, 0.57, 0.1], 36],
-      [20.7, [0.53, 1.45, 0.45], [0.5, 0.57, 0.1], 34],
+      [19.07, [0.6, 2.7, 0.7], [0.5, 0.57, 0.1], 44],
+      [19.27, [0.54, 1.5, 0.47], [0.5, 0.57, 0.1], 36],
+      [20.9, [0.53, 1.4, 0.45], [0.5, 0.57, 0.1], 34],
     ],
+    blur: (t) => 10 * Math.sin(Math.PI * lin(t, 19.07, 19.27)),
     ui: (t) => <PatHand t={t} />,
   },
   /* tilt up to the relieved face: "Fuh... selamat." */
   {
-    from: 20.7,
+    from: 20.9,
     to: 22.6,
     set: 'morning',
     clock: '06:00',
     keys: [
-      [20.7, [0.3, 2.2, 0.5], [0.15, 0.6, 0.0], 38],
-      [22.6, [0.05, 2.55, -0.05], [0, 0.6, -0.5], 40],
+      [20.9, [0.25, 1.9, 0.5], [0.1, 0.6, 0.1], 40],
+      [22.6, [0.06, 2.3, -0.08], FACE(-0.05), 34],
     ],
-    items: (t) => [lying({...HER, expr: t > 21.0 ? 'happy' : 'nervous', talk: t > 21.0 && t < 22.4, poses: [{t: 0, h: 'reach'}, {t: 21.6, h: 'belly'}]}, 4)],
+    items: (t) => [lying({...HER, expr: t > 21.4 ? 'happy' : 'nervous', talk: t > 21.04 && t < 22.4, poses: [{t: 0, h: 'reach'}, {t: 21.5, h: 'belly'}]}, 4)],
   },
-  /* waistband too tight — whip-pan to the "world map" line */
+  /* "Itu baru satu malam..." — standing by the bed, push in */
   {
     from: 22.6,
-    to: 27.6,
+    to: 25.95,
     set: 'morning',
     clock: '06:00',
     keys: [
-      [22.6, [2.1, 1.45, 4.0], [1.2, 1.0, 1.4], 42],
-      [27.6, [1.95, 1.4, 3.6], [1.2, 1.0, 1.45], 40],
+      [22.6, [2.3, 1.5, 4.3], [1.2, 1.0, 1.4], 42],
+      [25.95, [1.95, 1.35, 3.5], [1.2, 0.95, 1.45], 40],
     ],
-    items: (t) => [standing(STAND, {...HER, expr: t > 25.9 ? 'disgust' : 'sad', poses: [{t: 0, h: 'down'}, {t: 25.9, h: 'belly'}]})],
+    items: () => [standing(STAND, {...HER, expr: 'smug', poses: [{t: 0, h: 'hips'}]})],
   },
+  /* "...getah dia ketat" — tugging the tight waistband */
   {
-    from: 27.6,
-    to: 29.85,
+    from: 25.95,
+    to: 28.0,
     set: 'morning',
     clock: '06:00',
-    blur: (t) => 18 * Math.sin(Math.PI * lin(t, 27.6, 27.95)),
+    shake: () => 0.005,
     keys: [
-      [27.6, [2.3, 1.2, 3.4], [1.9, 1.0, 1.4], 40],
-      [27.95, [1.6, 1.0, 3.25], [1.23, 0.82, 1.5], 34],
-      [29.85, [1.58, 1.0, 3.12], [1.23, 0.82, 1.5], 33],
+      [25.95, [1.85, 1.15, 3.6], [1.23, 0.95, 1.5], 40],
+      [28.0, [1.75, 1.1, 3.4], [1.23, 0.92, 1.5], 38],
     ],
-    items: () => [standing(STAND, {...HER, expr: 'disgust', poses: [{t: 0, h: 'belly'}]})],
+    items: (t) => [standing(STAND, {...HER, expr: 'nervous', sweat: true, shake: 4, poses: [{t: 0, h: 'belly'}]})],
+  },
+  /* WHIP-PAN to the waist: red "world map" line, comic shock + pain */
+  {
+    from: 28.0,
+    to: 29.86,
+    set: 'morning',
+    clock: '06:00',
+    blur: (t) => 22 * Math.sin(Math.PI * lin(t, 28.0, 28.28)),
+    shake: (t) => 0.02 * Math.max(0, 1 - lin(t, 28.28, 28.8)),
+    keys: [
+      [28.0, [2.6, 1.3, 3.0], [2.2, 1.0, 1.4], 38],
+      [28.28, [1.65, 1.05, 3.55], [1.23, 0.88, 1.5], 36],
+      [29.86, [1.62, 1.05, 3.42], [1.23, 0.88, 1.5], 35],
+    ],
+    items: () => [standing(STAND, {...HER, expr: 'shock', pain: 1, sting: 1, sweat: true, hopAt: 28.25, poses: [{t: 0, h: 'cheeks'}]})],
     ui: (t, cam) => {
       const p = toScreen(cam, V(STAND.x, 0.74, STAND.z));
       return (
         <>
-          <MapLine at={28.0} x={p.x} y={p.y} w={330} />
+          <MapLine at={28.28} x={p.x} y={p.y} w={330} />
           <Col y={250}>
             <Pill at={28.35} text="GARISAN PETA DUNIA" color="#E8443A" size={56} />
           </Col>
@@ -412,104 +559,145 @@ const SHOTS: Shot[] = [
   },
   /* lights turn pastel lilac */
   {
-    from: 29.85,
+    from: 29.86,
     to: 32.1,
     set: 'lilac',
     keys: [
-      [29.85, [2.2, 1.6, 4.2], [0.9, 1.0, 1.0], 44],
-      [32.1, [1.8, 1.7, 3.8], [0.9, 1.05, 1.1], 44],
+      [29.86, [2.6, 1.8, 4.8], [0.9, 1.0, 1.0], 46],
+      [32.1, [1.75, 1.5, 3.4], [1.05, 1.0, 1.3], 40],
     ],
     items: (t) => [standing(STAND, {...HER, expr: t > 31.3 ? 'smug' : 'think', poses: [{t: 0, h: 'hips'}, {t: 31.3, h: 'point'}]})],
   },
-  /* REVEAL — orbit around the pack + floating pant */
+  /* HERO REVEAL — tracking orbit from the side round to the front */
   {
     from: 32.1,
-    to: 34.26,
+    to: 35.0,
     set: 'stage',
     keys: [
-      [32.1, S(-1.4, 1.35, 2.9), S(-0.1, 0.92, 0), 42],
-      [33.2, S(-0.6, 1.3, 3.2), S(-0.05, 0.92, 0), 42],
-      [34.26, S(0.4, 1.25, 3.15), S(0.05, 0.92, 0), 42],
+      [32.1, S(-2.4, 0.8, 0.4), S(-0.1, 0.9, 0), 40],
+      [33.3, S(-1.5, 1.05, 2.3), S(-0.05, 0.92, 0), 40],
+      [35.0, S(0.15, 1.2, 3.1), S(0.05, 0.92, 0), 42],
     ],
     s3d: (t) => <ProductSet t={t} />,
     ui: () => (
       <Col y={240}>
-        <Pill at={33.1} text="MISECR SOFT SLEEPING PANTS" color="#5B3FC4" size={50} />
+        <Pill at={32.87} text="MISECR SOFT SLEEPING PANTS" color="#5B3FC4" size={50} />
       </Col>
     ),
   },
-  /* stretch demo — tracking push into the waistband */
+  /* close-up: hands pull the soft waistband wide */
   {
-    from: 34.26,
-    to: 39.5,
+    from: 35.0,
+    to: 39.53,
     set: 'stage',
     keys: [
-      [34.26, S(0.55, 1.15, 2.9), S(0.3, 0.85, 0.4), 40],
-      [39.5, S(0.5, 1.05, 2.25), S(0.38, 0.82, 0.55), 38],
+      [35.0, S(0.45, 1.1, 2.75), S(0.4, 0.92, 0.55), 38],
+      [39.53, S(0.42, 1.05, 2.4), S(0.4, 0.92, 0.55), 36],
     ],
     s3d: (t) => <ProductSet t={t} stretch={stretchK(t)} />,
     ui: (t, cam) => (
       <>
-        {t > 34.7 && t < 38.7 && <Hands cam={cam} k={stretchK(t)} />}
+        {t < 39.2 && <Hands cam={cam} k={stretchK(t)} />}
         <Col y={240}>
-          <Pill at={34.77} text="ELASTIK LEMBUT" color="#8C68D6" size={56} />
+          <Pill at={35.34} text="LEMBUT MACAM AWAN" color="#8C68D6" size={54} />
           <Pill at={38.15} text="TAK MENYEKAT PERUT" color="#E8457A" size={50} />
         </Col>
       </>
     ),
   },
-  /* thin + light — the pant spins */
+  /* thin & light — the pant floats up and spins like a feather */
   {
-    from: 39.5,
+    from: 39.53,
     to: 43.7,
     set: 'stage',
     keys: [
-      [39.5, S(0.5, 1.05, 2.25), S(0.38, 0.82, 0.55), 38],
-      [43.7, S(0.2, 1.35, 2.9), S(0.15, 0.95, 0.3), 42],
+      [39.53, S(0.55, 1.0, 2.0), S(0.4, 0.95, 0.55), 40],
+      [43.7, S(0.2, 1.3, 2.6), S(0.35, 1.05, 0.5), 40],
     ],
-    s3d: (t) => <ProductSet t={t} spin={(t - 39.5) * 2.2} pantsY={PY + Math.sin((t - 39.5) * 2) * 0.05} />,
+    s3d: (t) => <ProductSet t={t} spin={(t - 39.53) * 3.2} pantsY={PY + ease(lin(t, 39.53, 41.5)) * 0.25 + Math.sin((t - 39.5) * 3) * 0.04} />,
     ui: () => (
       <Col y={240}>
         <Pill at={39.53} text="NIPIS & RINGAN" color="#4CA3E0" size={58} />
       </Col>
     ),
   },
-  /* sizes, maternity, 30 pcs — slow pull-out */
+  /* SIZES — fast horizontal pan across four body sizes */
   {
     from: 43.7,
-    to: 55.1,
+    to: 49.45,
     set: 'stage',
     keys: [
-      [43.7, S(0.0, 1.35, 3.1), S(0.05, 0.95, 0.1), 42],
-      [55.1, S(-0.2, 1.5, 4.4), S(0.1, 0.85, 0.1), 44],
+      [43.7, S(-1.8, 1.2, 4.0), S(-1.8, 1.0, 0), 42],
+      [45.05, S(-1.8, 1.2, 4.0), S(-1.8, 1.0, 0), 42],
+      [45.5, S(-0.6, 1.2, 4.0), S(-0.6, 1.0, 0), 42],
+      [46.3, S(0.6, 1.2, 4.0), S(0.6, 1.0, 0), 42],
+      [47.1, S(1.8, 1.2, 4.0), S(1.8, 1.0, 0), 42],
+      [49.45, S(0.0, 1.3, 5.4), S(0, 0.95, 0), 44],
     ],
-    s3d: (t) => <ProductSet t={t} spin={t * 0.4} />,
-    ui: () => (
+    items: (t) =>
+      SIZE_CAST.map((c, i) =>
+        standing(V(STAGE.x + c.x, 0, 0), {outfit: c.outfit as StickProps['outfit'], hat: c.hat as StickProps['hat'], hatColor: ['#2B2320', '#E2A33C', '#2F8F7E', '#4A3020'][i], seed: 10 + i, girth: c.girth, expr: 'happy', jump: 0, poses: [{t: 0, h: i % 2 ? 'hips' : 'wave'}]}),
+      ),
+    ui: (t, cam) => (
       <>
-        <Sizes />
-        <Mom at={50.82} />
-        <Pcs at={52.99} />
+        {SIZE_CAST.map((_, i) => (
+          <SizeTag key={i} cam={cam} i={i} at={[44.9, 45.6, 46.4, 47.2][i]} />
+        ))}
       </>
     ),
   },
-  /* ENDING — starfish sleep, high-angle pull-out (callback to the hook) */
+  /* MATERNITY — a pregnant mum sleeping soundly, hands on her belly */
+  {
+    from: 49.45,
+    to: 51.84,
+    set: 'lilac',
+    keys: [
+      [49.45, [0.9, 2.7, 1.7], [0, 0.6, -0.05], 42],
+      [51.84, [0.45, 2.2, 0.9], [0, 0.6, -0.15], 40],
+    ],
+    items: () => [lying({outfit: 'kurung', hat: 'hijab', hatColor: '#E8909E', seed: 21, belly: 1, expr: 'happy', poses: [{t: 0, h: 'belly'}]})],
+    ui: (t) => (
+      <>
+        <Zzz t={t} x={640} y={560} />
+        <Col y={250}>
+          <Pill at={50.82} text="SESUAI IBU MENGANDUNG" color="#E8457A" size={52} />
+        </Col>
+      </>
+    ),
+  },
+  /* full pack pops in, "30 KEPING" bounces */
+  {
+    from: 51.84,
+    to: 55.1,
+    set: 'stage',
+    keys: [
+      [51.84, S(-0.12, 1.05, 2.9), S(-0.12, 1.12, 0), 40],
+      [55.1, S(-0.15, 1.1, 3.3), S(-0.12, 1.15, 0), 42],
+    ],
+    s3d: (t) => <ProductSet t={t} packAt={51.9} pants={false} />,
+    ui: () => <Pcs at={52.99} />,
+  },
+  /* ENDING — rolls freely, then sprawls like a starfish; high-angle pull-out */
   {
     from: 55.1,
     to: SLEEP5_S + 1,
     set: 'night',
-    spot: () => 0.55,
     keys: [
-      [55.1, [0, 3.0, 0.35], [0, 0.6, -0.3], 42],
-      [SLEEP5_S, [0.1, 4.6, 1.3], [0, 0.6, -0.1], 46],
+      [55.1, [0.05, 3.0, 0.5], [0, 0.6, -0.1], 42],
+      [57.1, [0.1, 3.3, 0.7], [0.1, 0.6, -0.05], 42],
+      [SLEEP5_S, [0.35, 4.7, 1.75], [0.25, 0.55, -0.05], 46],
     ],
     s3d: () => (
-      <group position={[1.38, 0.56, -0.82]} rotation={[0, -0.45, 0]}>
-        <Pack3D h={0.42} />
-      </group>
-    ),
-    items: (t) => [lying({...HER, expr: 'happy', talk: t > 55.16 && t < 56.9, poses: [{t: 0, h: 'up'}]})],
-    ui: () => (
       <>
+        <group position={[0.68, 0.6, 0.3]} rotation={[-1.05, 0, 0]}>
+          <Pack3D h={0.62} />
+        </group>
+      </>
+    ),
+    items: (t) => [lying({...HER, expr: t < 57.1 ? 'laugh' : 'happy', talk: t > 55.16 && t < 56.5, spread: ease(lin(t, 56.4, 57.3)), poses: [{t: 0, h: 'up'}]}, roll5(t), rollX(t))],
+    ui: (t) => (
+      <>
+        {t > 57.3 && <Zzz t={t} x={600} y={520} />}
         <div style={{position: 'absolute', left: 640, top: 1270}}>
           <Pop at={59.87}>
             <BeliBag size={250} />
@@ -529,11 +717,11 @@ const SHOTS: Shot[] = [
 // sfx1 = short whoosh, sfx2 = impact, sfx3 = pop/click, sfx4 = big swoosh
 const SFX: [string, number, number][] = [
   ['sfx3', 4.45, 0.45], // mod patung
-  ['sfx2', 13.3, 0.3], // sweat drop
+  ['sfx2', 14.8, 0.3], // sweat drop lands
   ['sfx3', 17.03, 0.45], // 06:00
-  ['sfx2', 28.0, 0.35], // map line
+  ['sfx2', 28.28, 0.35], // map line
   ['sfx4', 32.1, 0.5], // reveal
-  ['sfx3', 45.05, 0.4], // sizes
+  ['sfx3', 51.9, 0.4], // pack pop
   ['sfx3', 52.99, 0.5], // 30 keping
   ['sfx3', 59.87, 0.8], // beg kuning
 ];
@@ -551,7 +739,7 @@ export const Sleep5Video: React.FC<{watermark?: string; watermarkOpacity?: numbe
   const items = shot.items?.(t) ?? [];
   const blur = shot.blur?.(t) ?? 0;
   const fade = interpolate(t, [0, 0.3], [1, 0], {extrapolateRight: 'clamp'});
-  const capY = t > 59.8 ? 1640 : shot.set === 'stage' && t > 43.7 && t < 55.1 ? 1400 : 1300;
+  const capY = t > 59.8 ? 1640 : 1300;
   return (
     <AbsoluteFill style={{background: '#000'}}>
       <AbsoluteFill style={{filter: blur > 0.5 ? `blur(${blur}px)` : undefined}}>

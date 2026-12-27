@@ -237,7 +237,7 @@ const Bedroom: React.FC<{set: SSet; t: number; clock?: string}> = ({set, clock =
         </mesh>
         <mesh position={[-0.1, 0.8, 0]} castShadow>
           <cylinderGeometry args={[0.1, 0.15, 0.22, 24, 1, true]} />
-          <meshStandardMaterial color="#FFF3DD" emissive={set === 'night' ? '#000' : '#FFE0B0'} emissiveIntensity={0.25} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#FFF3DD" emissive={set === 'night' ? '#FFB860' : set === 'lilac' ? '#D9A8FF' : '#FFE0B0'} emissiveIntensity={set === 'morning' ? 0.2 : 1.6} side={THREE.DoubleSide} />
         </mesh>
         <group position={[0.14, 0.62, 0.12]} rotation={[0, -0.5, 0]}>
           <mesh>
@@ -424,6 +424,12 @@ export const Pants3D: React.FC<{stretch?: number}> = ({stretch = 0}) => {
 
 /* ---------- world ---------- */
 const POST: Record<SSet, Env> = {night: 'roomNight', morning: 'room', lilac: 'pastel', stage: 'clear'};
+export const LIGHT_DIR: Record<SSet, THREE.Vector3> = {
+  night: new THREE.Vector3(6, -2.8, -0.3).normalize(),
+  morning: new THREE.Vector3(6, -2.3, -0.4).normalize(),
+  lilac: new THREE.Vector3(6, -2.4, -0.4).normalize(),
+  stage: new THREE.Vector3(3, -6, -5).normalize(),
+};
 export const SWorld: React.FC<{t: number; set: SSet; cam: Cam; blobs?: THREE.Vector3[]; clock?: string; spot?: number; children?: React.ReactNode}> = ({t, set, cam, blobs = [], clock, spot = 1, children}) => {
   const {scene, gl} = useThree();
   const tgt = useMemo(() => new THREE.Object3D(), []);
@@ -443,7 +449,7 @@ export const SWorld: React.FC<{t: number; set: SSet; cam: Cam; blobs?: THREE.Vec
         <Post cam={cam} env="clear" t={t} />
         <primitive object={tgt} />
         <hemisphereLight args={['#FFFFFF', '#B9A0E8', 1.3]} />
-        <directionalLight target={tgt} position={[STAGE.x - 3, 6, 5]} color="#FFFFFF" intensity={2.0} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={6} />
+        <directionalLight target={tgt} position={[STAGE.x - 3, 6, 5]} color="#FFFFFF" intensity={2.0} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={14} shadow-blurSamples={24} />
         <directionalLight target={tgt} position={[STAGE.x + 4, 3, -3]} color="#F4C8FF" intensity={1.1} />
         <Stage t={t} />
         <Blobs ps={blobs} />
@@ -460,25 +466,25 @@ export const SWorld: React.FC<{t: number; set: SSet; cam: Cam; blobs?: THREE.Vec
     <>
       <Post cam={cam} env={POST[set]} t={t} />
       <primitive object={tgt} />
+      {/* every light has a visible source: the side window (moon / sun) and the bedside lamp */}
       {night && (
         <>
-          <hemisphereLight args={['#3A4C8A', '#1A1426', 0.55]} />
-          <directionalLight target={tgt} position={[-6, 3.2, 0.4]} color="#7E9CFF" intensity={1.6} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={6} />
-          <spotLight target={tgt} position={[0.1, 3.4, 0.3]} angle={0.42} penumbra={0.6} color="#F2ECFF" intensity={9 * spot} decay={1.2} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
+          <hemisphereLight args={['#33447A', '#140F1E', 0.35]} />
+          <directionalLight target={tgt} position={[-6, 3.4, 0.3]} color="#9DB4FF" intensity={2.1 * spot} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={12} shadow-blurSamples={24} />
+          <pointLight position={[1.25, 0.82, -0.95]} color="#FFC98A" intensity={2.2} distance={4.5} decay={1.6} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-radius={10} shadow-bias={-0.002} />
         </>
       )}
       {set === 'morning' && (
         <>
-          <hemisphereLight args={['#FFF1DE', '#7A5A40', 1.0]} />
-          <directionalLight target={tgt} position={[-6, 2.6, 0.6]} color="#FFC27A" intensity={3.4} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={6} />
-          <directionalLight position={[3, 4, 4]} color="#FFFFFF" intensity={0.6} />
+          <hemisphereLight args={['#FFF1DE', '#7A5A40', 0.75]} />
+          <directionalLight target={tgt} position={[-6, 2.8, 0.4]} color="#FFC27A" intensity={3.6} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={12} shadow-blurSamples={24} />
         </>
       )}
       {lilac && (
         <>
-          <hemisphereLight args={['#FFFFFF', '#B89CE8', 1.35]} />
-          <directionalLight target={tgt} position={[-5, 4, 2]} color="#E6D4FF" intensity={1.8} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={6} />
-          <pointLight position={[0, 2.6, 0.5]} color="#F0C8FF" intensity={3} distance={6} />
+          <hemisphereLight args={['#FFFFFF', '#B89CE8', 0.9]} />
+          <directionalLight target={tgt} position={[-6, 3.0, 0.4]} color="#E6D4FF" intensity={2.2} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-4} shadow-camera-right={4} shadow-camera-top={4} shadow-camera-bottom={-4} shadow-bias={-0.0004} shadow-radius={12} shadow-blurSamples={24} />
+          <pointLight position={[1.25, 0.82, -0.95]} color="#D9A8FF" intensity={2.6} distance={5} decay={1.4} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-radius={10} shadow-bias={-0.002} />
         </>
       )}
       <Bedroom set={set} t={t} clock={clock} />

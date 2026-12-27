@@ -123,9 +123,12 @@ export type StickProps = {
   bun?: number; // 0..1 armpit hair tied into a bun (visible when the arm is up)
   bird?: number; // 0..1 little bird perched on the head
   glowUp?: number; // 0..1 smooth glowing skin aura
+  spread?: number; // 0..1 legs wide open (starfish)
+  belly?: number; // 0..1 round pregnant belly
+  girth?: number; // body width scale (1 = normal)
 };
 
-export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0, zit = 0, zitGlow = 0, zitAt = 'cheek', makeup = 0, crack = 0, cakey = 0, melt = 0, velvet = 0, fur = 0, furWind = 0, bun = 0, bird = 0, glowUp = 0}) => {
+export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 'teeOrange', hat = 'hair', hatColor = '#D83A2E', poses = [{t: 0, h: 'down'}], look = 0, talk, sweat, wet = 0, blush, walk = 0, jump = 0, flip, seed = 0, sit, tilt = 0, holding = 'none', product, stink = 0, flies, crown = 0, shake = 0, acne = 0, pain = 0, dry = 0, paste = 0, honey = 0, garlic = 0, lean = 0, hopAt, sting = 0, steam = 0, sheen = 0, screen = 0, sparkle = 0, zit = 0, zitGlow = 0, zitAt = 'cheek', makeup = 0, crack = 0, cakey = 0, melt = 0, velvet = 0, fur = 0, furWind = 0, bun = 0, bird = 0, glowUp = 0, spread = 0, belly = 0, girth = 1}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -628,10 +631,10 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           </>
         ) : (
           <>
-            <path d={`M178 ${560 + by} L${172 + lx} ${800 - lift(ph) - (jump ? bob : 0)}`} {...S} strokeWidth={10} fill="none" />
-            <path d={`M222 ${560 + by} L${228 - lx} ${800 - lift(ph + Math.PI) - (jump ? bob : 0)}`} {...S} strokeWidth={10} fill="none" />
-            <ellipse cx={164 + lx} cy={804 - lift(ph) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
-            <ellipse cx={236 - lx} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0)} rx={20} ry={9} fill={INK} />
+            <path d={`M${200 - 22 * girth} ${560 + by} L${172 + lx - spread * 150} ${800 - lift(ph) - (jump ? bob : 0) - spread * 70}`} {...S} strokeWidth={10} fill="none" />
+            <path d={`M${200 + 22 * girth} ${560 + by} L${228 - lx + spread * 150} ${800 - lift(ph + Math.PI) - (jump ? bob : 0) - spread * 70}`} {...S} strokeWidth={10} fill="none" />
+            <ellipse cx={164 + lx - spread * 150} cy={804 - lift(ph) - (jump ? bob : 0) - spread * 70} rx={20} ry={9} fill={INK} />
+            <ellipse cx={236 - lx + spread * 150} cy={804 - lift(ph + Math.PI) - (jump ? bob : 0) - spread * 70} rx={20} ry={9} fill={INK} />
           </>
         )}
         {!sit && fur > 0 && (
@@ -643,7 +646,7 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
         {hL[1] >= 300 && arm(140, shY, hL, -1)}
         {hL[1] >= 300 && strands([140, shY], armCtl(140, shY, hL, -1), hL, 7, 'la', 0.7)}
         {/* body */}
-        <g transform={`translate(0 ${by})`}>
+        <g transform={`translate(0 ${by}) translate(200 0) scale(${girth} 1) translate(-200 0)`}>
           <clipPath id={`bc${seed}`}>
             <rect x={130} y={265} width={140} height={310} rx={66} />
           </clipPath>
@@ -670,6 +673,21 @@ export const Stickman: React.FC<StickProps> = ({w, expr = 'neutral', outfit = 't
           </g>
           <rect x={130} y={265} width={140} height={310} rx={66} fill="none" {...S} strokeWidth={8} />
         </g>
+        {belly > 0 && (
+          <g transform={`translate(0 ${by})`}>
+            <circle cx={200} cy={470} r={88 * belly} fill={o.body} {...S} strokeWidth={8} />
+            <circle cx={200} cy={470} r={88 * belly} fill={`url(#bs${seed})`} />
+            <ellipse cx={176} cy={440} rx={26 * belly} ry={16 * belly} fill="#FFFFFF" opacity={0.35} />
+            {poses[i].h === 'belly' && (
+              <>
+                <path d={`M140 ${shY - by} Q 110 400 ${200 - 70 * belly} 480`} {...S} strokeWidth={9} fill="none" />
+                <path d={`M260 ${shY - by} Q 290 400 ${200 + 70 * belly} 480`} {...S} strokeWidth={9} fill="none" />
+                <circle cx={200 - 70 * belly} cy={480} r={12} fill={INK} />
+                <circle cx={200 + 70 * belly} cy={480} r={12} fill={INK} />
+              </>
+            )}
+          </g>
+        )}
         {(holding === 'logs' || holding === 'pot' || holding === 'guitar') && held()}
         {/* head */}
         <g transform={`rotate(${tilt} 200 ${hy + 80})`}>
