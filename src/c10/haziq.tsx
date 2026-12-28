@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import {clay, clayBump} from './clay';
 
 export type HExpr = 'neutral' | 'confused' | 'smile' | 'hmm' | 'calm' | 'side';
-export type HPose = 'stand' | 'standToilet' | 'sit' | 'talk' | 'talk2' | 'chest' | 'down';
+export type HPose = 'stand' | 'standToilet' | 'sit' | 'talk' | 'talk2' | 'chest' | 'down' | 'shrug';
 
-const SKIN = '#B9784F';
+const SKIN = '#E2A47C';
 const BAJU = '#F2ECDF';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -194,6 +194,14 @@ export const Haziq: React.FC<{
     LE = V(-0.26, shY - 0.3, 0.1);
     LW = V(-0.14, shY - 0.36 - k, 0.28);
     lOpen = true;
+  } else if (pose === 'shrug') {
+    const k = Math.sin(t * 6) * 0.012;
+    LE = V(-0.3, shY - 0.26, 0.12);
+    LW = V(-0.3, shY - 0.2 + k, 0.3);
+    lOpen = true;
+    RE = V(0.3, shY - 0.26, 0.12);
+    RW = V(0.3, shY - 0.2 + k, 0.3);
+    rOpen = true;
   } else if (pose === 'chest') {
     RE = V(0.24, shY - 0.3, 0.12);
     RW = V(0.06, shY - 0.22, 0.2);
@@ -291,18 +299,39 @@ export const Haziq: React.FC<{
           <sphereGeometry args={[0.13, 48, 36]} />
         </mesh>
         {/* jaw / chin */}
-        <mesh position={[0, -0.06, 0.025]} material={mSkin} scale={[0.85, 0.75, 0.9]} castShadow>
+        <mesh position={[0, -0.05, 0.012]} material={mSkin} scale={[0.82, 0.72, 0.85]} castShadow>
           <sphereGeometry args={[0.1, 32, 24]} />
         </mesh>
         {/* hair sides/back */}
         <mesh position={[0, 0.015, -0.022]} scale={[0.95, 0.98, 0.92]} material={mHair} castShadow>
           <sphereGeometry args={[0.132, 32, 24]} />
         </mesh>
+        {/* curly fringe peeking under the kopiah, side tufts over the ears */}
+        {Array.from({length: 7}, (_, i) => {
+          const a = -0.9 + (i / 6) * 1.8;
+          return (
+            <mesh key={`f${i}`} position={[Math.sin(a) * 0.104, 0.095, Math.cos(a) * 0.09 - 0.015]} rotation={[1.2, a, i % 2 ? 0.4 : -0.4]} scale={[1, 1, 0.7]} material={mHair} castShadow>
+              <sphereGeometry args={[0.018, 10, 8]} />
+            </mesh>
+          );
+        })}
+        {[-1, 1].map((sx) =>
+          [0, 1, 2].map((j) => (
+            <mesh key={`s${sx}${j}`} position={[sx * 0.124, 0.06 - j * 0.028, -0.03 - j * 0.012]} rotation={[0.3, 0, sx * (0.4 + j * 0.15)]} material={mHair} castShadow>
+              <capsuleGeometry args={[0.014, 0.03, 4, 8]} />
+            </mesh>
+          )),
+        )}
         {/* ears */}
         {[-1, 1].map((sx) => (
-          <mesh key={sx} position={[sx * 0.118, 0.0, -0.005]} scale={[0.45, 1, 0.75]} material={mSkin} castShadow>
-            <sphereGeometry args={[0.04, 14, 12]} />
-          </mesh>
+          <group key={sx}>
+            <mesh position={[sx * 0.122, 0.0, -0.005]} rotation={[0, sx * 0.35, 0]} scale={[0.42, 1, 0.8]} material={mSkin} castShadow>
+              <sphereGeometry args={[0.05, 16, 12]} />
+            </mesh>
+            <mesh position={[sx * 0.135, 0.0, 0.004]} rotation={[0, sx * 0.35, 0]} scale={[0.2, 0.6, 0.45]} material={clay('#C98462', {rough: 0.7})}>
+              <sphereGeometry args={[0.05, 12, 10]} />
+            </mesh>
+          </group>
         ))}
         {/* nose */}
         <mesh position={[0, -0.012, 0.128]} scale={[0.9, 1.15, 1]} material={mSkin} castShadow>
@@ -339,7 +368,7 @@ export const Haziq: React.FC<{
               <torusGeometry args={[0.024, 0.006, 6, 16, Math.PI]} />
             </mesh>
             {/* brow */}
-            <mesh position={[sx * 0.004, 0.055 + brow[sx < 0 ? 0 : 1] * 0.03, 0.022]} rotation={[0, 0, Math.PI / 2 + sx * (0.12 - brow[sx < 0 ? 0 : 1] * 0.6)]} material={mHair}>
+            <mesh position={[sx * 0.004, 0.047 + brow[sx < 0 ? 0 : 1] * 0.025, 0.024]} rotation={[0, 0, Math.PI / 2 + sx * (0.12 - brow[sx < 0 ? 0 : 1] * 0.6)]} material={mHair}>
               <capsuleGeometry args={[0.0085, 0.042, 4, 8]} />
             </mesh>
           </group>
@@ -369,7 +398,7 @@ export const Haziq: React.FC<{
             </mesh>
           </group>
         ) : expr === 'hmm' || expr === 'side' ? (
-          <mesh position={[0.012, -0.07, 0.113]} rotation={[0, 0, 0.12]} material={mLip}>
+          <mesh position={[0.012, -0.07, 0.113]} rotation={[0, 0, Math.PI / 2 + 0.12]} material={mLip}>
             <capsuleGeometry args={[0.006, 0.03, 4, 8]} />
           </mesh>
         ) : (
@@ -378,12 +407,12 @@ export const Haziq: React.FC<{
           </mesh>
         )}
         {/* kopiah */}
-        <group position={[0, 0.088, -0.012]} rotation={[-0.12, 0, 0]}>
+        <group position={[0, 0.128, -0.016]} rotation={[-0.16, 0, 0]}>
           <mesh material={mKop} castShadow>
-            <cylinderGeometry args={[0.122, 0.128, 0.1, 40, 1, true]} />
+            <cylinderGeometry args={[0.118, 0.126, 0.082, 40, 1, true]} />
           </mesh>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mKop}>
-            <circleGeometry args={[0.122, 40]} />
+          <mesh position={[0, 0.041, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mKop}>
+            <circleGeometry args={[0.118, 40]} />
           </mesh>
         </group>
       </group>
