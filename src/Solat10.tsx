@@ -228,6 +228,24 @@ const Spray2D: React.FC<{t: number; ox: number; oy: number; amount: number; floo
     </svg>
   );
 };
+const Measure2D: React.FC<{x: number; y1: number; y2: number; k: number; label: string}> = ({x, y1, y2, k, label}) => {
+  if (k <= 0) return null;
+  const e = y1 + (y2 - y1) * k;
+  return (
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.7))'}}>
+      <g stroke="#FFFFFF" strokeWidth={5} strokeLinecap="round">
+        <line x1={x - 18} y1={y1} x2={x + 18} y2={y1} />
+        <line x1={x} y1={y1} x2={x} y2={e} />
+        {k >= 1 && <line x1={x - 18} y1={y2} x2={x + 18} y2={y2} />}
+      </g>
+      {k >= 1 && (
+        <text x={x - 30} y={(y1 + y2) / 2 + 22} textAnchor="end" fontFamily="DM Serif Display" fontSize={66} fill={GOLD} stroke="rgba(0,0,0,0.55)" strokeWidth={8} paintOrder="stroke">
+          {label}
+        </text>
+      )}
+    </svg>
+  );
+};
 const Plate: React.FC<{t: number; from: number; to: number; p: NonNullable<Shot['plate']>; talk: boolean}> = ({t, from, to, p, talk}) => {
   const k = Easing.inOut(Easing.sin)(lin(t, from, to));
   const z = p.z0 + (p.z1 - p.z0) * k;
@@ -549,9 +567,21 @@ const SHOTS: Shot[] = [
     },
     ui: (t) => <LabHeader t={t} />,
   },
-  /* 12 — sit down: side cutaway, 15 cm, 1.7 m/s */
+  /* 12a — "Sekarang cuba duduk" (user's plate) + 15 cm drop marked beside the bowl */
   {
+    plate: {src: 'solat10/haziq-sit.jpg', z0: 1.0, z1: 1.08, oy: -20, over: (t) => <Measure2D x={985} y1={1352} y2={1528} k={lin(t, wt(15, '15') - 0.1, wt(15, '15') + 0.3)} label="15 cm" />},
+    palms: 'left',
     from: 34.36,
+    to: 37.34,
+    whip: true,
+    env: 'room',
+    bg: '#2E4A3A',
+    cam: camPath([[34.36, [0, 1.5, 1], [0, 1.5, 0], 30]]),
+    three: () => null,
+  },
+  /* 12 — side cutaway: 1.7 m/s */
+  {
+    from: 37.34,
     mul: 1.5,
     to: 40.0,
     env: 'room',
