@@ -10,7 +10,7 @@ import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import captions from './captions-aztk9.json';
 
-export const AZTK9_S = 52.2;
+export const AZTK9_S = 52.3;
 const words = captions as {text: string; start: number; end: number; line: number}[];
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const ease = (k: number) => Easing.out(Easing.cubic)(k);
@@ -166,22 +166,32 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* promise: apa boleh, apa jangan */
+  /* promise: apa boleh (zoom ✓), apa jangan (zoom ✗) */
   {
     from: 6.24,
     to: 8.16,
-    draw: (t) => (
-      <>
-        <Vanity9 />
-        <Cam t={t} a={6.24} b={8.16} from={{s: 1.08}} to={{s: 1}}>
-          <Girl expr="cheeky" pose="paddles" />
-        </Cam>
-        <Row y={330}>
-          <Pill at={6.3} text="APA BOLEH ✓" bg="#22C55E" color="#FFFFFF" />
-          <Pill at={7.3} text="APA JANGAN ✗" bg="#EF4444" color="#FFFFFF" />
-        </Row>
-      </>
-    ),
+    draw: (t) => {
+      // paddle heads in frame coords: ✓ ≈ (211, 1071), ✗ ≈ (869, 1071); centre a point P at scale s: T = -s·(P − C)
+      const zs = 2.1;
+      const a = ease(lin(t, 7.0, 7.25));
+      const b = ease(lin(t, 7.6, 7.85));
+      const px = 131 + (949 - 131) * b;
+      const s = 1 + (zs - 1) * a;
+      const tx = -s * (px - 540) * a;
+      const ty = -s * (1087 - 960) * a;
+      return (
+        <>
+          <AbsoluteFill style={{transform: `translate(${tx}px, ${ty}px) scale(${s})`}}>
+            <Vanity9 />
+            <Girl expr={t < 7.6 ? 'grin' : 'cheeky'} pose="paddles" />
+          </AbsoluteFill>
+          <Row y={330}>
+            <Pill at={7.04} until={7.62} text="APA BOLEH ✓" bg="#22C55E" color="#FFFFFF" size={70} />
+            <Pill at={7.64} text="APA JANGAN ✗" bg="#EF4444" color="#FFFFFF" size={70} />
+          </Row>
+        </>
+      );
+    },
   },
   /* RULE 1 — not all primers are the same (beauty counter) */
   {
@@ -491,7 +501,7 @@ const SHOTS: Shot[] = [
   /* SOCIAL PROOF — real shop data (+ real buyer screenshots when provided) */
   {
     from: 44.8,
-    to: 47.4,
+    to: 47.84,
     draw: (t) => (
       <>
         <Shop9 />
@@ -501,70 +511,68 @@ const SHOTS: Shot[] = [
             <Parcel s={1.3} />
           </div>
         ))}
-        {REVIEWS.length === 0 ? (
-          <Row y={430}>
-            <PopIn at={44.85} boing>
-              <Rating big />
-            </PopIn>
-          </Row>
-        ) : (
-          <>
-            <div style={{position: 'absolute', top: 330, right: 40}}>
-              <PopIn at={44.85}>
-                <Rating />
-              </PopIn>
+        {/* the user's real shop listing screenshot (rating 4.8 (3.4K) · 31.3K sold) */}
+        <div style={{position: 'absolute', left: 30, top: 470, transform: 'rotate(-1.5deg)'}}>
+          <PopIn at={44.85}>
+            <div style={{width: 1020, border: `7px solid ${INK}`, borderRadius: 22, overflow: 'hidden', boxShadow: `10px 10px 0 ${INK}`}}>
+              <Img src={staticFile('aztk9/shop.jpg')} style={{width: '100%', display: 'block'}} />
             </div>
-            {REVIEWS.slice(0, 3).map((r, i) => (
-              <div key={i} style={{position: 'absolute', left: 50 + i * 30, top: 620 + i * 200, transform: `rotate(${[-3, 2, -1][i]}deg)`}}>
-                <PopIn at={45.2 + i * 0.55}>
-                  <ReviewCard src={r.src} hl={r.hl} w={820} />
-                </PopIn>
-              </div>
-            ))}
-          </>
-        )}
+          </PopIn>
+        </div>
+        {/* magnified rating row with yellow highlight */}
+        <div style={{position: 'absolute', left: 90, top: 720, transform: 'rotate(1deg)'}}>
+          <PopIn at={45.3} boing>
+            <div style={{position: 'relative', width: 900, height: 128, overflow: 'hidden', border: `8px solid ${INK}`, borderRadius: 24, boxShadow: `12px 12px 0 ${INK}`, background: '#000'}}>
+              <Img src={staticFile('aztk9/shop.jpg')} style={{position: 'absolute', width: 1320 * 1.7, left: -20, top: -196 * 1.7 + 128 + 6}} />
+              <div style={{position: 'absolute', left: 30, top: 18, width: 860 * ease(lin(t, 45.5, 46.1)), height: 92, background: 'rgba(255,225,26,0.22)', border: '6px solid #FFE11A', borderRadius: 14}} />
+            </div>
+          </PopIn>
+        </div>
+        <Row y={930}>
+          <Pill at={45.68} text="31.3K TERJUAL!" bg="#FFE11A" size={84} />
+        </Row>
       </>
     ),
   },
   /* foundation fleeing at noon on the kedai-lot street */
   {
-    from: 47.4,
-    to: 49.96,
+    from: 47.84,
+    to: 50.06,
     draw: (t) => (
       <>
         <Street9 />
         <Speed />
-        <At x={interpolate(t, [47.4, 49.96], [60, 800])} y={1240} r={10}>
+        <At x={interpolate(t, [47.84, 50.06], [60, 800])} y={1240} r={10}>
           <Foundation s={1.5} run sweat />
         </At>
         <Row y={330}>
-          <Pill at={47.72} text="LARI TENGAH HARI BUTA?" bg="#FFFFFF" size={50} />
+          <Pill at={48.16} text="LARI TENGAH HARI BUTA?" bg="#FFFFFF" size={50} />
         </Row>
       </>
     ),
   },
   /* CTA */
   {
-    from: 49.96,
+    from: 50.06,
     to: AZTK9_S + 1,
     draw: (t) => (
       <>
         <Vanity9 />
-        <Cam t={t} a={49.96} b={AZTK9_S} from={{s: 1.08, y: 6}} to={{s: 1.0}}>
+        <Cam t={t} a={50.06} b={AZTK9_S} from={{s: 1.08, y: 6}} to={{s: 1.0}}>
           <Girl expr="wink" pose="pointDown" glow />
         </Cam>
         <div style={{position: 'absolute', top: 300, right: 40}}>
-          <PopIn at={50.0}>
+          <PopIn at={50.1}>
             <Rating />
           </PopIn>
         </div>
         <div style={{position: 'absolute', left: 620, top: 1260}}>
-          <PopIn at={50.26} boing>
+          <PopIn at={50.36} boing>
             <BeliBag size={260} />
           </PopIn>
         </div>
         <div style={{position: 'absolute', left: 880, top: 1330}}>
-          <PopIn at={50.3}>
+          <PopIn at={50.4}>
             <DownArrow />
           </PopIn>
         </div>
@@ -612,7 +620,7 @@ const SFX: [string, number, number][] = [
   ['sfx4', 36.66, 0.4], // magnet snap
   ['sfx3', 40.4, 0.45], // RM19
   ['sfx3', 44.85, 0.45], // rating card
-  ['sfx3', 50.26, 0.6], // beg kuning
+  ['sfx3', 50.36, 0.6], // beg kuning
 ];
 
 export const Aztk9Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
@@ -625,7 +633,7 @@ export const Aztk9Video: React.FC<{watermark?: string; watermarkOpacity?: number
   return (
     <AbsoluteFill style={{background: '#FFFFFF', overflow: 'hidden'}}>
       <AbsoluteFill style={{transform: `scale(${pop})`}}>{shot.draw(t)}</AbsoluteFill>
-      <Caption9 t={t} y={t > 49.96 ? 1120 : 1480} />
+      <Caption9 t={t} y={t > 50.06 ? 1120 : 1480} />
       {watermark && (
         <div style={{transform: 'translateY(-34px) scale(0.85)'}}>
           <Handle3 text={watermark} opacity={watermarkOpacity} />
