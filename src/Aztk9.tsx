@@ -129,7 +129,7 @@ const SHOTS: Shot[] = [
     draw: (t) => (
       <>
         <Cafe9 />
-        <Shake amt={t < 3.0 ? 7 : 3}>
+        <Shake amt={t < 3.0 ? 7 : t >= 3.4 && t < 3.8 ? 12 : 3}>
           <Cam t={t} a={2.34} b={4.6} from={{s: 1.65, y: 78}} to={{s: 1.5, y: 70}}>
             <Girl expr={t < 3.4 ? 'scream' : 'worried'} pose="phone" crack={1} talk={ainaTalk(t)} />
           </Cam>
@@ -611,6 +611,7 @@ const Caption9: React.FC<{t: number; y: number}> = ({t, y}) => {
 
 const SFX: [string, number, number][] = [
   ['sfx1', 1.66, 0.5], // crack
+  ['crack', 3.4, 0.55], // "pecah macam jalan berlubang" (Mixkit: Breaking apart)
   ['sfx3', 5.68, 0.4], // LARI!
   ['sfx3', 8.16, 0.3], // rule 1
   ['sfx3', 14.06, 0.35], // ✓ foam
@@ -642,7 +643,7 @@ export const Aztk9Video: React.FC<{watermark?: string; watermarkOpacity?: number
       <Audio src={staticFile('aztk9/voice.mp3')} />
       {SFX.map(([s, at, v], i) => (
         <Sequence key={i} from={Math.round(at * 30)} durationInFrames={90}>
-          <Audio src={staticFile(`alltou/${s}.mp3`)} volume={v} />
+          <Audio src={staticFile(s === 'crack' ? 'aztk9/crack.mp3' : `alltou/${s}.mp3`)} volume={v} />
         </Sequence>
       ))}
     </AbsoluteFill>
