@@ -189,6 +189,45 @@ const Pointer2D: React.FC<{x: number; y: number; lx: number; ly: number; text: s
     </svg>
   );
 };
+const rr = (i: number) => {
+  const v = Math.sin(i * 127.1 + 31.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+// 2D amber droplets jumping out of the bowl in the wide plate + beads gathering on the floor
+const Spray2D: React.FC<{t: number; ox: number; oy: number; amount: number; floor: number}> = ({t, ox, oy, amount, floor}) => {
+  const n = Math.round(46 * amount);
+  const drops = Array.from({length: n}, (_, i) => {
+    const T = 0.55 + rr(i) * 0.4;
+    const age = (t + rr(i + 9) * T) % T;
+    const vx = (rr(i + 3) - 0.55) * 900;
+    const vy = -(500 + rr(i + 5) * 650);
+    const x = ox + (rr(i + 7) - 0.5) * 90 + vx * age;
+    const y = oy + vy * age + 2600 * age * age;
+    return {x, y, r: 5 + rr(i + 11) * 6, a: y < 1880};
+  });
+  const beads = Array.from({length: Math.round(130 * floor)}, (_, i) => {
+    const a = rr(i + 40) * Math.PI;
+    const d = 40 + Math.pow(rr(i + 41), 1.4) * 330;
+    return {x: ox + Math.cos(a) * d * 1.4 - 40, y: 1560 + Math.sin(a) * d * 0.55 + rr(i + 42) * 60, r: 4 + rr(i + 43) * 7};
+  });
+  return (
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0}}>
+      <defs>
+        <radialGradient id="amb" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor="#FFF4B0" />
+          <stop offset="45%" stopColor="#F3B61F" />
+          <stop offset="100%" stopColor="#B87808" />
+        </radialGradient>
+      </defs>
+      {beads.map((b, i) => (
+        <ellipse key={`b${i}`} cx={b.x} cy={b.y} rx={b.r} ry={b.r * 0.55} fill="url(#amb)" opacity={0.95} />
+      ))}
+      {drops.filter((d) => d.a).map((d, i) => (
+        <ellipse key={i} cx={d.x} cy={d.y} rx={d.r} ry={d.r * 1.2} fill="url(#amb)" />
+      ))}
+    </svg>
+  );
+};
 const Plate: React.FC<{t: number; from: number; to: number; p: NonNullable<Shot['plate']>; talk: boolean}> = ({t, from, to, p, talk}) => {
   const k = Easing.inOut(Easing.sin)(lin(t, from, to));
   const z = p.z0 + (p.z1 - p.z0) * k;
@@ -197,7 +236,10 @@ const Plate: React.FC<{t: number; from: number; to: number; p: NonNullable<Shot[
   const bob = talk ? 1 + Math.abs(Math.sin(t * 15)) * 0.006 : 1;
   return (
     <AbsoluteFill style={{overflow: 'hidden', background: '#1E2E24'}}>
-      <Img src={staticFile(p.src)} style={{position: 'absolute', width: W, height: H, objectFit: 'cover', transform: `translate(${(p.ox ?? 0) + sx}px, ${(p.oy ?? 0) + sy}px) scale(${(p.flip ? -1 : 1) * z * bob}, ${z * bob})`, transformOrigin: '50% 45%'}} />
+      <div style={{position: 'absolute', width: W, height: H, transform: `translate(${(p.ox ?? 0) + sx}px, ${(p.oy ?? 0) + sy}px) scale(${(p.flip ? -1 : 1) * z * bob}, ${z * bob})`, transformOrigin: '50% 45%'}}>
+        <Img src={staticFile(p.src)} style={{position: 'absolute', width: W, height: H, objectFit: 'cover'}} />
+        {p.over?.(t)}
+      </div>
     </AbsoluteFill>
   );
 };
@@ -223,7 +265,7 @@ const LabHeader: React.FC<{t: number}> = ({t}) => {
 };
 
 /* ---------- shots ---------- */
-type Shot = {plate?: {src: string; flip?: boolean; z0: number; z1: number; ox?: number; oy?: number}; from: number; to: number; mul?: number; env: Env; bg: string; fog?: number; whip?: boolean; palms?: 'both' | 'left' | 'right' | 'none'; cam: (t: number) => Cam; three: (t: number) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode};
+type Shot = {plate?: {src: string; flip?: boolean; z0: number; z1: number; ox?: number; oy?: number; over?: (t: number) => React.ReactNode}; from: number; to: number; mul?: number; env: Env; bg: string; fog?: number; whip?: boolean; palms?: 'both' | 'left' | 'right' | 'none'; cam: (t: number) => Cam; three: (t: number) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode};
 const standing = (t: number, extra?: React.ReactNode, o: {kain?: number; floor?: number; splash?: number; power?: number} = {}) => (
   <>
     <BathLights />
@@ -253,8 +295,10 @@ const sitting = (t: number, amount: number) => (
 );
 
 const SHOTS: Shot[] = [
-  /* 0 — wide: Haziq at the toilet, droplets fly */
+  /* 0 — wide (user's plate, from behind): droplets jump out of the bowl */
   {
+    plate: {src: 'solat10/haziq-wide.jpg', z0: 1.0, z1: 1.07, over: (t) => <Spray2D t={t} ox={725} oy={1262} amount={0.6 + 0.4 * lin(t, 0.3, 2.0)} floor={lin(t, 0.4, 2.5) * 0.6} />},
+    palms: 'left',
     from: 0,
     mul: 1.35,
     to: 2.56,
@@ -304,8 +348,10 @@ const SHOTS: Shot[] = [
     three: () => null,
     ui: (t) => <Pointer2D x={300} y={760} lx={150} ly={600} text="Haziq" t={t} at={7.3} />,
   },
-  /* 4 — the stakes: our own note card with highlighter, over the dim bathroom */
+  /* 4 — the stakes: our own note card with highlighter, over the dim wide plate */
   {
+    plate: {src: 'solat10/haziq-wide.jpg', z0: 1.07, z1: 1.12, over: (t) => <Spray2D t={t} ox={725} oy={1262} amount={0.8} floor={1} />},
+    palms: 'left',
     from: 9.1,
     mul: 1.3,
     to: 12.7,
@@ -571,8 +617,10 @@ const SHOTS: Shot[] = [
       </At>
     ),
   },
-  /* 15 — Haziq talks to camera */
+  /* 15 — Haziq talks to camera (user's plate) */
   {
+    plate: {src: 'solat10/haziq-talk.jpg', z0: 1.0, z1: 1.06, oy: 10},
+    palms: 'left',
     from: 47.68,
     mul: 1.25,
     to: 51.78,
@@ -595,8 +643,10 @@ const SHOTS: Shot[] = [
       );
     },
   },
-  /* 16 — close-up: "kau tahu tak…?" → "Err… simbah air je, kan?" */
+  /* 16 — close-up: "kau tahu tak…?" (user's plate) */
   {
+    plate: {src: 'solat10/haziq-side.jpg', z0: 1.02, z1: 1.1},
+    palms: 'left',
     from: 51.78,
     mul: 1.6,
     to: 54.72,
