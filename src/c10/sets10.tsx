@@ -1,410 +1,790 @@
-// Style 10 sets (three.js): Malaysian tiled bathroom with palm-leaf gobo, toilet with clean cutaway,
-// stream / droplets / crown splash physics, clinical test lab, night graves with lantern + mist,
-// zinc roof hail insert, wooden desk with the real book cover.
+// Style 10 sets v2 (matched to the user's reference look): dark-green bathroom with Peranakan tile
+// wainscot, terrazzo floor, carved arched window glowing warm, palm-leaf gobo; orange-cut toilet with
+// teal water; amber droplets; rusty zinc + hail; teal/orange crown splash; blue-water test lab;
+// night graves with lantern, palms, mist; desk + the real book cover.
 import React, {useEffect, useMemo, useState} from 'react';
 import * as THREE from 'three';
 import {continueRender, delayRender, staticFile} from 'remotion';
-import {ceramic, clay, goboTex, plainTile, RBox, tileTex} from './clay';
+import {ceramic, clay, clayBump, goboTex, RBox} from './clay';
 
 const rnd = (i: number) => {
   const v = Math.sin(i * 91.7 + 17.3) * 43758.5453;
   return v - Math.floor(v);
 };
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const ctex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, rep: [number, number] = [1, 1], srgb = true) => {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  draw(cv.getContext('2d')!);
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(...rep);
+  t.anisotropy = 8;
+  return t;
+};
+const cache = new Map<string, THREE.Texture>();
+const once = (k: string, f: () => THREE.Texture) => {
+  if (!cache.has(k)) cache.set(k, f());
+  return cache.get(k)!;
+};
 
-/* ---------- lighting rigs (every set has a visible, motivated source) ---------- */
-export const BathLights: React.FC = () => {
-  const spot = useMemo(() => {
-    const s = new THREE.SpotLight('#FFD9A0', 26, 9, 0.55, 0.6, 1.2);
-    s.position.set(-2.4, 2.6, 1.4);
-    s.map = goboTex();
-    s.castShadow = true;
-    s.shadow.mapSize.set(2048, 2048);
-    s.shadow.bias = -0.0004;
-    s.shadow.radius = 6;
-    s.target.position.set(0.3, 0.6, -0.6);
-    return s;
-  }, []);
+/* ---------------- textures ---------------- */
+export const peranakan = (rep: [number, number]) =>
+  once(`per${rep}`, () =>
+    ctex(
+      256,
+      256,
+      (c) => {
+        c.fillStyle = '#EFE3C8';
+        c.fillRect(0, 0, 256, 256);
+        c.translate(128, 128);
+        c.fillStyle = '#2F7A5A';
+        for (let i = 0; i < 4; i++) {
+          c.save();
+          c.rotate(Math.PI / 4 + (i * Math.PI) / 2);
+          c.beginPath();
+          c.ellipse(0, -62, 14, 34, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        for (let i = 0; i < 4; i++) {
+          c.save();
+          c.rotate((i * Math.PI) / 2);
+          c.fillStyle = '#C8452E';
+          c.beginPath();
+          c.ellipse(0, -44, 22, 36, 0, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#E27A4E';
+          c.beginPath();
+          c.ellipse(0, -44, 10, 20, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        c.fillStyle = '#E8B43A';
+        c.beginPath();
+        c.arc(0, 0, 16, 0, Math.PI * 2);
+        c.fill();
+        c.translate(-128, -128);
+        c.fillStyle = '#1F5A48';
+        [[0, 0], [256, 0], [0, 256], [256, 256]].forEach(([x, y]) => {
+          c.beginPath();
+          c.arc(x, y, 34, 0, Math.PI * 2);
+          c.fill();
+        });
+        c.fillStyle = '#C8452E';
+        [[0, 0], [256, 0], [0, 256], [256, 256]].forEach(([x, y]) => {
+          c.beginPath();
+          c.arc(x, y, 14, 0, Math.PI * 2);
+          c.fill();
+        });
+        c.strokeStyle = 'rgba(60,50,40,0.35)';
+        c.lineWidth = 5;
+        c.strokeRect(0, 0, 256, 256);
+      },
+      rep,
+    ),
+  );
+export const terrazzo = (rep: [number, number]) =>
+  once(`ter${rep}`, () =>
+    ctex(
+      512,
+      512,
+      (c) => {
+        c.fillStyle = '#DCCDB6';
+        c.fillRect(0, 0, 512, 512);
+        const cols = ['#B5553A', '#8C8478', '#F3EADB', '#6E6458', '#C98A62', '#A9A091', '#3E3832', '#E0B98F'];
+        for (let i = 0; i < 2600; i++) {
+          const x = rnd(i) * 512;
+          const y = rnd(i + 5000) * 512;
+          const r = 1.5 + Math.pow(rnd(i + 9000), 3) * 14;
+          c.fillStyle = cols[Math.floor(rnd(i + 300) * cols.length)];
+          c.beginPath();
+          const n = 5 + Math.floor(rnd(i + 7) * 3);
+          for (let k = 0; k < n; k++) {
+            const a = (k / n) * Math.PI * 2 + rnd(i + k);
+            const rr = r * (0.7 + rnd(i * 3 + k) * 0.5);
+            if (k) c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+            else c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+          }
+          c.closePath();
+          c.fill();
+        }
+        c.strokeStyle = 'rgba(90,80,70,0.55)';
+        c.lineWidth = 4;
+        c.strokeRect(0, 0, 512, 512);
+      },
+      rep,
+    ),
+  );
+const squareTile = (base: string, grout: string, rep: [number, number]) =>
+  once(`sq${base}${grout}${rep}`, () =>
+    ctex(
+      128,
+      128,
+      (c) => {
+        c.fillStyle = grout;
+        c.fillRect(0, 0, 128, 128);
+        const g = c.createLinearGradient(0, 0, 128, 128);
+        g.addColorStop(0, '#FFFFFF');
+        g.addColorStop(1, base);
+        c.fillStyle = g;
+        c.fillRect(4, 4, 120, 120);
+      },
+      rep,
+    ),
+  );
+const paintTex = (col: string) =>
+  once(`paint${col}`, () =>
+    ctex(
+      256,
+      256,
+      (c) => {
+        c.fillStyle = col;
+        c.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 400; i++) {
+          c.fillStyle = `rgba(${rnd(i) > 0.5 ? '255,255,255' : '0,0,0'},0.035)`;
+          c.beginPath();
+          c.arc(rnd(i + 1) * 256, rnd(i + 2) * 256, 4 + rnd(i + 3) * 22, 0, Math.PI * 2);
+          c.fill();
+        }
+      },
+      [3, 2],
+    ),
+  );
+
+/* ---------------- lights ---------------- */
+const goboSpot = (pos: [number, number, number], tgt: [number, number, number], intensity: number, color = '#FFDDA6') => {
+  const s = new THREE.SpotLight(color, intensity, 10, 0.6, 0.65, 1.2);
+  s.position.set(...pos);
+  s.map = goboTex();
+  s.castShadow = true;
+  s.shadow.mapSize.set(2048, 2048);
+  s.shadow.bias = -0.0003;
+  s.shadow.radius = 5;
+  s.target.position.set(...tgt);
+  return s;
+};
+export const BathLights: React.FC<{k?: number}> = ({k = 1}) => {
+  const spot = useMemo(() => goboSpot([1.6, 2.6, 1.8], [-0.1, 0.7, -0.3], 7), []);
+  spot.intensity = 7 * k;
   return (
     <>
       <primitive object={spot} />
       <primitive object={spot.target} />
-      <hemisphereLight args={['#BFE3E8', '#6E5440', 0.9]} />
-      <directionalLight position={[2, 3, 3]} intensity={0.35} color="#CFE6FF" />
-    </>
-  );
-};
-export const LabLights: React.FC = () => (
-  <>
-    <hemisphereLight args={['#F2F8FF', '#9FB3C8', 1.4]} />
-    <directionalLight position={[0.5, 4, 2]} intensity={2.2} color="#F4FAFF" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={8} shadow-bias={-0.0004} />
-  </>
-);
-export const NightLights: React.FC<{lantern: [number, number, number]}> = ({lantern}) => (
-  <>
-    <hemisphereLight args={['#3F7F99', '#1A2E38', 1.6]} />
-    <directionalLight position={[-3, 5, -4]} intensity={1.4} color="#9FD3FF" />
-    <pointLight position={[lantern[0], lantern[1] + 0.12, lantern[2]]} intensity={3.5} distance={4} decay={1.6} color="#FFB45A" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={6} />
-  </>
-);
-export const DeskLights: React.FC = () => {
-  const spot = useMemo(() => {
-    const s = new THREE.SpotLight('#FFE1B0', 30, 8, 0.5, 0.7, 1.2);
-    s.position.set(-1.6, 3, 1.6);
-    s.map = goboTex();
-    s.castShadow = true;
-    s.shadow.mapSize.set(2048, 2048);
-    s.shadow.radius = 6;
-    s.shadow.bias = -0.0004;
-    s.target.position.set(0, 0.8, 0);
-    return s;
-  }, []);
-  return (
-    <>
-      <primitive object={spot} />
-      <primitive object={spot.target} />
-      <hemisphereLight args={['#FFE9CF', '#5A4030', 0.8]} />
+      <hemisphereLight args={['#BFD6C6', '#4A3A2C', 0.45]} />
+      <pointLight position={[0.5, 1.5, -0.4]} intensity={0.9} distance={2.6} decay={1.6} color="#FFB868" />
+      <directionalLight position={[-2, 2.2, 2.5]} intensity={0.25} color="#BFD8FF" />
     </>
   );
 };
 
-/* ---------- dust motes in the light beam ---------- */
-export const Motes: React.FC<{t: number; n?: number; c?: string; box?: [number, number, number]; at?: [number, number, number]}> = ({t, n = 70, c = '#FFE9C0', box = [2.4, 1.6, 1.6], at = [0, 0.9, 0]}) => {
-  const g = useMemo(() => new THREE.BufferGeometry(), []);
-  const pos = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    pos[i * 3] = at[0] + (rnd(i) - 0.5) * box[0] + Math.sin(t * 0.3 + i) * 0.05;
-    pos[i * 3 + 1] = at[1] + (((rnd(i + 50) + t * 0.02 * (0.5 + rnd(i + 9))) % 1) - 0.5) * box[1];
-    pos[i * 3 + 2] = at[2] + (rnd(i + 100) - 0.5) * box[2];
-  }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+/* ---------------- bathroom ---------------- */
+export const WALL_Z = -0.62;
+export const ArchWindow: React.FC<{p: [number, number, number]}> = ({p}) => {
+  const glow = useMemo(
+    () =>
+      once('winglow', () =>
+        ctex(256, 320, (c) => {
+          const g = c.createRadialGradient(128, 210, 10, 128, 210, 220);
+          g.addColorStop(0, '#FFF3C8');
+          g.addColorStop(0.5, '#FFC56A');
+          g.addColorStop(1, '#C9762E');
+          c.fillStyle = g;
+          c.fillRect(0, 0, 256, 320);
+          c.fillStyle = 'rgba(150,80,30,0.55)';
+          c.beginPath();
+          c.arc(128, 220, 44, Math.PI, 0);
+          c.fill();
+          c.fillRect(84, 220, 88, 70);
+          c.fillRect(40, 150, 14, 140);
+          c.fillRect(202, 150, 14, 140);
+          c.beginPath();
+          c.arc(47, 150, 10, Math.PI, 0);
+          c.arc(209, 150, 10, Math.PI, 0);
+          c.fill();
+          c.fillStyle = 'rgba(110,60,25,0.55)';
+          for (let y = 18; y < 320; y += 22) c.fillRect(0, y, 256, 5);
+        }),
+      ),
+    [],
+  );
+  const fan = useMemo(
+    () =>
+      once('winfan', () =>
+        ctex(256, 128, (c) => {
+          c.fillStyle = '#4A2E1C';
+          c.fillRect(0, 0, 256, 128);
+          c.fillStyle = '#FFD58A';
+          for (let i = 0; i < 9; i++) {
+            const a = Math.PI + (i + 0.5) * (Math.PI / 9);
+            c.save();
+            c.translate(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70);
+            c.rotate(a + Math.PI / 2);
+            c.beginPath();
+            c.ellipse(0, 0, 8, 22, 0, 0, Math.PI * 2);
+            c.fill();
+            c.restore();
+          }
+          for (let i = 0; i < 6; i++) {
+            const a = Math.PI + (i + 0.5) * (Math.PI / 6);
+            c.beginPath();
+            c.arc(128 + Math.cos(a) * 36, 128 + Math.sin(a) * 36, 6, 0, Math.PI * 2);
+            c.fill();
+          }
+        }),
+      ),
+    [],
+  );
+  const wood = clay('#4A2E1C', {rough: 0.6});
   return (
-    <points geometry={g}>
-      <pointsMaterial color={c} size={0.012} transparent opacity={0.8} depthWrite={false} />
-    </points>
+    <group position={p}>
+      <mesh position={[0, 0.3, 0.01]}>
+        <circleGeometry args={[0.27, 40, 0, Math.PI]} />
+        <meshStandardMaterial map={fan} emissive="#FFB050" emissiveMap={fan} emissiveIntensity={1.4} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.3, 0.02]} material={wood}>
+        <torusGeometry args={[0.28, 0.025, 10, 40, Math.PI]} />
+      </mesh>
+      <mesh position={[0, 0.0, 0.01]}>
+        <planeGeometry args={[0.5, 0.58]} />
+        <meshBasicMaterial map={glow} toneMapped={false} />
+      </mesh>
+      <RBox s={[0.6, 0.05, 0.08]} r={0.015} p={[0, 0.3, 0.02]} m={wood} />
+      <RBox s={[0.64, 0.05, 0.12]} r={0.015} p={[0, -0.31, 0.04]} m={wood} />
+      <RBox s={[0.05, 0.62, 0.08]} r={0.015} p={[-0.28, 0, 0.02]} m={wood} />
+      <RBox s={[0.05, 0.62, 0.08]} r={0.015} p={[0.28, 0, 0.02]} m={wood} />
+    </group>
   );
 };
-
-/* ---------- bathroom ---------- */
-export const Bathroom: React.FC = () => {
-  const wall = useMemo(() => tileTex('#2F7C8C', '#F3EEDF', '#E2A23B', [5, 3]), []);
-  const floor = useMemo(() => plainTile('#D9CDB8', '#A99A82', [8, 8]), []);
-  const mWall = useMemo(() => new THREE.MeshStandardMaterial({map: wall, roughness: 0.5}), [wall]);
-  const mFloor = useMemo(() => new THREE.MeshStandardMaterial({map: floor, roughness: 0.6}), [floor]);
+export const Bathroom: React.FC<{win?: boolean}> = ({win = true}) => {
+  const per = peranakan([7, 2]);
+  const ter = terrazzo([5, 3]);
+  const green = paintTex('#2E4A3A');
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={mFloor} receiveShadow>
-        <planeGeometry args={[6, 6]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0, 1.0]}>
+        <planeGeometry args={[6, 3.6]} />
+        <meshStandardMaterial map={ter} roughness={0.45} bumpMap={clayBump()} bumpScale={0.004} />
       </mesh>
-      <mesh position={[0, 1.5, -1.2]} material={mWall} receiveShadow>
-        <planeGeometry args={[6, 3]} />
+      <mesh position={[0, 0.48, WALL_Z]} receiveShadow>
+        <planeGeometry args={[6, 0.96]} />
+        <meshStandardMaterial map={per} roughness={0.35} />
       </mesh>
-      <mesh position={[2.2, 1.5, 0]} rotation={[0, -Math.PI / 2, 0]} material={mWall} receiveShadow>
-        <planeGeometry args={[6, 3]} />
+      <RBox s={[6, 0.04, 0.04]} r={0.01} p={[0, 0.97, WALL_Z + 0.01]} m={clay('#6B5038', {rough: 0.5})} />
+      <mesh position={[0, 2.0, WALL_Z]} receiveShadow>
+        <planeGeometry args={[6, 2.1]} />
+        <meshStandardMaterial map={green} roughness={0.85} bumpMap={clayBump()} bumpScale={0.01} />
       </mesh>
-      {/* window on the left wall = key light source */}
-      <group position={[-1.6, 1.7, -1.18]}>
-        <RBox s={[0.9, 0.9, 0.06]} r={0.03} m={clay('#F2EBDD')} />
-        <mesh position={[0, 0, 0.035]} material={new THREE.MeshBasicMaterial({color: '#FFF3D6'})}>
-          <planeGeometry args={[0.78, 0.78]} />
-        </mesh>
-        <RBox s={[0.04, 0.8, 0.04]} p={[0, 0, 0.05]} m={clay('#C9B99C')} />
-        <RBox s={[0.8, 0.04, 0.04]} p={[0, 0, 0.05]} m={clay('#C9B99C')} />
-      </group>
-      {/* tap + hose (paip bidet) and a red pail */}
-      <RBox s={[0.08, 0.08, 0.06]} p={[0.9, 0.7, -1.15]} m={clay('#C0C6CC', {rough: 0.3})} />
-      <mesh position={[1.0, 0.25, -1.0]} material={clay('#E04A3C', {rough: 0.6})} castShadow>
-        <cylinderGeometry args={[0.17, 0.13, 0.32, 24]} />
+      {win && <ArchWindow p={[0.5, 1.48, WALL_Z]} />}
+      <RBox s={[0.28, 0.025, 0.1]} r={0.008} p={[-0.95, 1.22, WALL_Z + 0.05]} m={clay('#6B5038')} />
+      <mesh position={[-1.0, 1.28, WALL_Z + 0.05]} material={clay('#D85A3A', {rough: 0.4})} castShadow>
+        <cylinderGeometry args={[0.025, 0.028, 0.1, 14]} />
       </mesh>
-      <mesh position={[1.0, 0.39, -1.0]} rotation={[-Math.PI / 2, 0, 0]} material={new THREE.MeshPhysicalMaterial({color: '#7FB9D6', roughness: 0.05, transmission: 0.4, transparent: true, opacity: 0.85})}>
-        <circleGeometry args={[0.16, 24]} />
-      </mesh>
-      <mesh position={[-1.3, 0.04, 0.2]} rotation={[-Math.PI / 2, 0, 0]} material={clay('#5B8F5A')} receiveShadow>
-        <planeGeometry args={[0.5, 0.35]} />
+      <mesh position={[0.72, 0.13, -0.38]} material={clay('#3E6E8E', {rough: 0.55})} castShadow receiveShadow>
+        <cylinderGeometry args={[0.13, 0.1, 0.26, 24]} />
       </mesh>
     </group>
   );
 };
 
-/* ---------- toilet (sitting type) with optional cutaway ---------- */
-const OUT: [number, number][] = [[0.12, 0], [0.14, 0.04], [0.15, 0.16], [0.2, 0.3], [0.25, 0.4], [0.26, 0.43]];
-const INN: [number, number][] = [[0.23, 0.43], [0.22, 0.39], [0.17, 0.3], [0.1, 0.2], [0.05, 0.13], [0.0, 0.12]];
+/* ---------------- toilet: one-piece pedestal, cut through the middle facing +z ---------------- */
+const OUT: [number, number][] = [[0.12, 0], [0.13, 0.05], [0.14, 0.18], [0.19, 0.3], [0.245, 0.39], [0.26, 0.425]];
+const INN: [number, number][] = [[0.225, 0.425], [0.21, 0.38], [0.155, 0.29], [0.095, 0.2], [0.05, 0.14], [0.0, 0.13]];
 export const WATER_Y = 0.24;
-export const Toilet: React.FC<{cut?: boolean; seat?: boolean}> = ({cut, seat = true}) => {
-  const prof = useMemo(() => [...OUT, ...INN].map(([r, y]) => new THREE.Vector2(r, y)), []);
-  const bowl = useMemo(() => new THREE.LatheGeometry(prof, 64, 0, cut ? Math.PI : Math.PI * 2), [prof, cut]);
-  const cap = useMemo(() => {
-    if (!cut) return null;
+export const innerR = (y: number) => {
+  for (let i = 0; i < INN.length - 1; i++) {
+    const [r0, y0] = INN[i];
+    const [r1, y1] = INN[i + 1];
+    if ((y <= y0 && y >= y1) || (y >= y0 && y <= y1)) return r0 + ((y - y0) / (y1 - y0)) * (r1 - r0);
+  }
+  return 0.1;
+};
+const capGeo = (loop: [number, number][]) =>
+  [1, -1].map((sx) => {
     const sh = new THREE.Shape();
-    const poly = [...OUT, ...INN.slice().reverse().map(([r, y]) => [r, y] as [number, number])];
-    // ring between outer and inner (inner reversed as one closed loop)
-    const loop = [...OUT, ...INN];
-    sh.moveTo(loop[0][0], loop[0][1]);
-    loop.slice(1).forEach(([r, y]) => sh.lineTo(r, y));
+    loop.forEach(([r, y], i) => (i ? sh.lineTo(sx * r, y) : sh.moveTo(sx * r, y)));
     sh.closePath();
-    void poly;
-    const g = new THREE.ShapeGeometry(sh);
-    const p = g.attributes.position;
-    const a = new Float32Array(p.count * 3 * 2);
-    for (let i = 0; i < p.count; i++) {
-      const r = p.getX(i);
-      const y = p.getY(i);
-      a.set([0, y, r], i * 3);
-      a.set([0, y, -r], (p.count + i) * 3);
-    }
-    const idx = Array.from(g.index!.array);
-    const idx2 = [...idx, ...idx.map((v) => v + p.count)];
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.BufferAttribute(a, 3));
-    out.setIndex(idx2);
-    out.computeVertexNormals();
-    return out;
+    return new THREE.ShapeGeometry(sh);
+  });
+export const Toilet: React.FC<{cut?: boolean; cutColor?: string; water?: string; tank?: boolean}> = ({cut = true, cutColor = '#F28A3C', water = '#4FB3A6', tank = true}) => {
+  const prof = useMemo(() => [...OUT, ...INN].map(([r, y]) => new THREE.Vector2(r, y)), []);
+  const bowl = useMemo(() => new THREE.LatheGeometry(prof, 72, cut ? Math.PI / 2 : 0, cut ? Math.PI : Math.PI * 2), [prof, cut]);
+  const caps = useMemo(() => (cut ? capGeo([...OUT, ...INN, [0, 0]]) : []), [cut]);
+  const wcap = useMemo(() => {
+    if (!cut) return [];
+    const pts: [number, number][] = [];
+    for (let y = WATER_Y; y >= 0.13; y -= 0.01) pts.push([innerR(y), y]);
+    pts.push([0, 0.13], [0, WATER_Y]);
+    return capGeo(pts);
   }, [cut]);
-  const mC = useMemo(() => ceramic(), []);
-  mC.side = THREE.DoubleSide;
-  const water = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#9BD7EA', roughness: 0.05, transparent: true, opacity: 0.75, side: THREE.DoubleSide}), []);
+  const mC = useMemo(() => {
+    const m = ceramic('#F7F5EF');
+    m.side = THREE.DoubleSide;
+    return m;
+  }, []);
+  const mCut = useMemo(() => new THREE.MeshStandardMaterial({color: cutColor, roughness: 0.75, side: THREE.DoubleSide, bumpMap: clayBump(), bumpScale: 0.004}), [cutColor]);
+  const mW = useMemo(() => new THREE.MeshPhysicalMaterial({color: water, roughness: 0.08, clearcoat: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.92}), [water]);
+  const rW = innerR(WATER_Y);
+  const mSeat = clay('#FFFFFF', {rough: 0.35});
   return (
     <group>
       <mesh geometry={bowl} material={mC} castShadow receiveShadow />
-      {cap && <mesh geometry={cap} material={new THREE.MeshStandardMaterial({color: '#F08A2C', roughness: 0.7, side: THREE.DoubleSide})} />}
-      {/* water surface */}
-      <mesh position={[0, WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={water}>
-        {cut ? <circleGeometry args={[0.145, 40, -Math.PI / 2, Math.PI]} /> : <circleGeometry args={[0.145, 40]} />}
+      {caps.map((g, i) => (
+        <mesh key={i} geometry={g} material={mCut} position={[0, 0, 0.001]} />
+      ))}
+      {wcap.map((g, i) => (
+        <mesh key={`w${i}`} geometry={g} material={mW} position={[0, 0, 0.002]} />
+      ))}
+      <mesh position={[0, WATER_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mW}>
+        {cut ? <circleGeometry args={[rW, 48, 0, Math.PI]} /> : <circleGeometry args={[rW, 48]} />}
       </mesh>
-      {cut && (
-        <mesh position={[0, (WATER_Y + 0.12) / 2, 0]} rotation={[0, Math.PI / 2, 0]} material={new THREE.MeshStandardMaterial({color: '#7FC6E0', transparent: true, opacity: 0.55, side: THREE.DoubleSide})}>
-          <planeGeometry args={[0.28, WATER_Y - 0.12]} />
-        </mesh>
-      )}
-      {/* tank behind */}
-      <RBox s={[0.42, 0.42, 0.18]} r={0.05} p={[0, 0.62, -0.32]} m={mC} />
-      <RBox s={[0.12, 0.03, 0.05]} r={0.012} p={[0.12, 0.85, -0.3]} m={clay('#C0C6CC', {rough: 0.3})} />
-      {seat && !cut && (
-        <mesh position={[0, 0.445, 0]} rotation={[-Math.PI / 2, 0, 0]} material={clay('#FFFFFF', {rough: 0.4})} castShadow>
-          <ringGeometry args={[0.15, 0.26, 48]} />
-        </mesh>
+      <mesh position={[0, 0.44, 0]} rotation={[Math.PI / 2, 0, 0]} material={mSeat} castShadow>
+        <torusGeometry args={[0.235, 0.018, 10, 48, cut ? Math.PI : Math.PI * 2]} />
+      </mesh>
+      {tank && (
+        <group>
+          <RBox s={[0.44, 0.4, 0.18]} r={0.05} p={[0, 0.66, -0.42]} m={mC} />
+          <RBox s={[0.46, 0.04, 0.2]} r={0.015} p={[0, 0.875, -0.42]} m={mC} />
+          <RBox s={[0.4, 0.05, 0.14]} r={0.04} p={[0, 0.5, -0.3]} m={mC} />
+          <RBox s={[0.42, 0.46, 0.03]} r={0.03} p={[0, 0.68, -0.32]} rot={[-0.08, 0, 0]} m={mSeat} />
+        </group>
       )}
     </group>
   );
 };
 
-/* ---------- stream + breakup droplets + splash ---------- */
-const pee = new THREE.MeshPhysicalMaterial({color: '#F4E07A', roughness: 0.05, transparent: true, opacity: 0.75, emissive: '#6B5A10', emissiveIntensity: 0.15});
-const blueM = new THREE.MeshPhysicalMaterial({color: '#2F7BFF', roughness: 0.05, transparent: true, opacity: 0.85});
-export const Stream: React.FC<{t: number; from: [number, number, number]; to: [number, number, number]; breakAt?: number; speed?: number; on?: number; blue?: boolean}> = ({t, from, to, breakAt = 0.45, speed = 1.6, on = 1, blue}) => {
-  const mat = blue ? blueM : pee;
-  if (on <= 0) return null;
+/* ---------------- amber stream + droplets ---------------- */
+export const AMBER = '#F3B61F';
+const amberM = new THREE.MeshPhysicalMaterial({color: AMBER, roughness: 0.08, clearcoat: 1, emissive: '#7A4A00', emissiveIntensity: 0.35, transparent: true, opacity: 0.95});
+const blueM = new THREE.MeshPhysicalMaterial({color: '#29B6E8', roughness: 0.06, clearcoat: 1, emissive: '#0A4A70', emissiveIntensity: 0.3});
+export const Stream: React.FC<{t: number; from: [number, number, number]; to: [number, number, number]; breakAt?: number; speed?: number; blue?: boolean; r?: number; arc?: number}> = ({t, from, to, breakAt = 0.45, speed = 1.4, blue, r = 0.011, arc = 0.08}) => {
+  const m = blue ? blueM : amberM;
   const a = new THREE.Vector3(...from);
   const b = new THREE.Vector3(...to);
-  // a slight arc: control point pulled forward
-  const ctrl = a.clone().lerp(b, 0.25).add(new THREE.Vector3(0, 0.04, 0));
+  const ctrl = a.clone().lerp(b, 0.3).add(new THREE.Vector3(0, arc, 0));
   const curve = new THREE.QuadraticBezierCurve3(a, ctrl, b);
-  const cont = new THREE.TubeGeometry(
-    new THREE.CatmullRomCurve3(Array.from({length: 12}, (_, i) => curve.getPoint((i / 11) * breakAt))),
-    20,
-    0.009,
-    8,
-    false,
-  );
-  const drops = Array.from({length: 26}, (_, i) => {
-    const u = breakAt + (((i / 26 + t * speed) % 1) * (1 - breakAt));
-    return curve.getPoint(u);
-  });
+  const cont = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length: 14}, (_, i) => curve.getPoint((i / 13) * breakAt))), 28, r, 10, false);
+  const n = 34;
   return (
     <group>
-      <mesh geometry={cont} material={mat} />
-      {drops.map((p, i) => (
-        <mesh key={i} position={p} material={mat} scale={[1, 1.5, 1]}>
-          <sphereGeometry args={[0.009 + (i % 3) * 0.002, 10, 8]} />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-// droplets flying out of the bowl in ballistic arcs (count grows with `amount`)
-export const Splash: React.FC<{t: number; at: [number, number, number]; amount: number; spread?: number; power?: number; color?: string; seed?: number}> = ({t, at, amount, spread = 1, power = 1, color, seed = 0}) => {
-  const m = useMemo(() => (color ? new THREE.MeshPhysicalMaterial({color, roughness: 0.05, transparent: true, opacity: 0.85}) : pee), [color]);
-  const n = Math.round(60 * amount);
-  return (
-    <group>
+      <mesh geometry={cont} material={m} />
       {Array.from({length: n}, (_, i) => {
-        const T = 0.7 + rnd(i + seed) * 0.4;
-        const age = (t + rnd(i + 30 + seed) * T) % T;
-        const ang = rnd(i + 60 + seed) * Math.PI * 2;
-        const v = (0.5 + rnd(i + 90 + seed) * 0.9) * power;
-        const vy = (1.0 + rnd(i + 120 + seed) * 1.2) * power;
-        const x = at[0] + Math.cos(ang) * v * age * spread;
-        const z = at[2] + Math.sin(ang) * v * age * spread;
-        const y = at[1] + vy * age - 4.9 * age * age;
-        if (y < 0) return null;
+        const u = breakAt + ((i / n + t * speed) % 1) * (1 - breakAt);
+        const pp = curve.getPoint(u);
+        const k = (u - breakAt) / (1 - breakAt);
         return (
-          <mesh key={i} position={[x, y, z]} material={m}>
-            <sphereGeometry args={[0.007 + rnd(i) * 0.006, 8, 6]} />
+          <mesh key={i} position={pp} material={m} scale={[1, 1.25 - k * 0.2, 1]}>
+            <sphereGeometry args={[r * (1.0 + k * 0.5), 12, 10]} />
           </mesh>
         );
       })}
     </group>
   );
 };
-// slow-mo crown splash macro (one drop hits, crown rises, tips fly)
+export const streamPoint = (from: [number, number, number], to: [number, number, number], u: number, arc = 0.08) => {
+  const a = new THREE.Vector3(...from);
+  const b = new THREE.Vector3(...to);
+  const ctrl = a.clone().lerp(b, 0.3).add(new THREE.Vector3(0, arc, 0));
+  const p = new THREE.QuadraticBezierCurve3(a, ctrl, b).getPoint(u);
+  return [p.x, p.y, p.z] as [number, number, number];
+};
+export const Splash: React.FC<{t: number; at: [number, number, number]; amount: number; spread?: number; power?: number; blue?: boolean; seed?: number; size?: number; up?: number}> = ({t, at, amount, spread = 1, power = 1, blue, seed = 0, size = 1, up = 1}) => {
+  const m = blue ? blueM : amberM;
+  const n = Math.round(70 * amount);
+  return (
+    <group>
+      {Array.from({length: n}, (_, i) => {
+        const T = 0.65 + rnd(i + seed) * 0.45;
+        const age = (t + rnd(i + 30 + seed) * T) % T;
+        const ang = rnd(i + 60 + seed) * Math.PI * 2;
+        const v = (0.35 + rnd(i + 90 + seed) * 0.9) * power;
+        const vy = (0.9 + rnd(i + 120 + seed) * 1.3) * power * up;
+        const x = at[0] + Math.cos(ang) * v * age * spread;
+        const z = at[2] + Math.sin(ang) * v * age * spread;
+        const y = at[1] + vy * age - 4.9 * age * age;
+        if (y < 0.004) return null;
+        return (
+          <mesh key={i} position={[x, y, z]} material={m}>
+            <sphereGeometry args={[(0.006 + rnd(i) * 0.008) * size, 10, 8]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+export const FloorBeads: React.FC<{k: number; c?: [number, number]; r0?: number; r1?: number; n?: number; blue?: boolean; size?: number; seed?: number}> = ({k, c = [0, 0], r0 = 0.28, r1 = 0.9, n = 220, blue, size = 1, seed = 0}) => {
+  const m = blue ? blueM : amberM;
+  const N = Math.round(n * Math.min(1, k));
+  return (
+    <group>
+      {Array.from({length: N}, (_, i) => {
+        const a = rnd(i * 3 + seed) * Math.PI * 2;
+        const rr = r0 + Math.pow(rnd(i * 7 + 1 + seed), 1.6) * (r1 - r0);
+        const s = (0.008 + rnd(i * 11 + seed) * 0.016) * size;
+        return (
+          <mesh key={i} position={[c[0] + Math.cos(a) * rr, 0.002, c[1] + Math.sin(a) * rr]} scale={[1, 0.45, 1]} material={m}>
+            <sphereGeometry args={[s, 12, 8]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+export const KainBeads: React.FC<{k: number; p: [number, number, number]; face: number; r?: number}> = ({k, p, face, r = 0.172}) => {
+  const N = Math.round(46 * Math.min(1, k));
+  return (
+    <group position={p}>
+      {Array.from({length: N}, (_, i) => {
+        const a = face + (rnd(i + 3) - 0.5) * 1.4;
+        const y = 0.08 + Math.pow(rnd(i + 9), 1.5) * 0.45;
+        return (
+          <mesh key={i} position={[Math.sin(a) * (r + 0.004), y, Math.cos(a) * (r + 0.004)]} scale={[1, 1.15, 0.6]} material={amberM}>
+            <sphereGeometry args={[0.006 + rnd(i) * 0.006, 10, 8]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/* ---------------- zinc roof + hail ---------------- */
+export const ZincHail: React.FC<{t: number}> = ({t}) => {
+  const rust = useMemo(
+    () =>
+      once('rust', () =>
+        ctex(
+          512,
+          512,
+          (c) => {
+            c.fillStyle = '#B9AFA6';
+            c.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 160; i++) {
+              const x = rnd(i) * 512;
+              const y = rnd(i + 3) * 512;
+              const g = c.createRadialGradient(x, y, 0, x, y, 6 + rnd(i + 5) * 40);
+              g.addColorStop(0, 'rgba(120,52,24,0.75)');
+              g.addColorStop(1, 'rgba(160,90,50,0)');
+              c.fillStyle = g;
+              c.fillRect(x - 50, y - 50, 100, 100);
+            }
+            for (let i = 0; i < 60; i++) {
+              c.fillStyle = 'rgba(110,45,20,0.35)';
+              c.fillRect(rnd(i + 70) * 512, 0, 2 + rnd(i) * 3, 512);
+            }
+          },
+          [2, 2],
+        ),
+      ),
+    [],
+  );
+  const g = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(3, 3, 240, 4);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 24) * 0.025);
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+  const ice = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#FFFFFF', roughness: 0.25, clearcoat: 0.6}), []);
+  return (
+    <group>
+      <mesh geometry={g} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
+        <meshStandardMaterial map={rust} roughness={0.45} metalness={0.65} />
+      </mesh>
+      {Array.from({length: 70}, (_, i) => {
+        const T = 0.9;
+        const age = (t * 1.1 + rnd(i) * T) % T;
+        const x = (rnd(i + 3) - 0.5) * 1.6;
+        const z = (rnd(i + 7) - 0.5) * 2.4;
+        const fall = 1.4 - age * 5;
+        const bounce = age > 0.27 ? Math.abs(Math.sin((age - 0.27) * 12)) * 0.12 * Math.max(0, 1 - (age - 0.27) * 1.8) : 0;
+        const y = fall > 0.05 ? fall : 0.05 + bounce;
+        return (
+          <mesh key={i} position={[x, y, z]} material={ice} castShadow>
+            <sphereGeometry args={[0.022 + rnd(i + 11) * 0.014, 14, 10]} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/* ---------------- crown splash: amber drop into teal water ---------------- */
 export const Crown: React.FC<{k: number}> = ({k}) => {
-  const water = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#BFE6F2', roughness: 0.02, transmission: 0.3, transparent: true, opacity: 0.9, clearcoat: 1}), []);
-  const dropY = k < 0.3 ? 0.6 - (k / 0.3) * 0.6 : -1;
-  const c = Math.max(0, (k - 0.3) / 0.7);
-  const h = Math.sin(Math.min(1, c * 1.4) * Math.PI) * 0.18;
-  const r = 0.05 + c * 0.16;
+  const water = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#3FB5A4', roughness: 0.05, clearcoat: 1}), []);
+  const crownM = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#E7782F', roughness: 0.1, clearcoat: 1, side: THREE.DoubleSide}), []);
+  const dropY = k < 0.22 ? 0.7 - (k / 0.22) * 0.7 : -1;
+  const c = Math.max(0, (k - 0.22) / 0.78);
+  const h = Math.sin(Math.min(1, c * 1.3) * Math.PI * 0.85) * 0.2;
+  const r = 0.05 + c * 0.12;
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} material={water}>
-        <circleGeometry args={[2, 64]} />
+        <circleGeometry args={[4, 64]} />
       </mesh>
       {dropY > 0 && (
-        <mesh position={[0, dropY, 0]} scale={[1, 1.4, 1]} material={pee}>
-          <sphereGeometry args={[0.04, 20, 16]} />
+        <mesh position={[0, dropY, 0]} scale={[1, 1.35, 1]} material={crownM}>
+          <sphereGeometry args={[0.045, 24, 18]} />
         </mesh>
       )}
       {c > 0 && (
         <group>
-          <mesh position={[0, h / 2, 0]} material={water}>
-            <cylinderGeometry args={[r, r * 0.85, h, 48, 1, true]} />
+          <mesh position={[0, h * 0.35, 0]} material={water}>
+            <cylinderGeometry args={[r * 0.95, r * 1.6, h * 0.7, 48, 1, true]} />
           </mesh>
-          {Array.from({length: 16}, (_, i) => {
-            const a = (i / 16) * Math.PI * 2;
-            const fly = Math.max(0, c - 0.35) * 1.6;
+          <mesh position={[0, h * 0.75, 0]} material={crownM}>
+            <cylinderGeometry args={[r * 1.32, r * 1.0, h * 0.5, 48, 1, true]} />
+          </mesh>
+          {Array.from({length: 22}, (_, i) => {
+            const a = (i / 22) * Math.PI * 2 + rnd(i) * 0.15;
+            const fly = Math.max(0, c - 0.25) * 1.5 * (0.7 + rnd(i + 5) * 0.6);
+            const rr = r * 1.32;
+            const len = (0.03 + rnd(i + 2) * 0.05) * Math.min(1, c * 2);
+            const tilt = 0.45 + rnd(i + 9) * 0.3;
+            const tipH = h + len * 0.8;
             return (
-              <mesh key={i} position={[Math.cos(a) * (r + fly * 0.3), h + fly * 0.35 - fly * fly * 0.3, Math.sin(a) * (r + fly * 0.3)]} material={water}>
-                <sphereGeometry args={[0.016, 10, 8]} />
-              </mesh>
+              <group key={i}>
+                <mesh position={[Math.cos(a) * (rr + len * 0.3), h + len * 0.4, Math.sin(a) * (rr + len * 0.3)]} rotation={[Math.sin(a) * tilt, 0, -Math.cos(a) * tilt]} material={crownM}>
+                  <capsuleGeometry args={[0.005, len, 4, 8]} />
+                </mesh>
+                {fly > 0.05 && (
+                  <mesh position={[Math.cos(a) * (rr + len * 0.5 + fly * 0.18), tipH + fly * 0.3 - fly * fly * 0.28, Math.sin(a) * (rr + len * 0.5 + fly * 0.18)]} material={crownM}>
+                    <sphereGeometry args={[0.007 + rnd(i + 3) * 0.006, 12, 10]} />
+                  </mesh>
+                )}
+                {c < 0.5 && (
+                  <mesh position={[Math.cos(a) * (rr + len * 0.55), tipH, Math.sin(a) * (rr + len * 0.55)]} material={crownM}>
+                    <sphereGeometry args={[0.008, 10, 8]} />
+                  </mesh>
+                )}
+              </group>
             );
           })}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} material={new THREE.MeshBasicMaterial({color: '#FFFFFF', transparent: true, opacity: 0.5 * (1 - c)})}>
-            <ringGeometry args={[r, r + 0.05 + c * 0.3, 48]} />
-          </mesh>
         </group>
       )}
     </group>
   );
 };
 
-/* ---------- zinc roof with hail (insert) ---------- */
-export const ZincHail: React.FC<{t: number}> = ({t}) => {
-  const g = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(3, 2, 120, 4);
-    const p = geo.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 18) * 0.03);
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-  const m = useMemo(() => new THREE.MeshStandardMaterial({color: '#AEB6BE', roughness: 0.35, metalness: 0.8}), []);
-  const ice = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#EAF6FF', roughness: 0.1, transmission: 0.5, transparent: true, opacity: 0.95}), []);
+/* ---------------- blue-water test lab ---------------- */
+export const LabLights: React.FC = () => (
+  <>
+    <hemisphereLight args={['#F2FAFF', '#8FA8B8', 1.2]} />
+    <directionalLight position={[1.2, 3, 2.2]} intensity={2.4} color="#FFFDF6" castShadow shadow-mapSize={[2048, 2048]} shadow-radius={6} shadow-bias={-0.0003} shadow-camera-left={-2} shadow-camera-right={2} shadow-camera-top={2} shadow-camera-bottom={-2} />
+  </>
+);
+export const Lab: React.FC = () => {
+  const wall = squareTile('#E6EEF0', '#2F6F73', [24, 4]);
+  const floor = squareTile('#EAF0F2', '#5E8E92', [16, 10]);
+  const teal = paintTex('#3E6A67');
+  const steel = clay('#20262B', {rough: 0.4});
+  const box = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#5FA9D6', roughness: 0.15, transparent: true, opacity: 0.9, clearcoat: 1}), []);
   return (
     <group>
-      <mesh geometry={g} material={m} rotation={[-Math.PI / 2 + 0.25, 0, 0]} receiveShadow />
-      {Array.from({length: 40}, (_, i) => {
-        const T = 0.8;
-        const age = (t + rnd(i) * T) % T;
-        const x = (rnd(i + 3) - 0.5) * 2.4;
-        const z = (rnd(i + 7) - 0.5) * 1.4;
-        const fall = 1.6 - age * 6;
-        const y = fall > 0.05 ? fall : 0.05 + Math.abs(Math.sin((age - 0.26) * 14)) * 0.12 * Math.max(0, 1 - (age - 0.26) * 2);
-        return (
-          <mesh key={i} position={[x, y, z]} material={ice} castShadow>
-            <icosahedronGeometry args={[0.035 + rnd(i + 11) * 0.02, 0]} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-};
-
-/* ---------- clinical test lab: white/blue tiles + tripod spray rig ---------- */
-export const Lab: React.FC<{rig?: [number, number]}> = ({rig = [0, 0.55]}) => {
-  const tiles = useMemo(() => plainTile('#EEF5FA', '#BFD3E3', [10, 6]), []);
-  const tf = useMemo(() => plainTile('#F6FAFC', '#C8D9E6', [10, 10]), []);
-  const mW = useMemo(() => new THREE.MeshStandardMaterial({map: tiles, roughness: 0.3}), [tiles]);
-  const mF = useMemo(() => new THREE.MeshStandardMaterial({map: tf, roughness: 0.35}), [tf]);
-  const steel = useMemo(() => new THREE.MeshStandardMaterial({color: '#9AA6B2', roughness: 0.3, metalness: 0.85}), []);
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={mF} receiveShadow>
-        <planeGeometry args={[6, 6]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0, 1.0]}>
+        <planeGeometry args={[6, 3.6]} />
+        <meshStandardMaterial map={floor} roughness={0.3} />
       </mesh>
-      <mesh position={[0, 1.5, -1.2]} material={mW} receiveShadow>
-        <planeGeometry args={[6, 3]} />
+      <mesh position={[0, 0.5, WALL_Z]} receiveShadow>
+        <planeGeometry args={[6, 1.0]} />
+        <meshStandardMaterial map={wall} roughness={0.3} />
       </mesh>
-      {/* tripod rig */}
-      <group position={[rig[0], 0, rig[1]]}>
+      <mesh position={[0, 2.0, WALL_Z]} receiveShadow>
+        <planeGeometry args={[6, 2.0]} />
+        <meshStandardMaterial map={teal} roughness={0.85} />
+      </mesh>
+      <RBox s={[6, 0.04, 0.04]} r={0.01} p={[0, 1.0, WALL_Z + 0.01]} m={clay('#244A48')} />
+      {[-0.9, -0.4, 0.4, 0.9].map((x) => (
+        <RBox key={x} s={[0.06, 0.08, 0.04]} r={0.01} p={[x, 1.07, WALL_Z + 0.03]} m={clay('#E2B04A')} />
+      ))}
+      <group position={[-0.62, 0, 0.12]}>
         {[0, 1, 2].map((i) => {
-          const a = (i / 3) * Math.PI * 2 + 0.5;
+          const a = (i / 3) * Math.PI * 2 + 0.4;
           return (
-            <mesh key={i} position={[Math.cos(a) * 0.12, 0.3, Math.sin(a) * 0.12]} rotation={[Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]} material={steel} castShadow>
-              <cylinderGeometry args={[0.008, 0.008, 0.64, 8]} />
+            <mesh key={i} position={[Math.cos(a) * 0.1, 0.32, Math.sin(a) * 0.1]} rotation={[Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3]} material={steel} castShadow>
+              <cylinderGeometry args={[0.009, 0.009, 0.68, 8]} />
             </mesh>
           );
         })}
-        <mesh position={[0, 0.66, 0]} material={steel} castShadow>
-          <cylinderGeometry args={[0.012, 0.012, 0.12, 10]} />
+        <mesh position={[0, 0.7, 0]} material={steel} castShadow>
+          <cylinderGeometry args={[0.018, 0.018, 0.1, 10]} />
         </mesh>
-        <RBox s={[0.08, 0.05, 0.12]} r={0.015} p={[0, 0.72, -0.04]} m={clay('#2F6FD6', {rough: 0.4})} />
+        <RBox s={[0.24, 0.13, 0.13]} r={0.025} p={[0.02, 0.81, 0]} rot={[0, 0, -0.18]} m={box} />
+        <RBox s={[0.05, 0.05, 0.05]} r={0.012} p={[0.16, 0.79, 0]} m={clay('#2E5E86', {rough: 0.4})} />
       </group>
     </group>
   );
 };
+export const LAB_NOZZLE: [number, number, number] = [-0.43, 0.79, 0.12];
+export const TEST_SPOTS: [number, number, number][] = [
+  [0, 0.37, -0.17],
+  [0, WATER_Y + 0.004, -0.05],
+  [0.17, 0.36, -0.08],
+  [-0.16, 0.33, -0.06],
+];
+export const TestRings: React.FC<{on: number}> = ({on}) => (
+  <group>
+    {TEST_SPOTS.map((p, i) => (
+      <mesh key={i} position={p} rotation={i === 1 ? [-Math.PI / 2, 0, 0] : [0, i === 2 ? -0.9 : i === 3 ? 0.9 : 0, 0]}>
+        <torusGeometry args={[0.032, 0.004, 8, 32]} />
+        <meshBasicMaterial color={i === on ? '#FF3B30' : '#E06A5A'} transparent opacity={i === on ? 1 : 0.55} toneMapped={false} />
+      </mesh>
+    ))}
+  </group>
+);
 
-/* ---------- night: two graves, lantern, mist ---------- */
-export const NightGraves: React.FC<{t: number; lantern: [number, number, number]}> = ({t, lantern}) => {
-  const mist = useMemo(() => {
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 128;
-    const c = cv.getContext('2d')!;
-    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-    g.addColorStop(0, 'rgba(200,230,240,0.55)');
-    g.addColorStop(1, 'rgba(200,230,240,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(cv);
-  }, []);
+/* ---------------- night graves ---------------- */
+export const NightSet: React.FC<{t: number}> = ({t}) => {
+  const sky = useMemo(
+    () =>
+      once('nsky', () =>
+        ctex(512, 512, (c) => {
+          const g = c.createLinearGradient(0, 0, 0, 512);
+          g.addColorStop(0, '#06161E');
+          g.addColorStop(0.55, '#0F3A44');
+          g.addColorStop(0.8, '#2B6A6C');
+          g.addColorStop(1, '#3E7C78');
+          c.fillStyle = g;
+          c.fillRect(0, 0, 512, 512);
+          for (let i = 0; i < 260; i++) {
+            c.fillStyle = `rgba(255,255,240,${0.3 + rnd(i) * 0.7})`;
+            c.beginPath();
+            c.arc(rnd(i + 1) * 512, rnd(i + 2) * 300, 0.5 + rnd(i + 3) * 1.4, 0, Math.PI * 2);
+            c.fill();
+          }
+        }),
+      ),
+    [],
+  );
+  const palm = useMemo(
+    () =>
+      once('palm', () =>
+        ctex(256, 512, (c) => {
+          c.clearRect(0, 0, 256, 512);
+          c.fillStyle = '#05141A';
+          c.beginPath();
+          c.moveTo(122, 512);
+          c.quadraticCurveTo(110, 300, 132, 120);
+          c.lineTo(140, 120);
+          c.quadraticCurveTo(122, 300, 136, 512);
+          c.fill();
+          for (let f = 0; f < 9; f++) {
+            const a = -Math.PI + (f / 8) * Math.PI + (rnd(f) - 0.5) * 0.3;
+            c.save();
+            c.translate(136, 120);
+            c.rotate(a);
+            for (let i = 0; i < 14; i++) {
+              c.beginPath();
+              c.ellipse(i * 7 + 10, (i % 2 ? 1 : -1) * 6 + i * i * 0.18, 12, 3, i % 2 ? 0.7 : -0.7, 0, Math.PI * 2);
+              c.fill();
+            }
+            c.restore();
+          }
+        }),
+      ),
+    [],
+  );
+  const mist = useMemo(
+    () =>
+      once('mist', () =>
+        ctex(128, 128, (c) => {
+          const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+          g.addColorStop(0, 'rgba(200,190,185,0.6)');
+          g.addColorStop(1, 'rgba(200,190,185,0)');
+          c.fillStyle = g;
+          c.fillRect(0, 0, 128, 128);
+        }),
+      ),
+    [],
+  );
+  const soil = clay('#7A3A28', {rough: 0.95, bump: 0.04});
+  const stone = clay('#4E8A88', {rough: 0.6, bump: 0.02});
+  const leaf = clay('#6E9A3A', {rough: 0.6});
+  const poleM = clay('#2A2420', {rough: 0.4});
+  const pole = useMemo(() => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.02, 0.6, 0), V3(0.06, 0.95, 0), V3(0.2, 1.05, 0), V3(0.3, 0.98, 0)]), 40, 0.014, 8, false), []);
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={clay('#1F3B33', {rough: 0.95, bump: 0.03})} receiveShadow>
-        <planeGeometry args={[14, 14]} />
+      <mesh position={[0, 1.6, -4]}>
+        <planeGeometry args={[9, 5]} />
+        <meshBasicMaterial map={sky} toneMapped={false} fog={false} />
       </mesh>
-      {[-0.55, 0.55].map((x, i) => (
-        <group key={x} position={[x, 0, -0.4]}>
-          <RBox s={[0.42, 0.12, 0.9]} r={0.05} p={[0, 0.06, 0]} m={clay('#5A4636', {bump: 0.03})} />
-          <RBox s={[0.46, 0.04, 0.94]} r={0.015} p={[0, 0.02, 0]} m={clay('#D8D2C4')} />
-          <RBox s={[0.16, 0.34, 0.06]} r={0.05} p={[0, 0.25, -0.42]} m={clay('#E8E2D4')} />
-          <RBox s={[0.12, 0.24, 0.05]} r={0.04} p={[0, 0.2, 0.42]} m={clay('#E8E2D4')} />
-          {i === 0 && <mesh position={[0.05, 0.13, 0.1]} material={clay('#3E7A3A')}><sphereGeometry args={[0.04, 10, 8]} /></mesh>}
-        </group>
-      ))}
-      {/* frangipani tree silhouette */}
-      <mesh position={[-1.6, 0.6, -1.4]} material={clay('#3B2A20')} castShadow>
-        <cylinderGeometry args={[0.04, 0.07, 1.2, 10]} />
-      </mesh>
-      {Array.from({length: 7}, (_, i) => (
-        <mesh key={i} position={[-1.6 + Math.cos(i) * 0.3, 1.2 + Math.sin(i * 2) * 0.12, -1.4 + Math.sin(i) * 0.3]} material={clay('#24493A')} castShadow>
-          <sphereGeometry args={[0.18, 14, 10]} />
+      {[[-1.7, -2.6, 2.4], [-1.0, -3.0, 2.8], [1.5, -2.7, 2.6], [2.2, -3.2, 3]].map(([x, z, h], i) => (
+        <mesh key={i} position={[x, h / 2 - 0.1, z]}>
+          <planeGeometry args={[h * 0.55, h]} />
+          <meshBasicMaterial map={palm} transparent alphaTest={0.3} fog={false} color="#0A2228" />
         </mesh>
       ))}
-      {/* lantern */}
-      <group position={lantern}>
-        <RBox s={[0.12, 0.16, 0.12]} r={0.02} m={new THREE.MeshStandardMaterial({color: '#FFD08A', emissive: '#FFA040', emissiveIntensity: 1.1, roughness: 0.4})} />
-        <RBox s={[0.15, 0.03, 0.15]} r={0.01} p={[0, 0.095, 0]} m={clay('#3A2A1E')} />
-        <RBox s={[0.15, 0.03, 0.15]} r={0.01} p={[0, -0.095, 0]} m={clay('#3A2A1E')} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={soil}>
+        <planeGeometry args={[12, 12]} />
+      </mesh>
+      {[-0.42, 0.42].map((x, i) => (
+        <group key={x} position={[x, 0, -0.5]} rotation={[0, i ? -0.08 : 0.06, 0]}>
+          <mesh scale={[0.28, 0.12, 0.62]} material={soil} castShadow receiveShadow>
+            <sphereGeometry args={[1, 32, 20]} />
+          </mesh>
+          <mesh position={[0, 0.14, 0.58]} scale={[0.1, 0.16, 0.07]} material={stone} castShadow>
+            <sphereGeometry args={[1, 20, 14]} />
+          </mesh>
+          <mesh position={[0, 0.14, -0.58]} scale={[0.1, 0.16, 0.07]} material={stone} castShadow>
+            <sphereGeometry args={[1, 20, 14]} />
+          </mesh>
+        </group>
+      ))}
+      {[[-0.75, 0.05, 0.25, 0.5], [0.8, 0.05, 0.2, -0.6], [0.55, 0.05, -0.05, -0.3]].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y + 0.22, z]} rotation={[0.3, r, r * 0.6]} scale={[0.09, 0.32, 0.02]} material={leaf} castShadow>
+          <sphereGeometry args={[1, 16, 12]} />
+        </mesh>
+      ))}
+      <group position={[-0.12, 0, 0.15]}>
+        <mesh geometry={pole} material={poleM} castShadow />
+        <group position={[0.3, 0.9, 0]}>
+          <mesh>
+            <cylinderGeometry args={[0.055, 0.05, 0.13, 6]} />
+            <meshStandardMaterial color="#FFD07A" emissive="#FFAA40" emissiveIntensity={2.2} />
+          </mesh>
+          <mesh position={[0, 0.08, 0]} material={poleM}>
+            <coneGeometry args={[0.07, 0.05, 6]} />
+          </mesh>
+          <mesh position={[0, -0.07, 0]} material={poleM}>
+            <cylinderGeometry args={[0.06, 0.06, 0.015, 6]} />
+          </mesh>
+        </group>
+        <pointLight position={[0.3, 0.88, 0.05]} intensity={4} distance={3.5} decay={1.5} color="#FFB45A" castShadow shadow-mapSize={[1024, 1024]} shadow-radius={5} />
       </group>
-      {/* mist sprites */}
-      {Array.from({length: 14}, (_, i) => (
-        <sprite key={i} position={[((rnd(i) - 0.5) * 4 + t * 0.05 * (i % 2 ? 1 : -1)) % 3, 0.15 + rnd(i + 4) * 0.2, -1 + rnd(i + 8) * 1.8]} scale={[1.4, 0.6, 1]}>
-          <spriteMaterial map={mist} transparent depthWrite={false} opacity={0.5} />
+      {Array.from({length: 16}, (_, i) => (
+        <sprite key={i} position={[(rnd(i) - 0.5) * 3 + Math.sin(t * 0.2 + i) * 0.15, 0.1 + rnd(i + 4) * 0.12, -1.2 + rnd(i + 8) * 1.8]} scale={[1.2, 0.35, 1]}>
+          <spriteMaterial map={mist} transparent depthWrite={false} opacity={0.55} />
         </sprite>
       ))}
     </group>
   );
 };
+export const NightLights: React.FC = () => (
+  <>
+    <hemisphereLight args={['#4F8FA0', '#3A1E16', 1.0]} />
+    <directionalLight position={[-2, 3, -3]} intensity={1.1} color="#8FD0E0" />
+  </>
+);
 
-/* ---------- desk with the real book (cover photo from the user) ---------- */
-// textures are loaded OUTSIDE the canvas (useTexReady in the video component) and read synchronously here,
-// so the first rendered frame already carries the photo.
+/* ---------------- floating dust ---------------- */
+export const Motes: React.FC<{t: number; n?: number; c?: string; box?: [number, number, number]; at?: [number, number, number]}> = ({t, n = 60, c = '#FFE9C0', box = [2, 1.6, 1.4], at = [0, 1, 0]}) => {
+  const g = useMemo(() => new THREE.BufferGeometry(), []);
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = at[0] + (rnd(i) - 0.5) * box[0] + Math.sin(t * 0.3 + i) * 0.04;
+    pos[i * 3 + 1] = at[1] + (((rnd(i + 50) + t * 0.015 * (0.5 + rnd(i + 9))) % 1) - 0.5) * box[1];
+    pos[i * 3 + 2] = at[2] + (rnd(i + 100) - 0.5) * box[2];
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  return (
+    <points geometry={g}>
+      <pointsMaterial color={c} size={0.008} transparent opacity={0.75} depthWrite={false} />
+    </points>
+  );
+};
+
+/* ---------------- desk + the real book ---------------- */
 const TEX = new Map<string, THREE.Texture>();
 export const useTexReady = (files: string[]) => {
   const [ok, setOk] = useState(() => files.every((f) => TEX.has(f)));
@@ -413,10 +793,10 @@ export const useTexReady = (files: string[]) => {
     if (ok) return;
     let left = files.length;
     files.forEach((f) =>
-      new THREE.TextureLoader().load(staticFile(f), (t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        TEX.set(f, t);
+      new THREE.TextureLoader().load(staticFile(f), (tx) => {
+        tx.colorSpace = THREE.SRGBColorSpace;
+        tx.anisotropy = 8;
+        TEX.set(f, tx);
         if (--left === 0) {
           setOk(true);
           if (h !== null) continueRender(h);
@@ -426,87 +806,61 @@ export const useTexReady = (files: string[]) => {
   }, []);
   return ok;
 };
-const useTex = (file: string) => TEX.get(file) ?? null;
 export const BOOK_AR = 1053 / 1493;
 export const Book3D: React.FC<{h?: number}> = ({h = 0.9}) => {
-  const cover = useTex('solat10/cover.png');
+  const cover = TEX.get('solat10/cover.png') ?? null;
   const w = h * BOOK_AR;
-  const d = 0.06;
-  const pages = useMemo(() => {
-    const cv = document.createElement('canvas');
-    cv.width = 64;
-    cv.height = 256;
-    const c = cv.getContext('2d')!;
-    c.fillStyle = '#F4EEDF';
-    c.fillRect(0, 0, 64, 256);
-    c.strokeStyle = 'rgba(120,100,70,0.25)';
-    for (let x = 0; x < 64; x += 2) {
-      c.beginPath();
-      c.moveTo(x, 0);
-      c.lineTo(x, 256);
-      c.stroke();
-    }
-    return new THREE.CanvasTexture(cv);
-  }, []);
+  const d = 0.035;
+  const pages = useMemo(
+    () =>
+      once('pages', () =>
+        ctex(64, 256, (c) => {
+          c.fillStyle = '#F4EEDF';
+          c.fillRect(0, 0, 64, 256);
+          c.strokeStyle = 'rgba(120,100,70,0.25)';
+          for (let x = 0; x < 64; x += 2) {
+            c.beginPath();
+            c.moveTo(x, 0);
+            c.lineTo(x, 256);
+            c.stroke();
+          }
+        }),
+      ),
+    [],
+  );
   const mats = useMemo(() => {
     const pg = new THREE.MeshStandardMaterial({map: pages, roughness: 0.9});
     const back = new THREE.MeshStandardMaterial({color: '#F2F2EE', roughness: 0.5});
-    const spine = new THREE.MeshStandardMaterial({color: '#2E8B3A', roughness: 0.5});
-    const front = new THREE.MeshPhysicalMaterial({map: cover ?? undefined, color: cover ? '#FFFFFF' : '#2E8B3A', roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.3});
+    const spine = new THREE.MeshStandardMaterial({color: '#3D9A45', roughness: 0.5});
+    const front = new THREE.MeshPhysicalMaterial({map: cover ?? undefined, color: cover ? '#FFFFFF' : '#3D9A45', roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25});
     return [pg, spine, pg, pg, front, back];
   }, [cover, pages]);
   return (
-    <mesh material={mats} castShadow receiveShadow position={[0, h / 2, 0]}>
+    <mesh material={mats} castShadow receiveShadow>
       <boxGeometry args={[w, h, d]} />
     </mesh>
   );
 };
-export const Desk: React.FC = () => {
-  const wood = useMemo(() => {
-    const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 256;
-    const c = cv.getContext('2d')!;
-    c.fillStyle = '#9A6A43';
-    c.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 60; i++) {
-      c.strokeStyle = `rgba(${60 + rnd(i) * 40},${36 + rnd(i) * 20},20,${0.15 + rnd(i + 1) * 0.2})`;
-      c.lineWidth = 1 + rnd(i + 2) * 3;
-      c.beginPath();
-      const y = rnd(i + 3) * 256;
-      c.moveTo(0, y);
-      for (let x = 0; x <= 512; x += 32) c.lineTo(x, y + Math.sin(x * 0.02 + i) * 6);
-      c.stroke();
-    }
-    const t = new THREE.CanvasTexture(cv);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(2, 2);
-    return t;
-  }, []);
-  const wall = useMemo(() => tileTex('#2E7D5B', '#F1EAD8', '#E2A23B', [5, 3]), []);
+export const DeskSet: React.FC = () => {
+  const green = paintTex('#2E4A3A');
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[6, 6]} />
-        <meshStandardMaterial map={wood} roughness={0.7} />
+      <mesh position={[0, 1.0, -1.2]} receiveShadow>
+        <planeGeometry args={[6, 3.2]} />
+        <meshStandardMaterial map={green} roughness={0.85} />
       </mesh>
-      <mesh position={[0, 1.5, -1.0]} receiveShadow>
-        <planeGeometry args={[6, 3]} />
-        <meshStandardMaterial map={wall} roughness={0.6} />
-      </mesh>
-      {/* tasbih, kopiah folded, mug */}
-      <mesh position={[0.62, 0.05, 0.1]} material={clay('#E9E4D8')} castShadow>
-        <cylinderGeometry args={[0.07, 0.06, 0.1, 20]} />
-      </mesh>
-      {Array.from({length: 24}, (_, i) => {
-        const a = (i / 24) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[-0.6 + Math.cos(a) * 0.12, 0.015, 0.2 + Math.sin(a) * 0.08]} material={clay('#7A3B2A', {rough: 0.4})} castShadow>
-            <sphereGeometry args={[0.016, 8, 6]} />
-          </mesh>
-        );
-      })}
+      <ArchWindow p={[0.75, 0.95, -1.19]} />
     </group>
+  );
+};
+export const DeskLights: React.FC = () => {
+  const spot = useMemo(() => goboSpot([1.4, 2.4, 2.2], [0, 0.3, -0.6], 7), []);
+  return (
+    <>
+      <primitive object={spot} />
+      <primitive object={spot.target} />
+      <hemisphereLight args={['#FFF1DC', '#4A3828', 0.5]} />
+      <directionalLight position={[-1.5, 1, 2.5]} intensity={0.7} color="#FFF4E6" />
+    </>
   );
 };

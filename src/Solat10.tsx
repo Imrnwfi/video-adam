@@ -1,767 +1,693 @@
-// Style 10 — Clay Science & Fiqh Explainer: "Kencing berdiri" → Buku Sempurnakan Solat Vol. 2.
-// Our own clay character Haziq (kopiah, baju Melayu, kain pelikat) in a Malaysian tiled bathroom with
-// palm-leaf gobo light; clean toilet cutaways with measurements; blue-water test lab; night graves
-// citation; the real book cover on a desk. Figures/citation exactly as the user's script says.
+// Style 10 v2 — Clay Science & Fiqh Explainer, matched to the user's reference: dark-green Malaysian
+// bathroom (Peranakan tiles, terrazzo, glowing carved arch window, palm-leaf shadows + blurred palm
+// fronds in the foreground), our own clay character Haziq, orange-cut toilet with teal water, amber
+// droplets, rusty-zinc hail, crown splash, blue-water test lab with a 4-column counter, night graves
+// with a lantern + the hadith text, then the real book. Serif captions on top with gold keywords.
+// Figures/citation exactly as the user's script says; Tengah/Tepi columns stay "–" (no figure given).
 import React from 'react';
 import {ThreeCanvas} from '@remotion/three';
-import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig, Easing} from 'remotion';
+import {AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
-import {camPath, Cam, Env, Key, makeCam, Post, W, H} from './s5/world5';
-import {Haziq, HExpr, HPose, RBox, clay} from './c10/clay';
-import {useTexReady, Bathroom, BathLights, Book3D, Crown, Desk, DeskLights, Lab, LabLights, Motes, NightGraves, NightLights, Splash, Stream, Toilet, WATER_Y, ZincHail} from './c10/sets10';
+import {camPath, Cam, Env, makeCam, Post, W, H} from './s5/world5';
+import {Haziq, HExpr, HPose} from './c10/haziq';
+import {
+  BathLights,
+  Bathroom,
+  Book3D,
+  Crown,
+  DeskLights,
+  DeskSet,
+  FloorBeads,
+  KainBeads,
+  Lab,
+  LabLights,
+  LAB_NOZZLE,
+  Motes,
+  NightLights,
+  NightSet,
+  Splash,
+  Stream,
+  streamPoint,
+  TEST_SPOTS,
+  TestRings,
+  Toilet,
+  useTexReady,
+  WATER_Y,
+  ZincHail,
+} from './c10/sets10';
 import {Handle3} from './s3/ui3';
-import {BeliBag, DownArrow} from './s3/art-mg';
+import {BeliBag} from './s3/art-mg';
 import captions from './captions-solat10.json';
 
 export const SOLAT10_S = 68.3;
 type Word = {text: string; start: number; end: number; seg: number; who: string};
 const words = captions as Word[];
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-const ease = (k: number) => Easing.inOut(Easing.cubic)(k);
-const haziqTalk = (t: number) => words.some((w) => w.who === 'H' && t >= w.start && t < w.end - 0.03);
-const GOLD = '#F2C14E';
+const GOLD = '#F4C25B';
 const SERIF = '"DM Serif Display", serif';
+const wt = (seg: number, prefix: string) => words.find((w) => w.seg === seg && w.text.toLowerCase().replace(/[^a-z0-9,.]/g, '').startsWith(prefix.toLowerCase()))?.start ?? 0;
+const haziqTalk = (t: number) => words.some((w) => w.who === 'H' && t >= w.start && t < w.end - 0.03);
 
-/* ---------- renderer setup ---------- */
-const Setup: React.FC<{bg: string; fog?: number}> = ({bg, fog = 0.06}) => {
+/* ---------- world setup ---------- */
+const Setup: React.FC<{bg: string; fog?: number}> = ({bg, fog = 0.08}) => {
   const {gl, scene} = useThree();
   React.useMemo(() => {
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = THREE.VSMShadowMap;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
   }, [gl]);
-  gl.toneMappingExposure = 1.0;
+  gl.toneMappingExposure = 1.05;
   scene.background = new THREE.Color(bg);
   scene.fog = new THREE.FogExp2(bg, fog);
   return null;
 };
 const toScreen = (c: Cam, p: [number, number, number]) => {
-  const cam = makeCam(c);
-  const q = new THREE.Vector3(...p).project(cam);
+  const q = new THREE.Vector3(...p).project(makeCam(c));
   return {x: ((q.x + 1) / 2) * W, y: ((1 - q.y) / 2) * H};
 };
 
-/* ---------- 2D overlay pieces ---------- */
-const Pop: React.FC<{at: number; until?: number; children: React.ReactNode}> = ({at, until = 999, children}) => {
-  const f = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const t = f / fps;
+/* ---------- character placements ---------- */
+const HZ: [number, number, number] = [-0.5, 0, 0.05]; // standing at the toilet, facing +x
+const GROIN: [number, number, number] = [-0.31, 0.79, 0.05];
+const WATER_HIT: [number, number, number] = [-0.02, WATER_Y, -0.02];
+const BREAK = 0.27; // stream breaks into drops ~15 cm out
+const SIT_FROM: [number, number, number] = [0, 0.47, 0.06];
+const SIT_TO: [number, number, number] = [0, WATER_Y, 0.04];
+
+/* ---------- overlays ---------- */
+const PalmFront: React.FC<{t: number; side?: 'both' | 'left' | 'right'}> = ({t, side = 'both'}) => {
+  const sway = Math.sin(t * 0.9) * 2.5;
+  const frond = (key: string, x: number, y: number, rot: number, s: number, flip: boolean) => (
+    <g key={key} transform={`translate(${x} ${y}) rotate(${rot + sway}) scale(${flip ? -s : s} ${s})`}>
+      <path d="M0 0 C 120 40 260 120 420 260" stroke="#183A28" strokeWidth={10} fill="none" />
+      {Array.from({length: 13}, (_, i) => {
+        const u = i / 12;
+        const px = 30 + u * 380;
+        const py = 10 + u * u * 240;
+        const len = 150 - u * 70;
+        return (
+          <g key={i}>
+            <path d={`M${px} ${py} q ${len * 0.5} ${-len * 0.55} ${len} ${-len * 0.35} q ${-len * 0.55} ${len * 0.15} ${-len} ${len * 0.35}z`} fill="#1F4A30" />
+            <path d={`M${px} ${py} q ${-len * 0.15} ${len * 0.65} ${len * 0.15} ${len * 0.95} q ${-len * 0.05} ${-len * 0.6} ${-len * 0.15} ${-len * 0.95}z`} fill="#1A4029" />
+          </g>
+        );
+      })}
+    </g>
+  );
+  return (
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, filter: 'blur(14px)', opacity: 0.92}}>
+      {side !== 'right' && frond('l', -60, -40, 12, 1.25, false)}
+      {side !== 'left' && frond('r', W + 60, -20, -14, 1.15, true)}
+    </svg>
+  );
+};
+const Grain: React.FC<{f: number}> = ({f}) => (
+  <svg width={W} height={H} style={{position: 'absolute', inset: 0, mixBlendMode: 'overlay', opacity: 0.16, pointerEvents: 'none'}}>
+    <filter id="gr">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={2} seed={f % 50} />
+    </filter>
+    <rect width={W} height={H} filter="url(#gr)" />
+  </svg>
+);
+const Pop: React.FC<{at: number; until?: number; t: number; children: React.ReactNode}> = ({at, until = 999, t, children}) => {
   if (t < at || t >= until) return null;
-  const k = Easing.out(Easing.back(2))(lin(t, at, at + 0.25));
-  return <div style={{transform: `scale(${0.4 + 0.6 * k})`, opacity: Math.min(1, k * 2), transformOrigin: '50% 50%'}}>{children}</div>;
+  const k = Easing.out(Easing.back(1.8))(lin(t, at, at + 0.3));
+  return <div style={{transform: `scale(${0.5 + 0.5 * k})`, opacity: Math.min(1, k * 2)}}>{children}</div>;
 };
-const Tag: React.FC<{text: string; gold?: boolean; size?: number; dark?: boolean}> = ({text, gold, size = 50, dark = true}) => (
-  <div style={{fontFamily: 'Montserrat', fontWeight: 900, fontSize: size, letterSpacing: 1, color: gold ? '#2A1E0A' : dark ? '#FFFFFF' : '#1B2A33', background: gold ? GOLD : dark ? 'rgba(14,28,34,0.82)' : '#FFFFFF', padding: '12px 28px', borderRadius: 18, boxShadow: '0 10px 24px rgba(0,0,0,0.35)', border: gold ? 'none' : `3px solid ${GOLD}`, whiteSpace: 'nowrap'}}>{text}</div>
-);
 const At: React.FC<{x: number; y: number; children: React.ReactNode}> = ({x, y, children}) => <div style={{position: 'absolute', left: x, top: y, transform: 'translate(-50%, -50%)'}}>{children}</div>;
-const Row: React.FC<{y: number; children: React.ReactNode}> = ({y, children}) => <div style={{position: 'absolute', top: y, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 18, flexWrap: 'wrap', padding: '0 40px'}}>{children}</div>;
-const Count: React.FC<{t: number; a: number; b: number; to: number; dec?: number; suffix?: string; prefix?: string; size?: number; color?: string}> = ({t, a, b, to, dec = 0, suffix = '', prefix = '', size = 120, color = '#FFFFFF'}) => {
-  if (t < a) return null;
-  const v = to * Easing.out(Easing.cubic)(lin(t, a, b));
-  const s = dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US');
-  return <div style={{fontFamily: SERIF, fontSize: size, color, lineHeight: 1, textShadow: '0 6px 22px rgba(0,0,0,0.55)', whiteSpace: 'nowrap'}}>{prefix + s + suffix}</div>;
-};
-const Bubble: React.FC<{text: string}> = ({text}) => (
-  <div style={{position: 'relative', background: '#FFFFFF', color: '#1B2A33', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 54, padding: '22px 34px', borderRadius: 40, boxShadow: '0 12px 30px rgba(0,0,0,0.35)', whiteSpace: 'nowrap'}}>
-    {text}
-    <div style={{position: 'absolute', left: 80, bottom: -26, width: 0, height: 0, borderLeft: '22px solid transparent', borderRight: '22px solid transparent', borderTop: '30px solid #FFFFFF'}} />
-  </div>
+const SerifLabel: React.FC<{text: string; size?: number; color?: string}> = ({text, size = 64, color = '#FFFFFF'}) => (
+  <div style={{fontFamily: SERIF, fontSize: size, color, whiteSpace: 'nowrap', textShadow: '0 4px 18px rgba(0,0,0,0.6), 0 0 3px rgba(0,0,0,0.6)'}}>{text}</div>
 );
-// dimension line drawn in screen space between two projected 3D points
-const Dim: React.FC<{c: Cam; a: [number, number, number]; b: [number, number, number]; k: number; label?: string; side?: number}> = ({c, a, b, k, label, side = 1}) => {
+const Measure: React.FC<{c: Cam; a: [number, number, number]; b: [number, number, number]; k: number; label?: string; dx?: number; labelSide?: 1 | -1}> = ({c, a, b, k, label, dx = 0, labelSide = 1}) => {
+  if (k <= 0) return null;
   const A = toScreen(c, a);
   const B = toScreen(c, b);
-  const Bk = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
-  const off = 70 * side;
+  A.x += dx;
+  B.x += dx;
+  const E = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
+  const nx = -(B.y - A.y);
+  const ny = B.x - A.x;
+  const nl = Math.hypot(nx, ny) || 1;
+  const tx = (nx / nl) * 18;
+  const ty = (ny / nl) * 18;
   return (
-    <svg width={W} height={H} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
-      <g stroke={GOLD} strokeWidth={6} strokeLinecap="round" fill="none" opacity={k > 0 ? 1 : 0}>
-        <path d={`M${A.x + off - 24} ${A.y} L${A.x + off + 24} ${A.y}`} />
-        <path d={`M${A.x + off} ${A.y} L${Bk.x + off} ${Bk.y}`} strokeDasharray="2 0" />
-        {k >= 1 && <path d={`M${B.x + off - 24} ${B.y} L${B.x + off + 24} ${B.y}`} />}
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, overflow: 'visible', filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))'}}>
+      <g stroke="#FFFFFF" strokeWidth={4} strokeLinecap="round">
+        <line x1={A.x - tx} y1={A.y - ty} x2={A.x + tx} y2={A.y + ty} />
+        <line x1={A.x} y1={A.y} x2={E.x} y2={E.y} />
+        {k >= 1 && <line x1={B.x - tx} y1={B.y - ty} x2={B.x + tx} y2={B.y + ty} />}
       </g>
       {label && k >= 1 && (
-        <text x={(A.x + B.x) / 2 + off + 30 * side} y={(A.y + B.y) / 2 + 18} textAnchor={side > 0 ? 'start' : 'end'} fontFamily="DM Serif Display" fontSize={84} fill="#FFFFFF" stroke="rgba(0,0,0,0.45)" strokeWidth={8} paintOrder="stroke">
+        <text x={(A.x + B.x) / 2 + labelSide * 28} y={(A.y + B.y) / 2 + 20} textAnchor={labelSide > 0 ? 'start' : 'end'} fontFamily="DM Serif Display" fontSize={64} fill={GOLD} stroke="rgba(0,0,0,0.35)" strokeWidth={6} paintOrder="stroke">
           {label}
         </text>
       )}
     </svg>
   );
 };
-// the stakes card (our own note card, not a page of the book)
-const NoteCard: React.FC<{t: number}> = ({t}) => {
-  const h1 = Easing.out(Easing.cubic)(lin(t, 10.7, 11.2));
-  const h2 = Easing.out(Easing.cubic)(lin(t, 11.86, 12.4));
-  const Line = ({children, h}: {children: React.ReactNode; h: number}) => (
-    <span style={{position: 'relative', display: 'inline-block'}}>
-      <span style={{position: 'absolute', left: -8, right: `${(1 - h) * 100}%`, top: '18%', bottom: '4%', background: 'rgba(255,221,60,0.85)', borderRadius: 6, zIndex: 0}} />
-      <span style={{position: 'relative'}}>{children}</span>
-    </span>
-  );
+const Arrow2: React.FC<{c: Cam; a: [number, number, number]; b: [number, number, number]; k: number}> = ({c, a, b, k}) => {
+  if (k <= 0) return null;
+  const A = toScreen(c, a);
+  const B = toScreen(c, b);
+  const E = {x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k};
   return (
-    <div style={{width: 860, background: '#F7F1E3', borderRadius: 18, padding: '56px 60px', boxShadow: '0 30px 60px rgba(0,0,0,0.5)', transform: 'rotate(-2deg)', fontFamily: SERIF, color: '#2B241A', backgroundImage: 'repeating-linear-gradient(0deg, transparent 0 68px, rgba(120,100,70,0.18) 68px 70px)'}}>
-      <div style={{fontFamily: 'Montserrat', fontWeight: 800, fontSize: 30, letterSpacing: 4, color: '#8A7048', marginBottom: 20}}>HUKUM PERCIKAN</div>
-      <div style={{fontSize: 64, lineHeight: 1.35}}>
-        Percikan air kencing dikira <Line h={h1}>najis</Line>.
-      </div>
-      <div style={{fontSize: 64, lineHeight: 1.35, marginTop: 10}}>
-        Kalau kena, boleh buat <Line h={h2}>solat tak sah</Line>.
-      </div>
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))'}}>
+      <g stroke="#FFFFFF" strokeWidth={4} fill="none" strokeLinecap="round">
+        <line x1={A.x} y1={A.y} x2={E.x} y2={E.y} />
+        <path d={`M${A.x - 16} ${A.y + 16} L${A.x} ${A.y} L${A.x + 16} ${A.y + 16}`} />
+        {k >= 1 && <path d={`M${B.x - 16} ${B.y - 16} L${B.x} ${B.y} L${B.x + 16} ${B.y - 16}`} />}
+      </g>
+    </svg>
+  );
+};
+const Pointer: React.FC<{c: Cam; p: [number, number, number]; text: string; t: number; at: number}> = ({c, p, text, t, at}) => {
+  if (t < at) return null;
+  const P = toScreen(c, p);
+  const k = lin(t, at, at + 0.35);
+  const L = {x: P.x + 190, y: P.y - 130};
+  return (
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: k, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))'}}>
+      <line x1={P.x} y1={P.y} x2={P.x + (L.x - P.x) * k} y2={P.y + (L.y - P.y) * k} stroke="#FFFFFF" strokeWidth={3} />
+      <circle cx={P.x} cy={P.y} r={7} fill="#FFFFFF" />
+      <text x={L.x + 10} y={L.y - 6} fontFamily="DM Serif Display" fontSize={46} fill="#FFFFFF">
+        {text}
+      </text>
+    </svg>
+  );
+};
+const fmt = (v: number, dec: number) => (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'));
+const Count: React.FC<{t: number; a: number; b: number; to: number; dec?: number}> = ({t, a, b, to, dec = 0}) => <>{t < a ? '–' : fmt(to * Easing.out(Easing.cubic)(lin(t, a, b)), dec)}</>;
+const LabHeader: React.FC<{t: number}> = ({t}) => {
+  const cols: {name: string; node: React.ReactNode; hot: boolean}[] = [
+    {name: 'Belakang', node: <><Count t={t} a={30.48} b={31.5} to={7500} />{t > 31.5 ? '+' : ''}</>, hot: t >= 30.48 && t < 32.08},
+    {name: 'Tengah', node: '–', hot: false},
+    {name: 'Tepi', node: '–', hot: false},
+    {name: 'Depan', node: <Count t={t} a={33.06} b={33.7} to={277} />, hot: t >= 33.06},
+  ];
+  return (
+    <div style={{position: 'absolute', top: 470, left: 60, right: 60, display: 'flex', justifyContent: 'space-around', opacity: lin(t, 27.6, 28.0)}}>
+      {cols.map((c, i) => (
+        <div key={i} style={{textAlign: 'center', flex: 1, borderLeft: i ? '2px solid rgba(255,255,255,0.35)' : 'none'}}>
+          <div style={{fontFamily: SERIF, fontSize: 72, color: c.hot ? (i === 3 ? '#7BE0A0' : '#FF6B5B') : '#FFFFFF', textShadow: '0 4px 14px rgba(0,0,0,0.45)'}}>{c.node}</div>
+          <div style={{fontFamily: SERIF, fontSize: 34, color: 'rgba(255,255,255,0.9)'}}>{c.name}</div>
+        </div>
+      ))}
     </div>
   );
 };
 
-/* ---------- floor puddle droplets (grow with k) ---------- */
-const FloorDrops: React.FC<{k: number; c?: [number, number]; r?: number; blue?: boolean; n?: number}> = ({k, c = [0, 0], r = 0.55, blue, n = 160}) => {
-  const m = React.useMemo(() => new THREE.MeshPhysicalMaterial({color: blue ? '#2F7BFF' : '#E8D36A', roughness: 0.05, transparent: true, opacity: 0.8, clearcoat: 1}), [blue]);
-  const N = Math.round(n * k);
-  return (
-    <group>
-      {Array.from({length: N}, (_, i) => {
-        const a = Math.sin(i * 12.9898) * 43758.5;
-        const u = a - Math.floor(a);
-        const b = Math.sin(i * 78.233) * 43758.5;
-        const v = b - Math.floor(b);
-        const rr = 0.27 + v * r;
-        return (
-          <mesh key={i} position={[c[0] + Math.cos(u * 6.283) * rr, 0.003, c[1] + Math.sin(u * 6.283) * rr]} scale={[1, 0.25, 1]} material={m}>
-            <sphereGeometry args={[0.008 + v * 0.01, 8, 6]} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-};
-const KainSpots: React.FC<{k: number; p: [number, number, number]}> = ({k, p}) => {
-  const m = React.useMemo(() => new THREE.MeshPhysicalMaterial({color: '#E8D36A', roughness: 0.05, transparent: true, opacity: 0.9, clearcoat: 1}), []);
-  const N = Math.round(40 * k);
-  return (
-    <group position={p}>
-      {Array.from({length: N}, (_, i) => {
-        const a = Math.PI + (((Math.sin(i * 3.7) * 43758.5) % 1) - 0.5) * 1.6;
-        const y = 0.04 + (((Math.sin(i * 9.1) * 1000) % 1) + 1) % 1 * 0.22;
-        const r = 0.25 - y * 0.1 + 0.004;
-        return (
-          <mesh key={i} position={[Math.sin(a) * r, y, Math.cos(a) * r]} material={m}>
-            <sphereGeometry args={[0.006, 6, 5]} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-};
-
 /* ---------- shots ---------- */
-type Shot = {from: number; to: number; env: Env; mul?: number; bg: string; fog?: number; cam: (t: number) => Cam; three: (t: number, c: Cam) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode; whip?: boolean};
-const STAND: [number, number, number] = [0, 0, 0.55];
-const STREAM_FROM: [number, number, number] = [0, 0.62, 0.3];
-const STREAM_TO: [number, number, number] = [0, WATER_Y, 0.04];
-const SIDE_STREAM_FROM: [number, number, number] = [-0.02, 0.62, 0.3];
-const SIDE_STREAM_TO: [number, number, number] = [-0.02, WATER_Y, 0.04];
+type Shot = {from: number; to: number; mul?: number; env: Env; bg: string; fog?: number; whip?: boolean; palms?: 'both' | 'left' | 'right' | 'none'; cam: (t: number) => Cam; three: (t: number) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode};
+const standing = (t: number, extra?: React.ReactNode, o: {kain?: number; floor?: number; splash?: number; power?: number} = {}) => (
+  <>
+    <BathLights />
+    <Bathroom />
+    <Toilet />
+    <Haziq p={HZ} ry={Math.PI / 2} pose="standToilet" expr="calm" look={[0, 0.25]} t={t} />
+    <Stream t={t} from={GROIN} to={WATER_HIT} breakAt={BREAK} />
+    <Splash t={t} at={[WATER_HIT[0], WATER_Y + 0.02, WATER_HIT[2]]} amount={o.splash ?? 0.9} power={o.power ?? 1} />
+    <FloorBeads k={o.floor ?? 1} c={[-0.05, 0.05]} r0={0.2} r1={0.85} n={240} />
+    {o.kain !== undefined && <KainBeads k={o.kain} p={HZ} face={Math.PI / 2} />}
+    <Motes t={t} />
+    {extra}
+  </>
+);
+const sitting = (t: number, amount: number) => (
+  <>
+    <BathLights />
+    <Bathroom win={false} />
+    <group rotation={[0, Math.PI / 2, 0]}>
+      <Toilet />
+    </group>
+    <Haziq p={[0, 0, -0.02]} pose="sit" expr="calm" look={[0, 0.15]} t={t} />
+    <Stream t={t} from={SIT_FROM} to={SIT_TO} breakAt={0.95} speed={0.9} arc={0} r={0.009} />
+    <Splash t={t} at={[SIT_TO[0], WATER_Y + 0.01, SIT_TO[2]]} amount={amount} power={0.32} />
+    <Motes t={t} />
+  </>
+);
 
 const SHOTS: Shot[] = [
-  /* HOOK — standing at the toilet (seen from behind), droplets everywhere, 2,300 counter */
+  /* 0 — wide: Haziq at the toilet, droplets fly */
   {
     from: 0,
-    to: 5.48,
-    mul: 1.9,
+    mul: 1.35,
+    to: 2.56,
     env: 'room',
-    bg: '#E8D7BE',
+    bg: '#2E4A3A',
     cam: camPath([
-      [0, [-1.15, 1.0, 1.75], [0, 0.42, 0.1], 34],
-      [5.48, [-0.85, 0.78, 1.35], [0, 0.32, 0.15], 34],
+      [0, [0.2, 1.05, 3.0], [-0.12, 0.78, -0.1], 38],
+      [2.56, [0.15, 1.0, 2.6], [-0.12, 0.76, -0.1], 37],
     ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet />
-        <Haziq p={STAND} ry={Math.PI} pose="standToilet" t={t} />
-        <Stream t={t} from={STREAM_FROM} to={STREAM_TO} on={t > 0.2 ? 1 : 0} />
-        <Splash t={t} at={[0, WATER_Y + 0.02, 0.04]} amount={0.3 + 0.7 * lin(t, 1, 4)} />
-        <FloorDrops k={lin(t, 0.6, 5.2)} />
-        <Motes t={t} />
-      </>
-    ),
-    ui: (t) => (
-      <>
-        <Row y={300}>
-          <Pop at={1.12}>
-            <Tag text="UJIAN DI JEPUN" />
-          </Pop>
-        </Row>
-        <At x={540} y={560}>
-          <Count t={t} a={2.5} b={3.9} to={2300} prefix="> " size={170} color={GOLD} />
-        </At>
-        <Row y={660}>
-          <Pop at={3.94}>
-            <Tag text="TITIS SEHARI" gold />
-          </Pop>
-        </Row>
-      </>
-    ),
+    three: (t) => standing(t, null, {floor: lin(t, 0.3, 2.5) * 0.5}),
   },
-  /* macro on the kain pelikat hem — tiny droplets land */
+  /* 1 — macro floor: amber beads raining & piling on terrazzo */
+  {
+    from: 2.56,
+    mul: 1.6,
+    to: 5.48,
+    env: 'room',
+    bg: '#2E4A3A',
+    cam: camPath([
+      [2.56, [0.42, 0.32, 0.95], [-0.08, 0.03, 0.18], 40],
+      [5.48, [0.34, 0.26, 0.8], [-0.08, 0.03, 0.18], 38],
+    ]),
+    three: (t) => standing(t, null, {floor: 0.35 + 0.65 * lin(t, 2.56, 5.2), splash: 1.4, power: 1.1}),
+  },
+  /* 2 — kain hem & selipar get hit */
   {
     from: 5.48,
-    to: 7.88,
-    mul: 1.0,
+    mul: 1.7,
+    to: 7.08,
     env: 'room',
-    bg: '#E8D7BE',
+    bg: '#2E4A3A',
     cam: camPath([
-      [5.48, [1.25, 0.5, 0.75], [0.0, 0.24, 0.35], 30],
-      [7.88, [1.05, 0.42, 0.68], [0.0, 0.2, 0.38], 27],
+      [5.48, [-0.05, 0.3, 0.72], [-0.4, 0.22, 0.05], 34],
+      [7.08, [-0.1, 0.28, 0.64], [-0.4, 0.22, 0.05], 32],
     ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet />
-        <Haziq p={STAND} ry={Math.PI} pose="standToilet" t={t} />
-        <Stream t={t} from={STREAM_FROM} to={STREAM_TO} />
-        <Splash t={t} at={[0, WATER_Y + 0.02, 0.04]} amount={1} spread={0.9} />
-        <KainSpots k={lin(t, 5.6, 7.6)} p={STAND} />
-        <FloorDrops k={1} />
-      </>
-    ),
-    ui: () => (
-      <Row y={320}>
-        <Pop at={7.08}>
-          <Tag text="HALUS SANGAT..." />
-        </Pop>
-      </Row>
-    ),
+    three: (t) => standing(t, null, {kain: lin(t, 5.5, 6.9), splash: 1.2}),
   },
-  /* "Eh? Tak rasa apa pun!" — Haziq turns to camera */
+  /* 3 — Haziq close-up: "Halus sangat…" → "Eh? Tak rasa apa pun!" */
   {
-    from: 7.88,
+    from: 7.08,
+    mul: 1.65,
     to: 9.1,
-    mul: 1.6,
     env: 'room',
-    bg: '#E8D7BE',
+    bg: '#2E4A3A',
     cam: camPath([
-      [7.88, [-0.75, 1.02, 1.55], [0, 0.95, 0.55], 30],
-      [9.1, [-0.7, 1.0, 1.45], [0, 0.97, 0.55], 28],
+      [7.08, [0.16, 1.46, 0.95], [0.0, 1.5, 0.0], 30],
+      [9.1, [0.12, 1.5, 0.82], [0.0, 1.52, 0.0], 28],
     ]),
     three: (t) => (
       <>
         <BathLights />
         <Bathroom />
-        <Toilet />
-        <Haziq p={STAND} ry={Math.PI - 2.3 * ease(lin(t, 7.88, 8.2))} pose="shrug" expr="confused" t={t} talk={haziqTalk(t)} />
-        <Motes t={t} />
+        <Haziq p={[0, 0, 0]} ry={0.18} pose="stand" expr={t < 7.88 ? 'neutral' : 'confused'} look={t < 7.88 ? [0.1, 0.35] : [0, -0.05]} eyes={t < 7.88 ? [0, 0.35] : [0.1, 0]} t={t} talk={haziqTalk(t)} />
+        <Motes t={t} at={[0, 1.5, 0.3]} box={[1, 0.8, 0.6]} />
       </>
     ),
-    ui: () => (
-      <Row y={330}>
-        <Pop at={7.9}>
-          <Bubble text="Eh? Tak rasa apa pun!" />
-        </Pop>
-      </Row>
-    ),
+    ui: (t, c) => <Pointer c={c} p={[0.13, 1.62, 0.08]} text="Haziq" t={t} at={7.3} />,
   },
-  /* stakes — our note card with yellow highlighter over a dimmed bathroom */
+  /* 4 — the stakes: our own note card with highlighter, over the dim bathroom */
   {
     from: 9.1,
-    to: 12.7,
-    mul: 1.8,
-    env: 'roomNight',
-    bg: '#3A2E26',
-    cam: camPath([
-      [9.1, [-1.6, 1.2, 2.1], [0, 0.5, 0], 36],
-      [12.7, [-1.4, 1.1, 1.9], [0, 0.5, 0], 36],
-    ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet />
-        <Haziq p={STAND} ry={Math.PI} pose="standToilet" t={t} />
-      </>
-    ),
-    ui: (t) => (
-      <>
-        <AbsoluteFill style={{background: 'rgba(10,16,20,0.55)'}} />
-        <At x={540} y={820}>
-          <Pop at={9.15}>
-            <NoteCard t={t} />
-          </Pop>
-        </At>
-        <Row y={300}>
-          <Pop at={9.66}>
-            <Tag text="DALAM ISLAM" gold />
-          </Pop>
-        </Row>
-      </>
-    ),
-  },
-  /* WHY? — clean cutaway, side view */
-  {
-    from: 12.7,
-    to: 19.44,
-    mul: 1.9,
-    env: 'toilet',
-    bg: '#DDE7EA',
-    whip: true,
-    cam: camPath([
-      [12.7, [-2.4, 0.75, 0.25], [0, 0.55, 0.25], 30],
-      [14.0, [-2.1, 0.62, 0.2], [0, 0.45, 0.18], 28],
-      [19.44, [-1.85, 0.5, 0.15], [0, 0.42, 0.15], 26],
-    ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet cut />
-        <Haziq p={STAND} ry={Math.PI} pose="standToilet" t={t} />
-        <Stream t={t} from={SIDE_STREAM_FROM} to={SIDE_STREAM_TO} breakAt={0.4} />
-        <Splash t={t} at={[0, WATER_Y + 0.02, 0.04]} amount={t > 16.8 ? 1 : 0.4} power={t > 16.8 ? 1.15 : 0.8} />
-      </>
-    ),
-    ui: (t, c) => (
-      <>
-        <Row y={300}>
-          <Pop at={12.7} until={14.02}>
-            <Tag text="KENAPA SENANG MEMERCIK?" />
-          </Pop>
-          <Pop at={14.02}>
-            <Tag text="1. SEBAB TINGGI" gold />
-          </Pop>
-        </Row>
-        <Dim c={c} a={SIDE_STREAM_FROM} b={SIDE_STREAM_TO} k={lin(t, 15.42, 15.9)} label="60 cm" side={-1} />
-        <At x={540} y={1150}>
-          <Count t={t} a={17.74} b={18.6} to={3.5} dec={1} suffix=" m/s" size={150} color={GOLD} />
-        </At>
-      </>
-    ),
-  },
-  /* RULE 2 — stream breaks into drops after 15 cm */
-  {
-    from: 19.44,
-    to: 22.8,
-    mul: 1.45,
-    env: 'toilet',
-    bg: '#DDE7EA',
-    cam: camPath([
-      [19.44, [-1.05, 0.5, 0.2], [0, 0.44, 0.18], 26],
-      [22.8, [-0.9, 0.46, 0.17], [0, 0.42, 0.16], 24],
-    ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet cut />
-        <Haziq p={STAND} ry={Math.PI} pose="standToilet" t={t} />
-        <Stream t={t} from={SIDE_STREAM_FROM} to={SIDE_STREAM_TO} breakAt={0.4} speed={0.8} />
-      </>
-    ),
-    ui: (t, c) => (
-      <>
-        <Row y={300}>
-          <Pop at={19.44}>
-            <Tag text="2. ALIRAN PUTUS JADI TITIS" gold />
-          </Pop>
-        </Row>
-        <Dim c={c} a={SIDE_STREAM_FROM} b={[-0.02, 0.62 - 0.38 * 0.4, 0.3 - 0.26 * 0.4]} k={lin(t, 20.16, 20.6)} label="15 cm" side={-1} />
-      </>
-    ),
-  },
-  /* insert: hail on a zinc roof */
-  {
-    from: 22.8,
-    to: 24.3,
     mul: 1.3,
-    env: 'day',
-    bg: '#9FB8C8',
-    fog: 0.03,
-    whip: true,
+    to: 12.7,
+    env: 'roomNight',
+    bg: '#22362B',
     cam: camPath([
-      [22.8, [0, 1.1, 1.6], [0, 0.1, 0], 34],
-      [24.3, [0.2, 0.9, 1.35], [0, 0.1, 0], 32],
+      [9.1, [0.2, 1.05, 3.0], [-0.12, 0.78, -0.1], 38],
+      [12.7, [0.15, 1.0, 2.7], [-0.12, 0.78, -0.1], 38],
     ]),
-    three: (t) => (
-      <>
-        <hemisphereLight args={['#DCEBFF', '#6A7480', 1.1]} />
-        <directionalLight position={[2, 4, 2]} intensity={1.6} castShadow shadow-mapSize={[1024, 1024]} />
-        <ZincHail t={t} />
-      </>
-    ),
-    ui: () => (
-      <Row y={300}>
-        <Pop at={22.85}>
-          <Tag text="MACAM HUJAN BATU ATAS ZINK!" />
-        </Pop>
-      </Row>
-    ),
-  },
-  /* slow-mo crown splash macro */
-  {
-    from: 24.3,
-    to: 27.42,
-    mul: 1.7,
-    env: 'ice',
-    bg: '#CFE4EC',
-    fog: 0.05,
-    cam: camPath([
-      [24.3, [0, 0.32, 0.9], [0, 0.1, 0], 30],
-      [27.42, [0.1, 0.24, 0.72], [0, 0.12, 0], 28],
-    ]),
-    three: (t) => (
-      <>
-        <hemisphereLight args={['#FFFFFF', '#8FB4C4', 1.2]} />
-        <directionalLight position={[-1, 2, 1.5]} intensity={2} />
-        <Crown k={lin(t, 24.3, 27.2)} />
-      </>
-    ),
-    ui: () => (
-      <>
-        <Row y={300}>
-          <Pop at={24.6}>
-            <Tag text="TITIS TEBUK AIR" />
-          </Pop>
-        </Row>
-        <Row y={420}>
-          <Pop at={25.86}>
-            <Tag text="JADI MAHKOTA" gold />
-          </Pop>
-        </Row>
-        <Row y={1150}>
-          <Pop at={26.42}>
-            <Tag text="TERBANG BALIK KE KAIN" />
-          </Pop>
-        </Row>
-      </>
-    ),
-  },
-  /* blue-water test lab: worst spot (back) vs best spot */
-  {
-    from: 27.42,
-    to: 34.36,
-    mul: 1.6,
-    env: 'med',
-    bg: '#E6F0F6',
-    whip: true,
-    cam: camPath([
-      [27.42, [1.3, 1.25, 1.45], [0, 0.25, 0.1], 34],
-      [34.36, [1.0, 1.05, 1.2], [0, 0.25, 0.1], 32],
-    ]),
-    three: (t) => {
-      const best = t >= 32.08;
-      const rig: [number, number] = best ? [0, 0.55] : [0, 0.62];
+    three: (t) => standing(t),
+    ui: (t) => {
+      const h1 = Easing.out(Easing.cubic)(lin(t, wt(3, 'najis'), wt(3, 'najis') + 0.45));
+      const h2 = Easing.out(Easing.cubic)(lin(t, wt(4, 'tak'), wt(4, 'tak') + 0.5));
+      const HL = ({children, h}: {children: React.ReactNode; h: number}) => (
+        <span style={{position: 'relative', display: 'inline-block'}}>
+          <span style={{position: 'absolute', left: -6, right: `${(1 - h) * 100}%`, top: '20%', bottom: '2%', background: 'rgba(214,255,60,0.85)', borderRadius: 4}} />
+          <span style={{position: 'relative'}}>{children}</span>
+        </span>
+      );
       return (
         <>
-          <LabLights />
-          <Lab rig={rig} />
-          <Toilet />
-          <Stream t={t} blue from={[rig[0], 0.72, rig[1] - 0.06]} to={best ? [0, WATER_Y, 0.02] : [0, WATER_Y + 0.12, 0.2]} breakAt={0.35} />
-          <Splash t={t} color="#2F7BFF" at={best ? [0, WATER_Y + 0.02, 0.02] : [0, WATER_Y + 0.14, 0.2]} amount={best ? 0.15 : 1.4} power={best ? 0.6 : 1.2} />
-          <FloorDrops blue k={best ? 0.12 : lin(t, 27.8, 31.8) * 1.6} n={best ? 120 : 260} />
-          {/* four test spots marked on the bowl rim */}
-          {[0, 1, 2, 3].map((i) => {
-            const a = [Math.PI / 2, 0, Math.PI, -Math.PI / 2][i];
-            const on = best ? i === 3 : i === 0;
-            return (
-              <mesh key={i} position={[Math.sin(a) * 0.2, 0.44, Math.cos(a) * 0.2]} material={clay(on ? (best ? '#22C55E' : '#EF4444') : '#9AA6B2', {emissive: on ? (best ? '#22C55E' : '#EF4444') : undefined, ei: on ? 0.6 : 0})}>
-                <sphereGeometry args={[0.022, 12, 10]} />
-              </mesh>
-            );
-          })}
+          <AbsoluteFill style={{background: 'rgba(8,14,10,0.5)'}} />
+          <At x={540} y={980}>
+            <Pop at={9.15} t={t}>
+              <div style={{width: 840, background: '#F6F1E4', borderRadius: 10, padding: '54px 58px', boxShadow: '0 40px 70px rgba(0,0,0,0.55)', transform: `rotate(-3deg) translateY(${(1 - lin(t, 9.1, 9.5)) * 60}px)`, color: '#24302A', fontFamily: SERIF}}>
+                <div style={{fontFamily: 'Montserrat', fontWeight: 800, fontSize: 28, letterSpacing: 5, color: '#3D8A4A', marginBottom: 18}}>NAJIS &amp; PERCIKAN</div>
+                <div style={{fontSize: 62, lineHeight: 1.32}}>
+                  Percikan air kencing dikira <HL h={h1}>najis</HL>.
+                </div>
+                <div style={{fontSize: 62, lineHeight: 1.32, marginTop: 12}}>
+                  Kalau terkena, solat boleh jadi <HL h={h2}>tak sah</HL>.
+                </div>
+              </div>
+            </Pop>
+          </At>
         </>
       );
     },
-    ui: (t) => (
-      <>
-        <Row y={300}>
-          <Pop at={27.42}>
-            <Tag text="UJIAN AIR BIRU • 4 TEMPAT" dark={false} />
-          </Pop>
-        </Row>
-        {t < 32.08 ? (
-          <>
-            <At x={540} y={560}>
-              <Count t={t} a={30.48} b={31.6} to={7500} prefix="> " size={150} color="#EF4444" />
-            </At>
-            <Row y={660}>
-              <Pop at={29.72}>
-                <Tag text="BELAKANG" />
-              </Pop>
-            </Row>
-          </>
-        ) : (
-          <>
-            <At x={540} y={560}>
-              <Count t={t} a={33.06} b={33.7} to={277} size={150} color="#22C55E" />
-            </At>
-            <Row y={660}>
-              <Pop at={32.28}>
-                <Tag text="TEMPAT PALING ELOK" />
-              </Pop>
-            </Row>
-          </>
-        )}
-      </>
-    ),
   },
-  /* sit down — cutaway: 15 cm, 1.7 m/s, splash stays in the bowl */
+  /* 5 — low angle up at Haziq: "Kenapa…?" / "Satu, tinggi!" */
   {
-    from: 34.36,
-    to: 41.32,
-    mul: 1.9,
+    from: 12.7,
+    mul: 1.4,
+    to: 15.42,
     env: 'room',
-    bg: '#E8D7BE',
+    bg: '#2E4A3A',
     whip: true,
     cam: camPath([
-      [34.36, [-2.0, 0.75, 0.3], [0, 0.55, 0.15], 30],
-      [41.32, [-1.6, 0.55, 0.22], [0, 0.4, 0.12], 26],
+      [12.7, [0.55, 0.12, 1.15], [-0.35, 1.0, -0.05], 44],
+      [15.42, [0.5, 0.1, 1.0], [-0.35, 0.95, -0.05], 44],
     ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Toilet cut />
-        <Haziq p={[0, 0, 0.02]} pose="sit" expr="calm" t={t} />
-        <Stream t={t} from={[-0.02, 0.39, 0.08]} to={[-0.02, WATER_Y, 0.06]} breakAt={0.9} speed={1} on={t > 34.6 ? 1 : 0} />
-        <Splash t={t} at={[-0.02, WATER_Y + 0.01, 0.06]} amount={0.12} power={0.35} />
-        <Motes t={t} />
-      </>
-    ),
+    three: (t) => standing(t),
     ui: (t, c) => (
       <>
-        <Row y={300}>
-          <Pop at={34.74}>
-            <Tag text="CUBA DUDUK" gold />
-          </Pop>
-        </Row>
-        <Dim c={c} a={[-0.02, 0.39, 0.08]} b={[-0.02, WATER_Y, 0.06]} k={lin(t, 36.1, 36.5)} label="15 cm" side={-1} />
-        <At x={540} y={600}>
-          <Count t={t} a={38.34} b={39.2} to={1.7} dec={1} suffix=" m/s" size={150} color={GOLD} />
-        </At>
-        <Row y={420}>
-          <Pop at={37.76} until={40.0}>
-            <Tag text="LAJU TURUN SEPARUH" />
-          </Pop>
-          <Pop at={40.0}>
-            <Tag text="KEKAL DALAM MANGKUK" />
-          </Pop>
-        </Row>
-      </>
-    ),
-  },
-  /* night citation — two graves, lantern, mist */
-  {
-    from: 41.32,
-    to: 47.68,
-    mul: 2.1,
-    env: 'night',
-    bg: '#0F2A33',
-    fog: 0.06,
-    cam: camPath([
-      [41.32, [0.2, 0.55, 2.4], [0, 0.2, -0.4], 32],
-      [47.68, [0.1, 0.42, 1.75], [0, 0.22, -0.4], 30],
-    ]),
-    three: (t) => (
-      <>
-        <NightLights lantern={[0, 0.09, 0.35]} />
-        <NightGraves t={t} lantern={[0, 0.09, 0.35]} />
-      </>
-    ),
-    ui: () => (
-      <>
-        <Row y={300}>
-          <Pop at={41.4}>
-            <Tag text="NABI ﷺ LALU DUA KUBUR" />
-          </Pop>
-        </Row>
-        <Row y={420}>
-          <Pop at={44.14}>
-            <Tag text="TAK JAGA DIRI DARIPADA AIR KENCING" size={40} />
-          </Pop>
-        </Row>
-        <At x={540} y={1150}>
-          <Pop at={46.52}>
-            <div style={{fontFamily: SERIF, fontSize: 92, color: GOLD, textShadow: '0 0 30px rgba(242,193,78,0.6)', whiteSpace: 'nowrap'}}>HR Bukhari 216</div>
+        <At x={760} y={720}>
+          <Pop at={12.9} until={14.02} t={t}>
+            <div style={{fontFamily: SERIF, fontSize: 150, color: GOLD, textShadow: '0 6px 20px rgba(0,0,0,0.5)', transform: `rotate(${Math.sin(t * 4) * 6}deg)`}}>?</div>
           </Pop>
         </At>
+        <Arrow2 c={c} a={[-0.31, 0.79, 0.2]} b={[-0.31, 0.0, 0.2]} k={lin(t, wt(6, 'tinggi'), wt(6, 'tinggi') + 0.4)} />
       </>
     ),
   },
+  /* 6 — front cutaway: 60 cm drop, 3.5 m/s impact */
   {
-    from: 47.68,
-    to: 51.78,
-    mul: 1.8,
-    env: 'night',
-    bg: '#0F2A33',
-    fog: 0.06,
-    cam: camPath([
-      [47.68, [0.35, 1.0, 1.9], [0, 0.85, 0.45], 30],
-      [51.78, [0.3, 0.98, 1.75], [0, 0.86, 0.45], 28],
-    ]),
-    three: (t) => (
-      <>
-        <NightLights lantern={[0.4, 0.09, 0.75]} />
-        <NightGraves t={t} lantern={[0.4, 0.09, 0.75]} />
-        <Haziq p={[0, 0, 0.45]} ry={0.15} pose="stand" expr="calm" t={t} />
-      </>
-    ),
-    ui: () => (
-      <>
-        <Row y={300}>
-          <Pop at={47.68}>
-            <Tag text="BERDIRI TAK HARAM" />
-          </Pop>
-        </Row>
-        <Row y={420}>
-          <Pop at={48.82}>
-            <Tag text="ASAL TAK TERPERCIK" gold />
-          </Pop>
-        </Row>
-        <Row y={1160}>
-          <Pop at={49.92}>
-            <Tag text="DUDUK" size={44} />
-          </Pop>
-          <Pop at={50.54}>
-            <Tag text="JAGA KAIN" size={44} />
-          </Pop>
-          <Pop at={51.22}>
-            <Tag text="JAGA SOLAT" gold size={44} />
-          </Pop>
-        </Row>
-      </>
-    ),
-  },
-  /* bridge question — Haziq with a gayung */
-  {
-    from: 51.78,
-    to: 56.52,
-    mul: 1.7,
+    from: 15.42,
+    mul: 1.5,
+    to: 19.44,
     env: 'room',
-    bg: '#E8D7BE',
+    bg: '#2E4A3A',
     cam: camPath([
-      [51.78, [-0.9, 1.05, 1.6], [0.1, 0.9, 0.2], 32],
-      [56.52, [-0.7, 1.0, 1.35], [0.1, 0.92, 0.25], 28],
+      [15.42, [0.02, 0.6, 1.5], [-0.06, 0.5, -0.1], 36],
+      [19.44, [0.0, 0.52, 1.3], [-0.05, 0.45, -0.1], 34],
+    ]),
+    three: (t) => standing(t, null, {splash: t > 16.8 ? 1.6 : 0.8, power: t > 16.8 ? 1.25 : 0.9}),
+    ui: (t, c) => (
+      <>
+        <Measure c={c} a={[-0.42, 0.79, 0.25]} b={[-0.42, WATER_Y, 0.25]} k={lin(t, 15.6, 16.1)} label="60 cm" labelSide={-1} dx={-10} />
+        <At x={toScreen(c, WATER_HIT).x + 150} y={toScreen(c, WATER_HIT).y - 70}>
+          <Pop at={wt(8, '3.5')} t={t}>
+            <SerifLabel text="3.5 m/s" size={70} color={GOLD} />
+          </Pop>
+        </At>
+      </>
+    ),
+  },
+  /* 7 — macro: the stream breaks into beads after 15 cm */
+  {
+    from: 19.44,
+    mul: 1.5,
+    to: 22.8,
+    env: 'room',
+    bg: '#2E4A3A',
+    cam: camPath([
+      [19.44, [-0.02, 0.6, 0.58], [-0.2, 0.68, 0.04], 32],
+      [22.8, [-0.06, 0.6, 0.5], [-0.2, 0.67, 0.04], 30],
     ]),
     three: (t) => (
       <>
         <BathLights />
         <Bathroom />
         <Toilet />
-        <Haziq p={[0.2, 0, 0.35]} ry={-0.5} pose="gayung" expr={t > 54.7 ? 'hmm' : 'neutral'} t={t} talk={haziqTalk(t)} />
-        <Motes t={t} />
+        <Stream t={t} from={GROIN} to={WATER_HIT} breakAt={BREAK} speed={0.55} r={0.012} />
       </>
     ),
-    ui: () => (
+    ui: (t, c) => <Measure c={c} a={streamPoint(GROIN, WATER_HIT, 0.0)} b={streamPoint(GROIN, WATER_HIT, BREAK)} k={lin(t, wt(9, '15') - 0.1, wt(9, '15') + 0.35)} label="15 cm" />,
+  },
+  /* 8 — hail on a rusty zinc roof */
+  {
+    from: 22.8,
+    mul: 1.5,
+    to: 24.3,
+    env: 'cafe',
+    bg: '#5A4A40',
+    fog: 0.12,
+    whip: true,
+    palms: 'none',
+    cam: camPath([
+      [22.8, [0.0, 0.42, 1.35], [0, 0.0, -0.1], 38],
+      [24.3, [0.05, 0.36, 1.2], [0, 0.0, -0.1], 36],
+    ]),
+    three: (t) => (
       <>
-        <Row y={300}>
-          <Pop at={51.78} until={54.72}>
-            <Tag text="CARA BETUL NAK SUCIKAN?" gold />
-          </Pop>
-        </Row>
-        <Row y={330}>
-          <Pop at={54.72}>
-            <Bubble text="Err... simbah air je, kan?" />
-          </Pop>
-        </Row>
+        <hemisphereLight args={['#FFE7C8', '#5A4636', 1.0]} />
+        <directionalLight position={[1.5, 2.5, -1]} intensity={2.2} color="#FFE2B0" castShadow shadow-mapSize={[1024, 1024]} />
+        <ZincHail t={t} />
       </>
     ),
   },
-  /* the real book on a desk */
+  /* 9 — crown splash (slow-mo) */
   {
-    from: 56.52,
-    to: 63.44,
-    mul: 1.7,
-    env: 'cafe',
-    bg: '#E9D6B8',
+    from: 24.3,
+    mul: 2.2,
+    to: 26.42,
+    env: 'ice',
+    bg: '#E8E0CC',
+    fog: 0.12,
+    palms: 'none',
+    cam: camPath([
+      [24.3, [0, 0.24, 0.95], [0, 0.1, 0], 30],
+      [26.42, [0.04, 0.2, 0.75], [0, 0.12, 0], 28],
+    ]),
+    three: (t) => (
+      <>
+        <hemisphereLight args={['#FFF6E6', '#7FB8B0', 1.2]} />
+        <directionalLight position={[-1, 2, 1.5]} intensity={2.2} />
+        <pointLight position={[0.4, 0.5, 0.4]} intensity={1.2} color="#FFE2B0" />
+        <Crown k={lin(t, 24.3, 26.3)} />
+      </>
+    ),
+  },
+  /* 10 — drops fly back onto the kain */
+  {
+    from: 26.42,
+    mul: 1.6,
+    to: 27.42,
+    env: 'room',
+    bg: '#2E4A3A',
+    cam: camPath([
+      [26.42, [-0.02, 0.36, 0.7], [-0.36, 0.3, 0.05], 34],
+      [27.42, [-0.06, 0.34, 0.62], [-0.36, 0.3, 0.05], 32],
+    ]),
+    three: (t) => standing(t, <Splash t={t * 0.8} at={[-0.15, 0.3, 0.05]} amount={0.8} power={0.6} seed={7} size={1.3} />, {kain: 1, splash: 1.4}),
+  },
+  /* 11 — blue-water test lab */
+  {
+    from: 27.42,
+    mul: 1.25,
+    to: 34.36,
+    env: 'med',
+    bg: '#3E6A67',
+    whip: true,
+    palms: 'none',
+    cam: camPath([
+      [27.42, [0.25, 0.85, 1.9], [-0.18, 0.5, -0.1], 36],
+      [30.2, [0.2, 0.75, 1.5], [-0.12, 0.45, -0.1], 34],
+      [32.08, [0.15, 0.62, 1.05], [-0.04, 0.38, -0.1], 34],
+      [34.36, [0.1, 0.7, 1.4], [-0.1, 0.42, -0.1], 34],
+    ]),
+    three: (t) => {
+      const best = t >= 32.08;
+      const spot = best ? TEST_SPOTS[3] : TEST_SPOTS[0];
+      const on = t > 28.2;
+      return (
+        <>
+          <LabLights />
+          <Lab />
+          <Toilet cutColor="#E5B04C" water="#BFE6EE" tank={false} />
+          <TestRings on={best ? 3 : 0} />
+          {on && <Stream t={t} blue from={LAB_NOZZLE} to={spot} breakAt={0.35} arc={0.06} r={0.009} />}
+          {on && <Splash t={t} blue at={spot} amount={best ? 0.25 : 1.8} power={best ? 0.5 : 1.3} size={1.2} />}
+          <FloorBeads blue k={best ? 0.25 : lin(t, 28.4, 31.6)} c={[0, 0.05]} r0={0.24} r1={1.1} n={best ? 80 : 300} size={1.3} />
+        </>
+      );
+    },
+    ui: (t) => <LabHeader t={t} />,
+  },
+  /* 12 — sit down: side cutaway, 15 cm, 1.7 m/s */
+  {
+    from: 34.36,
+    mul: 1.5,
+    to: 40.0,
+    env: 'room',
+    bg: '#2E4A3A',
     whip: true,
     cam: camPath([
-      [56.52, [-0.9, 0.75, 1.6], [0, 0.45, 0], 30],
-      [60.0, [0.2, 0.6, 1.5], [0, 0.45, 0], 30],
-      [63.44, [0.7, 0.55, 1.35], [0, 0.45, 0], 28],
+      [34.36, [1.6, 0.85, 0.25], [0, 0.62, 0.2], 38],
+      [40.0, [1.3, 0.62, 0.15], [0, 0.48, 0.15], 34],
     ]),
-    three: () => (
+    three: (t) => sitting(t, 0.15),
+    ui: (t, c) => (
       <>
-        <DeskLights />
-        <Desk />
-        <group rotation={[0, 0, 0]}>
-          <Book3D h={0.9} />
-        </group>
-        <RBox s={[0.7, 0.04, 0.5]} r={0.02} p={[0, 0.0, -0.05]} m={clay('#2E5E3E')} />
-      </>
-    ),
-    ui: () => (
-      <>
-        <Row y={300}>
-          <Pop at={56.6}>
-            <Tag text="SEMPURNAKAN SOLAT VOL. 2" gold />
+        <Measure c={c} a={[0, 0.46, 0.14]} b={[0, WATER_Y, 0.14]} k={lin(t, wt(15, '15') - 0.1, wt(15, '15') + 0.3)} label="15 cm" />
+        <At x={toScreen(c, SIT_TO).x - 40} y={toScreen(c, SIT_TO).y + 140}>
+          <Pop at={wt(16, '1.7')} t={t}>
+            <SerifLabel text="1.7 m/s" size={70} color={GOLD} />
           </Pop>
-        </Row>
-        <Row y={1180}>
-          <Pop at={58.78}>
-            <Tag text="NAJIS" size={42} />
-          </Pop>
-          <Pop at={59.44}>
-            <Tag text="WUDUK" size={42} />
-          </Pop>
-          <Pop at={59.94}>
-            <Tag text="MANDI" size={42} />
-          </Pop>
-          <Pop at={60.42}>
-            <Tag text="PRAKTIKAL SOLAT" size={42} />
-          </Pop>
-        </Row>
-        <Row y={420}>
-          <Pop at={61.3} until={62.16}>
-            <Tag text="SIAP BERGAMBAR!" />
-          </Pop>
-          <Pop at={62.16}>
-            <Tag text="SUSUNAN USTAZ FAKHRI AJMAL" size={42} />
-          </Pop>
-        </Row>
+        </At>
       </>
     ),
   },
-  /* 700,000 + sale + CTA */
+  /* 13 — close on the bowl: splash stays in */
   {
-    from: 63.44,
-    to: SOLAT10_S + 1,
-    mul: 1.6,
-    env: 'cafe',
-    bg: '#E9D6B8',
+    from: 40.0,
+    mul: 1.7,
+    to: 41.32,
+    env: 'room',
+    bg: '#2E4A3A',
     cam: camPath([
-      [63.44, [0.35, 0.62, 1.25], [0, 0.5, 0], 30],
-      [SOLAT10_S, [0.15, 0.58, 1.15], [0, 0.5, 0], 30],
+      [40.0, [0.75, 0.42, 0.12], [0, 0.3, 0.06], 32],
+      [41.32, [0.65, 0.38, 0.1], [0, 0.3, 0.06], 30],
     ]),
-    three: () => (
+    three: (t) => sitting(t, 0.2),
+  },
+  /* 14 — night: two graves, lantern, hadith text */
+  {
+    from: 41.32,
+    mul: 1.45,
+    to: 47.68,
+    env: 'night',
+    bg: '#0F2A33',
+    fog: 0.05,
+    whip: true,
+    palms: 'none',
+    cam: camPath([
+      [41.32, [0.05, 0.62, 2.3], [0, 0.42, -0.3], 38],
+      [47.68, [0.0, 0.5, 1.8], [0, 0.45, -0.3], 36],
+    ]),
+    three: (t) => (
+      <>
+        <NightLights />
+        <NightSet t={t} />
+      </>
+    ),
+    ui: (t) => (
+      <At x={540} y={640}>
+        <Pop at={wt(19, 'diazab')} t={t}>
+          <div style={{textAlign: 'center'}}>
+            <div style={{fontFamily: '"Amiri", "FreeSerif", serif', direction: 'rtl', fontSize: 92, color: GOLD, textShadow: '0 0 24px rgba(244,194,91,0.55), 0 4px 12px rgba(0,0,0,0.6)'}}>لَا يَسْتَتِرُ مِنْ بَوْلِهِ</div>
+            <div style={{fontFamily: SERIF, fontSize: 38, color: '#FFFFFF', opacity: lin(t, 46.4, 46.8)}}>HR Bukhari 216</div>
+          </div>
+        </Pop>
+      </At>
+    ),
+  },
+  /* 15 — Haziq talks to camera */
+  {
+    from: 47.68,
+    mul: 1.25,
+    to: 51.78,
+    env: 'room',
+    bg: '#2E4A3A',
+    whip: true,
+    cam: camPath([
+      [47.68, [0.1, 1.32, 1.75], [0.05, 1.22, 0.1], 32],
+      [51.78, [0.08, 1.34, 1.55], [0.05, 1.24, 0.1], 31],
+    ]),
+    three: (t) => {
+      const pose: HPose = t < 49.82 ? 'talk' : t < 50.9 ? 'talk2' : 'chest';
+      return (
+        <>
+          <BathLights />
+          <Bathroom />
+          <Haziq p={[0.05, 0, 0.1]} ry={-0.12} pose={pose} expr="smile" t={t} talk={t > 47.7 && t < 51.7 && Math.sin(t * 9) > -0.6} />
+          <Motes t={t} at={[0, 1.3, 0.4]} />
+        </>
+      );
+    },
+  },
+  /* 16 — close-up: "kau tahu tak…?" → "Err… simbah air je, kan?" */
+  {
+    from: 51.78,
+    mul: 1.6,
+    to: 56.52,
+    env: 'room',
+    bg: '#2E4A3A',
+    cam: camPath([
+      [51.78, [0.28, 1.5, 0.85], [0.02, 1.52, 0.05], 30],
+      [56.52, [0.2, 1.52, 0.72], [0.02, 1.53, 0.05], 28],
+    ]),
+    three: (t) => {
+      const ex: HExpr = t < 54.72 ? 'side' : 'hmm';
+      return (
+        <>
+          <BathLights />
+          <Bathroom />
+          <Haziq p={[0, 0, 0]} ry={t < 54.72 ? -0.55 : 0.12} pose="stand" expr={ex} look={t < 54.72 ? [0, 0.12] : [0.05, -0.05]} eyes={t < 54.72 ? [-0.2, 0.1] : [0.15, 0.05]} t={t} talk={haziqTalk(t)} />
+          <Motes t={t} at={[0, 1.5, 0.3]} box={[1, 0.8, 0.6]} />
+        </>
+      );
+    },
+  },
+  /* 17 — the real book */
+  {
+    from: 56.52,
+    mul: 1.0,
+    to: 63.44,
+    env: 'cafe',
+    bg: '#2E4A3A',
+    whip: true,
+    palms: 'right',
+    cam: camPath([
+      [56.52, [0.0, 0.05, 1.75], [0, 0.0, 0], 30],
+      [63.44, [0.0, 0.03, 1.45], [0, 0.0, 0], 30],
+    ]),
+    three: (t) => (
       <>
         <DeskLights />
-        <Desk />
-        <Book3D h={0.9} />
-        <RBox s={[0.7, 0.04, 0.5]} r={0.02} p={[0, 0.0, -0.05]} m={clay('#2E5E3E')} />
+        <DeskSet />
+        <group rotation={[0.06 + Math.sin(t * 0.7) * 0.03, -0.32 + lin(t, 56.52, 58.2) * 0.22 + Math.sin(t * 0.5) * 0.04, 0.04]} position={[0, Math.sin(t * 1.1) * 0.01, 0]}>
+          <group position={[0, -0.06, 0]}><Book3D h={0.46} /></group>
+        </group>
+      </>
+    ),
+    ui: (t) => {
+      const chips: [string, number][] = [
+        ['Najis', wt(26, 'najis')],
+        ['Wuduk', wt(26, 'wuduk')],
+        ['Mandi', wt(26, 'mandi')],
+        ['Praktikal solat', wt(26, 'praktikal')],
+      ];
+      return (
+        <div style={{position: 'absolute', left: 0, right: 0, top: 1400, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 16, padding: '0 60px'}}>
+          {chips.map(([s, a]) => (
+            <Pop key={s} at={a} t={t}>
+              <div style={{fontFamily: SERIF, fontSize: 46, color: '#1E3324', background: '#F6F1E4', padding: '10px 28px', borderRadius: 999, boxShadow: '0 8px 20px rgba(0,0,0,0.35)', borderLeft: '10px solid #3D9A45'}}>{s}</div>
+            </Pop>
+          ))}
+        </div>
+      );
+    },
+  },
+  /* 18 — best-seller + sale + CTA */
+  {
+    from: 63.44,
+    mul: 1.0,
+    to: SOLAT10_S + 1,
+    env: 'cafe',
+    bg: '#2E4A3A',
+    palms: 'right',
+    cam: camPath([
+      [63.44, [0.0, 0.03, 1.5], [0, 0.0, 0], 30],
+      [SOLAT10_S, [0.0, 0.03, 1.35], [0, 0.0, 0], 30],
+    ]),
+    three: (t) => (
+      <>
+        <DeskLights />
+        <DeskSet />
+        <group rotation={[0.05 + Math.sin(t * 0.7) * 0.03, -0.1 + Math.sin(t * 0.5) * 0.05, 0.03]}>
+          <group position={[0, -0.06, 0]}><Book3D h={0.46} /></group>
+        </group>
       </>
     ),
     ui: (t) => (
       <>
-        <At x={540} y={380}>
-          <Count t={t} a={64.82} b={65.6} to={700000} suffix="" size={150} color={GOLD} />
+        <At x={450} y={1400}>
+          <Pop at={wt(29, 'vol')} t={t}>
+            <div style={{display: 'flex', alignItems: 'stretch', transform: 'rotate(-4deg)', boxShadow: '0 14px 30px rgba(0,0,0,0.45)', borderRadius: 14, overflow: 'hidden', border: '4px solid #FFFFFF'}}>
+              <div style={{background: '#2F8A3A', color: '#FFFFFF', fontFamily: 'Anton', fontSize: 62, padding: '8px 26px', lineHeight: 1.1}}>BEST SELLER</div>
+              <div style={{background: '#FFFFFF', color: '#2F8A3A', padding: '6px 22px', textAlign: 'center'}}>
+                <div style={{fontFamily: 'Anton', fontSize: 56, lineHeight: 1}}>
+                  <Count t={t} a={wt(29, '700')} b={wt(29, '700') + 0.9} to={700000} />
+                </div>
+                <div style={{fontFamily: 'Montserrat', fontWeight: 800, fontSize: 18, letterSpacing: 1}}>NASKHAH VOL. 1 TERJUAL</div>
+              </div>
+            </div>
+          </Pop>
         </At>
-        <Row y={470}>
-          <Pop at={65.1}>
-            <Tag text="NASKHAH VOL. 1 TERJUAL" />
-          </Pop>
-        </Row>
-        <At x={850} y={1060}>
-          <Pop at={66.04}>
-            <div style={{transform: 'rotate(10deg)', background: '#E8203A', color: '#FFFFFF', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 70, padding: '14px 34px', borderRadius: 16, boxShadow: '0 12px 26px rgba(0,0,0,0.4)'}}>SALE!</div>
+        <At x={800} y={600}>
+          <Pop at={66.04} t={t}>
+            <div style={{transform: 'rotate(12deg)', background: '#E8203A', color: '#FFFFFF', fontFamily: SERIF, fontSize: 64, padding: '8px 30px', borderRadius: 12, border: '4px solid #FFFFFF', boxShadow: '0 10px 24px rgba(0,0,0,0.45)'}}>SALE</div>
           </Pop>
         </At>
-        <div style={{position: 'absolute', left: 600, top: 1250}}>
-          <Pop at={66.86}>
-            <BeliBag size={250} />
-          </Pop>
-        </div>
-        <div style={{position: 'absolute', left: 860, top: 1320}}>
-          <Pop at={66.9}>
-            <DownArrow />
+        <div style={{position: 'absolute', left: 790, top: 1330}}>
+          <Pop at={wt(30, 'beg')} t={t}>
+            <div style={{transform: `translateY(${Math.sin(t * 6) * 8}px)`}}>
+              <BeliBag size={170} />
+            </div>
           </Pop>
         </div>
       </>
@@ -769,52 +695,71 @@ const SHOTS: Shot[] = [
   },
 ];
 
-/* ---------- serif kinetic captions (gold keywords) ---------- */
-const KEY = /^(2,300|najis|sah|60|3\.5|15|mahkota|7,500|277|duduk|1\.7|Bukhari|haram|terpercik|solat|700,000|sale|beg|tinggi|titis|sucikan)/i;
-const phrases = (() => {
-  const out: {ws: Word[]; start: number; end: number}[] = [];
+/* ---------- serif captions on top, gold keywords, numbers count up ---------- */
+const KEY = /^(kencing|berdiri|titis|terpercik|kena|najis|sah|memercik|tinggi|60|sentimeter|3\.5|meter|15|putus|hujan|batu|zink|tebuk|mahkota|terbang|biru|7,500|277|duduk|separuh|1\.7|nabi|kubur|diazab|haram|kain|solat|sucikan|sempurnakan|bergambar|fakhri|ajmal|700,000|naskhah|sale|beg)/i;
+type Line = {ws: Word[]; seg: number; start: number; end: number};
+const LINES: Line[] = (() => {
+  const out: Line[] = [];
   let cur: Word[] = [];
   const flush = () => {
-    if (cur.length) out.push({ws: cur, start: cur[0].start, end: cur[cur.length - 1].end});
+    if (cur.length) out.push({ws: cur, seg: cur[0].seg, start: cur[0].start, end: cur[cur.length - 1].end});
     cur = [];
   };
-  words.forEach((w, i) => {
-    if (cur.length && (cur.length >= 4 || cur[0].seg !== w.seg)) flush();
+  words.forEach((w) => {
+    if (cur.length && (cur[0].seg !== w.seg || cur.length >= 5 || cur.map((x) => x.text).join(' ').length + w.text.length > 26)) flush();
     cur.push(w);
-    if (/[,.!?]$/.test(w.text) || i === words.length - 1) flush();
+    if (/[,!?]$/.test(w.text) && cur.length >= 2) flush();
   });
+  flush();
   return out;
 })();
-const Caption10: React.FC<{t: number; y: number}> = ({t, y}) => {
-  const i = phrases.findIndex((q, k) => t >= q.start && t < Math.min(phrases[k + 1]?.start ?? 999, q.end + 0.5));
+const Captions: React.FC<{t: number}> = ({t}) => {
+  const i = LINES.findIndex((l, k) => t >= l.start && t < (LINES[k + 1]?.start ?? 999));
   if (i < 0) return null;
-  const p = phrases[i];
+  const L = LINES[i];
+  const prev = i > 0 && LINES[i - 1].seg === L.seg && t - LINES[i - 1].end < 2.5 ? LINES[i - 1] : null;
+  const show = prev ? [prev, L] : [L];
+  const quote = L.ws[0].who === 'H';
   return (
-    <div style={{position: 'absolute', top: y, left: 50, right: 50, textAlign: 'center', fontFamily: SERIF, fontSize: 80, lineHeight: 1.1}}>
-      {p.ws.map((w, k) => {
-        const on = t >= w.start;
-        const key = KEY.test(w.text.replace(/["(]/g, ''));
-        return (
-          <span key={k} style={{color: key ? GOLD : '#FFFFFF', opacity: on ? 1 : 0.0, textShadow: '0 4px 18px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.9)', marginRight: 18, display: 'inline-block', transform: `translateY(${on ? 0 : 12}px)`}}>
-            {w.text}
-          </span>
-        );
-      })}
+    <div style={{position: 'absolute', top: 220, left: 40, right: 40, textAlign: 'center'}}>
+      {show.map((l, li) => (
+        <div key={li} style={{fontFamily: SERIF, fontSize: 66, lineHeight: 1.16, whiteSpace: 'nowrap'}}>
+          {l.ws.map((w, k) => {
+            const on = t >= w.start;
+            const raw = w.text.replace(/["“”(]/g, '');
+            const key = quote ? /tak|rasa|simbah/i.test(raw) : KEY.test(raw);
+            const num = /\d/.test(raw) && /^[\d,.]+[,.!]?$/.test(raw);
+            let txt: string = w.text;
+            if (num && on) {
+              const trail = /[,!]$/.test(raw) ? raw.slice(-1) : '';
+              const clean = trail ? raw.slice(0, -1) : raw;
+              const val = parseFloat(clean.replace(/,/g, ''));
+              const dec = clean.includes('.') ? clean.split('.')[1].length : 0;
+              const k2 = Easing.out(Easing.cubic)(lin(t, w.start, w.start + 0.7));
+              txt = fmt(val * k2, dec) + trail;
+            }
+            return (
+              <span key={k} style={{color: key ? GOLD : '#FFFFFF', opacity: on ? 1 : 0, marginRight: 16, display: 'inline-block', transform: `translateY(${on ? 0 : 10}px)`, textShadow: '0 3px 14px rgba(0,0,0,0.65), 0 0 2px rgba(0,0,0,0.7)'}}>
+                {txt}
+              </span>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 };
 
 const SFX: [string, number, number][] = [
-  ['sfx3', 3.94, 0.35], // counter lands
-  ['sfx1', 12.7, 0.3], // whip to cutaway
-  ['sfx3', 18.6, 0.3], // 3.5 m/s
-  ['sfx1', 22.8, 0.25], // whip to zinc
-  ['sfx1', 27.42, 0.25], // whip to lab
-  ['sfx3', 31.6, 0.35], // 7,500
-  ['sfx1', 34.36, 0.3], // whip to seated
-  ['sfx4', 46.52, 0.3], // citation
-  ['sfx1', 56.52, 0.3], // whip to book
-  ['sfx3', 66.86, 0.6], // beg
+  ['sfx1', 12.7, 0.25],
+  ['sfx1', 22.8, 0.22],
+  ['sfx1', 27.42, 0.22],
+  ['sfx3', 31.5, 0.3],
+  ['sfx1', 34.36, 0.25],
+  ['sfx1', 41.32, 0.2],
+  ['sfx4', 46.52, 0.25],
+  ['sfx1', 56.52, 0.25],
+  ['sfx3', 67.06, 0.5],
 ];
 
 export const Solat10Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
@@ -826,21 +771,24 @@ export const Solat10Video: React.FC<{watermark?: string; watermarkOpacity?: numb
   const c0 = shot.cam(t);
   const cam = {...c0, pos: c0.look.clone().add(c0.pos.clone().sub(c0.look).multiplyScalar(shot.mul ?? 1))};
   const since = t - shot.from;
-  const whipK = shot.whip ? Math.max(0, 1 - since / 0.22) : 0;
-  const capY = t > 66.0 ? 1560 : 1400;
+  const whipK = shot.whip ? Math.max(0, 1 - since / 0.25) : 0;
   const texOk = useTexReady(['solat10/cover.png']);
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      <AbsoluteFill style={{filter: whipK > 0 ? `blur(${whipK * 18}px)` : undefined, transform: whipK > 0 ? `translateX(${-whipK * 260}px)` : undefined}}>
-        {texOk && <ThreeCanvas key={si} width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.02, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true, localClippingEnabled: true} as never}>
-          <Setup bg={shot.bg} fog={shot.fog} />
-          <Post cam={cam} env={shot.env} t={t} />
-          {shot.three(t, cam)}
-        </ThreeCanvas>}
+      <AbsoluteFill style={{filter: whipK > 0 ? `blur(${whipK * 22}px)` : undefined, transform: whipK > 0 ? `translateX(${-whipK * 300}px) scale(${1 + whipK * 0.08})` : undefined}}>
+        {texOk && (
+          <ThreeCanvas key={si} width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.02, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true}}>
+            <Setup bg={shot.bg} fog={shot.fog} />
+            <Post cam={cam} env={shot.env} t={t} />
+            {shot.three(t)}
+          </ThreeCanvas>
+        )}
+        {shot.palms !== 'none' && <PalmFront t={t} side={shot.palms ?? 'both'} />}
       </AbsoluteFill>
-      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 20%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.45) 100%)'}} />
+      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.12) 22%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 80%, rgba(0,0,0,0.3) 100%)'}} />
       {shot.ui?.(t, cam)}
-      <Caption10 t={t} y={capY} />
+      <Captions t={t} />
+      <Grain f={f} />
       {watermark && (
         <div style={{transform: 'translateY(-34px) scale(0.85)'}}>
           <Handle3 text={watermark} opacity={watermarkOpacity} />
