@@ -15,12 +15,12 @@ Sumber: skill `golden-listicle-hybrid` yang dipasang pengguna (`.claude/skills/g
 
 ## Visual
 - Palet: golden-hour / sepia-krim / hijau hutan untuk babak cerita; tukar ke siang cerah untuk babak produk/demo.
-- Watak 2D cel-shaded (garis dakwat gelap, mata ekspresif, baju kurung / tudung krim, gelang emas halus). **Watak rekaan kita sendiri** — jangan salin watak/nama dari rujukan (`Nisa` = contoh rujukan; guna nama dari skrip pengguna). Boleh guna 2D SVG baharu dalam `src/s8/` (corak macam `src/s5/Chibi.tsx`, tapi proporsi anime/komik, bukan chibi).
+- Watak 2D cel-shaded (garis dakwat gelap, mata ekspresif, baju kurung / tudung krim, gelang emas halus). **Watak rekaan kita sendiri** — jangan salin watak/nama dari rujukan (`Nisa` = contoh rujukan; guna nama dari skrip pengguna). Komponen dalam `src/g8/` (`ui8.tsx`, `Farah.tsx`, `sets8.tsx`) — `src/s8/` ialah video lain (Puting8), jangan sentuh (corak macam `src/s5/Chibi.tsx`, tapi proporsi anime/komik, bukan chibi).
 - Tekstur: grain/halftone halus, habuk/kilauan terapung, cahaya matahari/bokeh dari tingkap, prop Malaysia (ketupat, monstera, nasi lemak, bidai kayu). Ikut peraturan cahaya pengguna: sumber cahaya mesti nampak/bermotivasi (tingkap/lampu), bayang lembut.
 - Parallax: latar berlapis (daun depan, watak tengah, tingkap/langit belakang) dengan push-in perlahan; tukar sudut/framing setiap 2–3s.
 - Hero produk: boleh guna enjin 3D Style 5 (`src/s5/world5.tsx`, podium kaca/emas, `Tube3D`/`Pack3D` dari foto produk sebenar) — ringkas.
 
-## HUD tetap (bina sebagai komponen `src/s8/ui8.tsx`)
+## HUD tetap (`src/g8/ui8.tsx`)
 - **Tajuk atas**: serif emas/krim HURUF BESAR (`@fontsource/dm-serif-display`), tajuk utama atau nama tabiat aktif.
 - **Bar progres berlian** bawah tajuk: `1 — 2 — 3 — 4 — 5 — 6 — 7`, nombor aktif dalam berlian merah/burgundy berputar 45° yang bersinar; maju tepat pada perkataan nombor dalam VO (SFX tick ringan).
 - **Kapsyen**: sans-serif tebal putih (Montserrat 800) dengan garis/bayang hitam nipis, tengah-bawah (atas y≈1550, elak UI TikTok).

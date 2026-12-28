@@ -19,6 +19,7 @@ import {AINA1_S, Aina1Video} from './Aina1';
 import {MAG5_S, Magnesium5Video} from './Magnesium5';
 import {SLEEP5_S, Sleep5Video} from './Sleep5';
 import {PDRN5_S, Pdrn5Video} from './Pdrn5';
+import {GLOW8_S, Glow8Video} from './Glow8';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
 import {KEM3D_S, Kem3D} from './test/Kem3D';
@@ -48,6 +49,7 @@ import '@fontsource/montserrat/800.css';
 import '@fontsource/montserrat/900.css';
 import '@fontsource/montserrat/900-italic.css';
 import '@fontsource/dm-serif-display/400-italic.css';
+import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/anton/400.css';
 import '@fontsource/pixelify-sans/700.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
@@ -66,6 +68,7 @@ if (typeof document !== 'undefined') {
     document.fonts.load('900 40px Montserrat'),
     document.fonts.load('italic 900 40px Montserrat'),
     document.fonts.load('italic 400 40px "DM Serif Display"'),
+    document.fonts.load('400 40px "DM Serif Display"'),
     document.fonts.load('400 40px Anton'),
     document.fonts.load('700 40px "Pixelify Sans"'),
   ]).then(() => continueRender(h));
@@ -131,6 +134,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Puting8" component={Puting8Video} durationInFrames={Math.round(PUTING8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Belloss5" component={Belloss5Video} durationInFrames={Math.round(BELLOSS5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Oyster1" component={Oyster1Video} durationInFrames={Math.round(OYSTER1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Glow8" component={Glow8Video} durationInFrames={Math.round(GLOW8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Sleep5" component={Sleep5Video} durationInFrames={Math.round(SLEEP5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium5" component={Magnesium5Video} durationInFrames={Math.round(MAG5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
