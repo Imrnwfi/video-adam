@@ -32,3 +32,10 @@ Sumber: skill `popart-visual-metaphor-explainer` yang dipasang pengguna (`.claud
 - SFX jarang (pop/ding pada badge penting, boing pada gag utama) — guna SFX pengguna (`public/alltou/sfx1–4`); tiada SFX pada transisi biasa.
 - Aliran kerja sama: VO ElevenLabs (suara ikut `voices.md`) → transkrip → storyboard/preview → render bila pengguna kata "Render" → re-encode crf 22 ke `render/`.
 - Kod dalam folder sendiri `src/p9/` (jangan tulis ganti folder gaya lain).
+
+## Nota v2 (Aztk9 — maklum balas pengguna)
+- Pengguna mahu **latar tempat Malaysia yang terperinci**, bukan corak abstrak. Set dalam `src/p9/sets9.tsx`: `Vanity9` (bilik solek, cermin bermentol, cahaya tingkap kiri), `Cafe9`, `Pasar9` (pasar malam, air balang, lampu tali), `Shop9` (kaunter kecantikan/farmasi, `spot` untuk hero), `Street9` (kedai lot tengah hari).
+- Watak gaya **komik/anime pop** (`src/p9/Aina9.tsx`) dengan tangan sebenar yang memegang prop. Prop dilukis antara tapak tangan dan jari supaya botol duduk dalam genggaman. Pose: holdBottle, holdPoint, pump, spread, clasp, paddles, roller, phone, pointDown, thumbs.
+- Elak shot statik penuh skrin (cth. stopwatch). Watak bereaksi dengan prop kecil di sisi.
+- "BOLEH/JANGAN": zoom kamera ke paddle ✓ semasa "boleh", ke ✗ semasa "jangan".
+- Bukti sosial: screenshot listing kedai pengguna + baris rating dibesarkan dengan kotak kuning + VO "dah X ribu terjual".
