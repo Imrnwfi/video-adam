@@ -105,8 +105,8 @@ export const Caption8: React.FC<{t: number; words: Word[]; y?: number}> = ({t, w
   );
 };
 
-export const Micro: React.FC = () => (
-  <div style={{position: 'absolute', left: 36, bottom: 330, fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: 26, color: 'rgba(255,244,220,0.85)', textShadow: '0 1px 3px rgba(0,0,0,0.8)'}}>Keputusan individu mungkin berbeza-beza</div>
+export const Micro: React.FC<{text?: string}> = ({text = 'Keputusan individu mungkin berbeza-beza'}) => (
+  <div style={{position: 'absolute', left: 36, bottom: 330, fontFamily: 'Inter, sans-serif', fontWeight: 500, fontSize: 26, color: 'rgba(255,244,220,0.85)', textShadow: '0 1px 3px rgba(0,0,0,0.8)'}}>{text}</div>
 );
 
 export const Badge8: React.FC<{at: number; text: string; x?: number; y: number; color?: string; until?: number; size?: number}> = ({at, text, x, y, color = BURG, until, size = 54}) => (

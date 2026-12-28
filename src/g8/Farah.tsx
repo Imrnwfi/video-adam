@@ -8,7 +8,7 @@ import {useCurrentFrame, useVideoConfig} from 'remotion';
 export const INK8 = '#2B1D14';
 const S = {stroke: INK8, strokeWidth: 6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const};
 export type FExpr = 'neutral' | 'smile' | 'grin' | 'wink' | 'shock' | 'sleep' | 'bliss' | 'curious';
-export type FProp = 'none' | 'box7' | 'boxOpen' | 'sunscreen' | 'glass' | 'spoon' | 'pillow' | 'phone' | 'tube' | 'brush' | 'bag';
+export type FProp = 'none' | 'box7' | 'boxOpen' | 'sunscreen' | 'glass' | 'spoon' | 'pillow' | 'phone' | 'tube' | 'tubeG' | 'brush' | 'bag';
 type P = [number, number];
 // hand targets (left = character's right side on screen-left)
 export const FHAND = {
@@ -45,8 +45,19 @@ export type FarahProps = {
   dull?: number;
   lightFrom?: 'left' | 'right';
   seed?: number;
+  green?: boolean;
 };
 
+export const TubeG2D: React.FC<{s?: number}> = ({s = 1}) => (
+  <g transform={`scale(${s})`}>
+    <path d="M-30 -120 L30 -120 L22 40 Q0 48 -22 40 Z" fill="#FFFFFF" {...S} strokeWidth={5} />
+    <path d="M-30 -120 L30 -120 L26 -50 L-26 -50 Z" fill="#5DB83A" {...S} strokeWidth={4} />
+    <path d="M-30 -120 L30 -120 L29 -108 L-29 -108 Z" fill="#3F8F26" {...S} strokeWidth={3} />
+    <rect x={-16} y={-40} width={32} height={5} fill="#2B1D14" opacity={0.75} />
+    <rect x={-16} y={-30} width={32} height={8} fill="#5DB83A" />
+    <rect x={-10} y={40} width={20} height={26} rx={5} fill="#FFFFFF" {...S} strokeWidth={4} />
+  </g>
+);
 const Tube2D: React.FC<{s?: number}> = ({s = 1}) => (
   <g transform={`scale(${s})`}>
     <path d="M-30 -120 L30 -120 L24 40 Q0 50 -24 40 Z" fill="#E5197F" {...S} strokeWidth={5} />
@@ -64,11 +75,11 @@ export const Brush2D: React.FC<{s?: number}> = ({s = 1}) => (
     <path d="M-10 -10 L-10 -44 M0 -10 L0 -50 M10 -10 L10 -44" stroke="#CFCBE0" strokeWidth={3} />
   </g>
 );
-export const Box7: React.FC<{open?: number; s?: number; blurTube?: boolean}> = ({open = 0, s = 1, blurTube}) => (
+export const Box7: React.FC<{open?: number; s?: number; blurTube?: boolean; green?: boolean}> = ({open = 0, s = 1, blurTube, green}) => (
   <g transform={`scale(${s})`}>
     {open > 0 && (
       <g transform={`translate(0 ${-40 - open * 30})`} style={{filter: blurTube ? 'blur(6px)' : undefined}}>
-        <Tube2D s={0.75} />
+        {green ? <TubeG2D s={0.75} /> : <Tube2D s={0.75} />}
       </g>
     )}
     <path d="M-110 -40 L110 -40 L110 80 L-110 80 Z" fill="#D9A46A" {...S} />
@@ -86,7 +97,7 @@ export const Box7: React.FC<{open?: number; s?: number; blurTube?: boolean}> = (
   </g>
 );
 
-export const Farah: React.FC<FarahProps> = ({w, expr = 'smile', poses = [{t: 0, h: 'down'}], talk, prop = 'none', look = 0, aunty, mask = 0, maskGloss = 0, peel = 0, glow = 0, frost = 0, dull = 0, lightFrom = 'left', seed = 0}) => {
+export const Farah: React.FC<FarahProps> = ({w, expr = 'smile', poses = [{t: 0, h: 'down'}], talk, prop = 'none', look = 0, aunty, mask = 0, maskGloss = 0, peel = 0, glow = 0, frost = 0, dull = 0, lightFrom = 'left', seed = 0, green}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -138,7 +149,7 @@ export const Farah: React.FC<FarahProps> = ({w, expr = 'smile', poses = [{t: 0, 
       case 'box7':
         return <g transform={`translate(${(hL[0] + hR[0]) / 2} ${(hL[1] + hR[1]) / 2 - 10})`}><Box7 s={0.95} /></g>;
       case 'boxOpen':
-        return <g transform={`translate(${(hL[0] + hR[0]) / 2} ${(hL[1] + hR[1]) / 2 - 10})`}><Box7 s={0.95} open={1} /></g>;
+        return <g transform={`translate(${(hL[0] + hR[0]) / 2} ${(hL[1] + hR[1]) / 2 - 10})`}><Box7 s={0.95} open={1} green={green} /></g>;
       case 'sunscreen':
         return (
           <g transform={`translate(${x} ${y - 30}) rotate(-12)`}>
@@ -175,6 +186,8 @@ export const Farah: React.FC<FarahProps> = ({w, expr = 'smile', poses = [{t: 0, 
         );
       case 'tube':
         return <g transform={`translate(${x} ${y - 70}) rotate(10)`}><Tube2D s={1.1} /></g>;
+      case 'tubeG':
+        return <g transform={`translate(${x} ${y - 70}) rotate(160)`}><TubeG2D s={0.9} /></g>;
       case 'brush':
         return <g transform={`translate(${x} ${y - 10}) rotate(-30)`}><Brush2D s={1.0} /></g>;
       case 'bag':

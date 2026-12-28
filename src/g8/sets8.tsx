@@ -447,8 +447,8 @@ export const Timer8: React.FC<{t: number; at: number}> = ({t, at}) => {
   );
 };
 // product photo card (real pack photo) — used for the blurred tease and the CTA
-export const TubePhoto: React.FC<{h: number; blur?: number; rot?: number}> = ({h, blur = 0, rot = 0}) => (
-  <Img src={staticFile('glow8/tube.png')} style={{height: h, filter: `blur(${blur}px) drop-shadow(14px 18px 16px rgba(60,25,5,0.45))`, transform: `rotate(${rot}deg)`}} />
+export const TubePhoto: React.FC<{h: number; blur?: number; rot?: number; src?: string}> = ({h, blur = 0, rot = 0, src = 'glow8/tube.png'}) => (
+  <Img src={staticFile(src)} style={{height: h, filter: `blur(${blur}px) drop-shadow(14px 18px 16px rgba(60,25,5,0.45))`, transform: `rotate(${rot}deg)`}} />
 );
 export const KitFlat: React.FC = () => (
   <svg width={520} height={520} viewBox="-260 -260 520 520" style={{overflow: 'visible'}}>
