@@ -100,7 +100,7 @@ Cara: cari ikut aksi dalam babak → muat turun ke `public/<video>/sfx/` → sem
 Guna bila pengguna minta "style 7". **Baca `style7.md` dulu.** Templat: `templates/style7/ui7.tsx` (salin ke `src/s7/ui7.tsx`). Untuk 3D, guna semula enjin Style 5 (`src/s5/world5.tsx`: ThreeCanvas, Post DOF/bloom/grade, `camPath`) tetapi bahan realistik dan tanpa stickman. Babak orang dan produk dalam tangan perlukan klip/gambar pengguna sendiri. Set 3D sedia ada (gigi/gusi, berus, keratan rentas, makro enamel, produk, b-roll teh ais/picit gel/sinki): `templates/style7/med7.tsx`; contoh penuh `templates/style7/Ritta7.example.tsx` (`render/ritta7-sp68.mp4`). Baca bahagian "Pelajaran dari video pertama" dalam `style7.md`.
 
 ## Style 8 — Golden Listicle Hybrid
-Guna bila pengguna minta "style 8" / "golden listicle". **Baca `style8.md` dan `.claude/skills/golden-listicle-hybrid/SKILL.md` dulu.** Bukti sosial (terjual/rating/ulasan) hanya dari data sebenar pengguna.
+Guna bila pengguna minta "style 8" / "golden listicle". **Baca `style8.md` dan `.claude/skills/golden-listicle-hybrid/SKILL.md` dulu.** Versi diluluskan = Hawa8 (watak dewasa `src/g8/Hawa.tsx`, lokasi/sudut berbeza setiap tabiat, kotak 3D, stack render penuh: noise/bump/roughness/AO/bayang/SSS/pantulan/rim/fog/bloom/ACES); templat `templates/style8/`. Bukti sosial (terjual/rating/ulasan) hanya dari data sebenar pengguna.
 
 ## Style 9 — Pop-Art Visual Metaphor Explainer
 Guna bila pengguna minta "style 9" / "pop art". **Baca `style9.md` dan `.claude/skills/popart-visual-metaphor-explainer/SKILL.md` dulu.** Watak rekaan sendiri (bukan Elly). Bukti sosial & SALE hanya dari data sebenar pengguna.
