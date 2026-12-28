@@ -39,7 +39,7 @@ const feat = (cam: THREE.PerspectiveCamera, it: Placement, ax: number, ay: numbe
   const b = box(cam, it);
   return {x: b.x + (ax / 400) * b.w, y: b.y + (ay / 600) * b.hp, s: b.w / 400};
 };
-const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]}> = ({cam, items}) => (
+const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]; L?: THREE.Vector3}> = ({cam, items, L = KEY}) => (
   <>
     {items.map((it, i) => {
       const cs = it.p.clone().applyMatrix4(cam.matrixWorldInverse);
@@ -48,7 +48,7 @@ const Placed: React.FC<{cam: THREE.PerspectiveCamera; items: Placement[]}> = ({c
       // soft cast shadow pushed away from the softbox
       const m = it.p.clone().add(V(0, it.h * 0.45, 0));
       const s0 = toScreen(cam, m);
-      const s1 = toScreen(cam, m.clone().add(V(KEY.x * 0.12, -0.05, KEY.z * 0.12)));
+      const s1 = toScreen(cam, m.clone().add(V(L.x * 0.12, -0.05, L.z * 0.12)));
       return (
         <div key={i} style={{position: 'absolute', left: b.x, top: b.y, filter: `drop-shadow(${(s1.x - s0.x).toFixed(1)}px ${(s1.y - s0.y).toFixed(1)}px ${Math.max(6, b.w * 0.05).toFixed(1)}px rgba(150,40,90,0.3))`}}>
           <Chibi {...(it.props as ChibiProps)} w={b.w} />
@@ -101,15 +101,29 @@ const Flash: React.FC<{a: number; b: number; c: number; color?: string; max?: nu
   return <AbsoluteFill style={{background: color, opacity: o * max}} />;
 };
 // ring marker: "avoid this area"
-const Avoid: React.FC<{at: number; x: number; y: number; rx: number; ry: number; label: string}> = ({at, x, y, rx, ry, label}) => (
+const Avoid: React.FC<{at: number; x: number; y: number; rx: number; ry: number}> = ({at, x, y, rx, ry}) => (
   <div style={{position: 'absolute', left: x - rx, top: y - ry}}>
     <Pop at={at}>
       <svg width={rx * 2} height={ry * 2} style={{overflow: 'visible'}}>
-        <ellipse cx={rx} cy={ry} rx={rx - 4} ry={ry - 4} fill="none" stroke="#FF3B6B" strokeWidth={8} strokeDasharray="18 10" />
-        <path d={`M${rx * 2 - 20} 6 l 26 26 m 0 -26 l -26 26`} stroke="#FF3B6B" strokeWidth={9} strokeLinecap="round" />
+        <ellipse cx={rx} cy={ry} rx={rx - 3} ry={ry - 3} fill="rgba(255,59,107,0.08)" stroke="#FF3B6B" strokeWidth={5} strokeDasharray="14 9" />
       </svg>
-      <div style={{position: 'absolute', left: rx, top: ry * 2 + 4, transform: 'translateX(-50%)', background: '#FF3B6B', color: '#fff', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 44, padding: '2px 16px', borderRadius: 12, border: '4px solid #141414', whiteSpace: 'nowrap'}}>{label}</div>
     </Pop>
+  </div>
+);
+const AvoidRow: React.FC = () => (
+  <div style={{position: 'absolute', top: 240, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 14}}>
+    {(
+      [
+        [27.09, 'ELAK', '#141414'],
+        [28.1, 'MATA', '#FF3B6B'],
+        [28.7, 'KENING', '#FF3B6B'],
+        [29.2, 'BIBIR', '#FF3B6B'],
+      ] as const
+    ).map(([at, txt, c]) => (
+      <Pop key={txt} at={at}>
+        <div style={{background: c, color: '#fff', fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 50, padding: '6px 22px', borderRadius: 18, border: '5px solid #141414', boxShadow: '0 8px 0 rgba(0,0,0,0.3)'}}>{txt}</div>
+      </Pop>
+    ))}
   </div>
 );
 const Timer: React.FC<{at: number; t: number}> = ({at, t}) => {
@@ -270,7 +284,7 @@ const SHOTS: Shot[] = [
   {
     from: 7.4,
     to: 11.0,
-    set: 'studio',
+    set: 'bedroom',
     keys: [
       [7.4, [0.5, 1.05, 2.9], [0.3, 0.8, 0.2], 42],
       [11.0, [0.45, 1.0, 2.7], [0.3, 0.8, 0.2], 40],
@@ -287,7 +301,7 @@ const SHOTS: Shot[] = [
   {
     from: 11.0,
     to: 14.1,
-    set: 'studio',
+    set: 'bedroom',
     shake: (t) => 0.015 * Math.max(0, 1 - lin(t, 11.0, 11.4)),
     keys: [
       [11.0, [0.45, 1.0, 2.7], [0.3, 0.8, 0.2], 40],
@@ -311,7 +325,7 @@ const SHOTS: Shot[] = [
   {
     from: 14.1,
     to: 16.9,
-    set: 'studio',
+    set: 'bedroom',
     keys: [
       [14.1, [0.6, 1.5, 3.8], [0, 1.0, -0.3], 42],
       [16.9, [0.2, 1.2, 3.2], [0, 0.9, -0.3], 42],
@@ -419,9 +433,12 @@ const SHOTS: Shot[] = [
       const lip = feat(cam, it, 200, 264);
       return (
         <>
-          <Avoid at={28.1} x={(eye.x + eye2.x) / 2} y={eye.y} rx={(eye2.x - eye.x) / 2 + 60 * eye.s} ry={60 * eye.s} label="MATA" />
-          <Avoid at={28.7} x={brow.x} y={brow.y} rx={170 * brow.s} ry={30 * brow.s} label="KENING" />
-          <Avoid at={29.2} x={lip.x} y={lip.y} rx={50 * lip.s} ry={32 * lip.s} label="BIBIR" />
+          <AvoidRow />
+          <Avoid at={28.1} x={eye.x} y={eye.y} rx={44 * eye.s} ry={50 * eye.s} />
+          <Avoid at={28.1} x={eye2.x} y={eye2.y} rx={44 * eye.s} ry={50 * eye.s} />
+          <Avoid at={28.7} x={brow.x - 62 * brow.s} y={brow.y} rx={40 * brow.s} ry={18 * brow.s} />
+          <Avoid at={28.7} x={brow.x + 62 * brow.s} y={brow.y} rx={40 * brow.s} ry={18 * brow.s} />
+          <Avoid at={29.2} x={lip.x} y={lip.y} rx={38 * lip.s} ry={26 * lip.s} />
         </>
       );
     },
@@ -511,8 +528,10 @@ const SHOTS: Shot[] = [
         <group position={[-0.08, 0.4, 0]}>
           <Tube3D h={1.0} />
         </group>
-        <group position={[0.3, 0.4, 0.12]} rotation={[0, 0, -0.12]}>
-          <Brush3D s={1.3} />
+        <group position={[0.12, 0.43, 0.26]} rotation={[0, 0.5, 0]}>
+          <group position={[-0.2, 0, 0]} rotation={[-Math.PI / 2, 0, -Math.PI / 2]}>
+            <Brush3D s={1.0} />
+          </group>
         </group>
       </>
     ),
@@ -570,7 +589,7 @@ export const Pdrn5Video: React.FC<{watermark?: string; watermarkOpacity?: number
             {shot.s3d?.(t)}
           </PWorld>
         </ThreeCanvas>
-        <Placed cam={pcam} items={items} />
+        <Placed cam={pcam} items={items} L={shot.set === 'bedroom' ? V(0, -2.6, -0.85).normalize() : KEY} />
       </AbsoluteFill>
       {shot.ui?.(t, pcam)}
       <Flash a={1.0} b={1.04} c={1.4} color="#FFF4D6" max={0.8} />

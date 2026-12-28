@@ -11,7 +11,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {continueRender, delayRender, staticFile} from 'remotion';
 import {Blobs, Cam, Post} from './world5';
 
-export type PSet = 'studio' | 'skin';
+export type PSet = 'studio' | 'skin' | 'bedroom';
 export const MACRO = new THREE.Vector3(60, 0, 0); // macro skin set lives away from the studio
 const rr = (i: number) => {
   const x = Math.sin(i * 51.3 + 7.1) * 43758.5453;
@@ -523,6 +523,229 @@ const Studio: React.FC<{t: number}> = ({t}) => {
   );
 };
 
+
+/* ---------- Aina's bedroom (for the "buy everything one by one" scene) ----------
+   Motivated light: a warm pendant lamp hanging in front of the vanity (key, soft spot shadows) +
+   cool daylight through the window on the back wall (rim/fill). Both light sources are visible in frame. */
+const planks = () =>
+  cnv(1024, 1024, (g) => {
+    for (let r = 0; r < 8; r++) {
+      let x = -rr(r) * 300;
+      while (x < 1024) {
+        const len = 260 + rr(r * 13 + x) * 260;
+        const tone = 0.85 + rr(r * 7 + x * 3) * 0.15;
+        g.fillStyle = `rgb(${Math.round(222 * tone)},${Math.round(180 * tone)},${Math.round(150 * tone)})`;
+        g.fillRect(x, r * 128, len, 128);
+        g.globalAlpha = 0.12;
+        for (let k = 0; k < 14; k++) {
+          g.strokeStyle = k % 2 ? '#8A5A3C' : '#F2D2B8';
+          g.lineWidth = 1 + rr(k + r) * 2;
+          g.beginPath();
+          const yy = r * 128 + 8 + rr(k * 5 + r + x) * 112;
+          g.moveTo(x, yy);
+          g.bezierCurveTo(x + len / 3, yy + 6, x + (2 * len) / 3, yy - 6, x + len, yy + 2);
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+        g.fillStyle = 'rgba(90,50,30,0.55)';
+        g.fillRect(x, r * 128, 3, 128);
+        x += len;
+      }
+      g.fillStyle = 'rgba(90,50,30,0.5)';
+      g.fillRect(0, r * 128, 1024, 3);
+    }
+  });
+const wallpaper = () =>
+  cnv(256, 256, (g) => {
+    g.fillStyle = '#FCE3EC';
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#F6CCDB';
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+      g.beginPath();
+      g.arc(x * 64 + (y % 2) * 32 + 16, y * 64 + 32, 6, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+const RB = (w: number, h: number, d: number, r = 0.03) => new RoundedBoxGeometry(w, h, d, 4, r);
+export const Bedroom: React.FC = () => {
+  const floor = useMemo(() => {
+    const t = planks();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(2.5, 2.5);
+    return t;
+  }, []);
+  const wall = useMemo(() => {
+    const t = wallpaper();
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(14, 6);
+    return t;
+  }, []);
+  const sky = useMemo(
+    () =>
+      cnv(64, 128, (g) => {
+        const gr = g.createLinearGradient(0, 0, 0, 128);
+        gr.addColorStop(0, '#BFE4FF');
+        gr.addColorStop(1, '#FFF2F7');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 64, 128);
+      }),
+    [],
+  );
+  const BZ = -0.95; // back wall
+  const LX = -2.6; // left wall
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12, 12]} />
+        <meshStandardMaterial map={floor} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 2.2, BZ]} receiveShadow>
+        <planeGeometry args={[9, 4.4]} />
+        <meshStandardMaterial map={wall} roughness={0.9} />
+      </mesh>
+      <mesh position={[LX, 2.2, 1.5]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
+        <planeGeometry args={[6, 4.4]} />
+        <meshStandardMaterial map={wall} roughness={0.9} />
+      </mesh>
+      {/* skirting board */}
+      <mesh position={[0, 0.05, BZ + 0.01]}>
+        <boxGeometry args={[9, 0.1, 0.02]} />
+        <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+      </mesh>
+      {/* window on the back wall: the daylight source */}
+      <group position={[-1.45, 1.7, BZ + 0.01]}>
+        <mesh>
+          <planeGeometry args={[0.9, 1.2]} />
+          <meshBasicMaterial map={sky} toneMapped={false} />
+        </mesh>
+        {[
+          [0, 0.62, 1.0, 0.06],
+          [0, -0.62, 1.0, 0.06],
+          [-0.47, 0, 0.06, 1.3],
+          [0.47, 0, 0.06, 1.3],
+          [0, 0, 0.9, 0.03],
+          [0, 0, 0.03, 1.2],
+        ].map(([x, y, w, h], i) => (
+          <mesh key={i} position={[x, y, 0.03]} castShadow>
+            <boxGeometry args={[w, h, 0.05]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+          </mesh>
+        ))}
+        {[-0.62, 0.62].map((x) => (
+          <mesh key={x} position={[x, -0.1, 0.08]} castShadow>
+            <cylinderGeometry args={[0.13, 0.17, 1.7, 20, 1, true]} />
+            <meshStandardMaterial color="#FFB3CC" roughness={0.9} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.82, 0.1]}>
+          <cylinderGeometry args={[0.015, 0.015, 1.6, 8]} />
+          <meshStandardMaterial color="#E8C27A" metalness={0.7} roughness={0.3} />
+        </mesh>
+      </group>
+      {/* bed on the right */}
+      <group position={[1.75, 0, -0.05]}>
+        <mesh position={[0, 0.16, 0]} castShadow receiveShadow geometry={RB(1.3, 0.32, 1.8, 0.04)}>
+          <meshStandardMaterial color="#F4F0EC" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.4, 0.05]} castShadow receiveShadow geometry={RB(1.26, 0.18, 1.7, 0.08)}>
+          <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.5, 0.35]} castShadow receiveShadow geometry={RB(1.32, 0.08, 1.2, 0.04)}>
+          <meshStandardMaterial color="#FFC4D8" roughness={0.95} />
+        </mesh>
+        <mesh position={[0, 0.58, -0.62]} castShadow geometry={RB(0.9, 0.16, 0.36, 0.08)}>
+          <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0.75, -0.88]} castShadow receiveShadow geometry={RB(1.4, 0.9, 0.1, 0.05)}>
+          <meshStandardMaterial color="#F7B6CF" roughness={0.7} />
+        </mesh>
+        {/* plush bunny */}
+        <group position={[0.3, 0.62, -0.3]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.1, 20, 16]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={1} />
+          </mesh>
+          <mesh position={[0, 0.14, 0]} castShadow>
+            <sphereGeometry args={[0.08, 20, 16]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={1} />
+          </mesh>
+          {[-0.035, 0.035].map((x) => (
+            <mesh key={x} position={[x, 0.26, 0]} castShadow>
+              <capsuleGeometry args={[0.022, 0.1, 6, 12]} />
+              <meshStandardMaterial color="#FFDDE8" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+      {/* shelf + books on the left */}
+      <group position={[-1.6, 0, BZ + 0.2]}>
+        {[0.35, 0.75].map((y) => (
+          <mesh key={y} position={[0, y, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.8, 0.03, 0.3]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+          </mesh>
+        ))}
+        {[-0.38, 0.38].map((x) => (
+          <mesh key={x} position={[x, 0.38, 0]} castShadow>
+            <boxGeometry args={[0.03, 0.78, 0.3]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.6} />
+          </mesh>
+        ))}
+        {Array.from({length: 7}, (_, i) => (
+          <mesh key={i} position={[-0.3 + i * 0.07, 0.48, 0]} rotation={[0, 0, i === 6 ? 0.3 : 0]} castShadow>
+            <boxGeometry args={[0.05, 0.2 + rr(i + 30) * 0.06, 0.2]} />
+            <meshStandardMaterial color={['#BDE3F5', '#FFD3E4', '#FFF0C2', '#D9F2E4', '#E6DAFF'][i % 5]} roughness={0.8} />
+          </mesh>
+        ))}
+        <mesh position={[0.2, 0.86, 0]} castShadow>
+          <cylinderGeometry args={[0.07, 0.05, 0.14, 16]} />
+          <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+        </mesh>
+        <mesh position={[0.2, 1.0, 0]} castShadow>
+          <sphereGeometry args={[0.12, 14, 10]} />
+          <meshStandardMaterial color="#8CC79A" roughness={0.9} />
+        </mesh>
+      </group>
+      {/* wall frames above the bed */}
+      {[
+        [1.45, 1.75, 0.34, 0.42, '#FFE7A8'],
+        [1.95, 1.85, 0.3, 0.3, '#CDE8FF'],
+      ].map(([x, y, w, h, c], i) => (
+        <group key={i} position={[x as number, y as number, BZ + 0.02]}>
+          <mesh castShadow>
+            <boxGeometry args={[(w as number) + 0.05, (h as number) + 0.05, 0.03]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0, 0.02]}>
+            <planeGeometry args={[w as number, h as number]} />
+            <meshStandardMaterial color={c as string} roughness={0.8} />
+          </mesh>
+        </group>
+      ))}
+      {/* round fluffy rug */}
+      <mesh position={[0.4, 0.006, 0.6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[0.85, 64]} />
+        <meshStandardMaterial color="#FFF4F8" roughness={1} />
+      </mesh>
+      {/* pendant lamp: the warm key light */}
+      <group position={[0.3, 2.45, 1.2]}>
+        <mesh position={[0, 0.8, 0]}>
+          <cylinderGeometry args={[0.006, 0.006, 1.6, 6]} />
+          <meshStandardMaterial color="#555" />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[0.2, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#FFC4D8" roughness={0.5} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, -0.02, 0]}>
+          <sphereGeometry args={[0.06, 16, 12]} />
+          <meshBasicMaterial color="#FFE3B0" toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
 export const PWorld: React.FC<{t: number; set: PSet; cam: Cam; blobs?: THREE.Vector3[]; children?: React.ReactNode}> = ({t, set, cam, blobs = [], children}) => {
   const {scene, gl} = useThree();
   const tgt = useMemo(() => new THREE.Object3D(), []);
@@ -545,6 +768,26 @@ export const PWorld: React.FC<{t: number; set: PSet; cam: Cam; blobs?: THREE.Vec
         <hemisphereLight args={['#FFFFFF', '#E8B8C0', 0.9]} />
         <directionalLight target={tgt} position={[MACRO.x - 3, 5, 3.6]} color="#FFFFFF" intensity={2.4} {...SH} />
         <directionalLight target={tgt} position={[MACRO.x + 3, 2, -3]} color="#FFD0E4" intensity={1.0} />
+        {children}
+      </>
+    );
+  }
+  if (set === 'bedroom') {
+    tgt.position.set(0.3, 0.3, 0.3);
+    scene.fog = new THREE.FogExp2('#F8DCE6', 0.03);
+    scene.background = new THREE.Color('#F8DCE6');
+    return (
+      <>
+        <Post cam={cam} env="studio" t={t} />
+        <primitive object={tgt} />
+        <hemisphereLight args={['#FFF4F8', '#C99A88', 0.7]} />
+        {/* pendant lamp (key) */}
+        <spotLight target={tgt} position={[0.3, 2.4, 1.2]} color="#FFE1BC" intensity={14} distance={9} decay={1.4} angle={1.05} penumbra={0.9} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-bias={-0.0004} shadow-radius={14} shadow-blurSamples={24} />
+        <pointLight position={[0.3, 2.3, 1.2]} color="#FFD9AE" intensity={1.2} distance={6} decay={1.5} />
+        {/* daylight through the back window (rim / fill) */}
+        <directionalLight target={tgt} position={[-1.45, 1.7, -3]} color="#DDEEFF" intensity={1.1} />
+        <Bedroom />
+        <Blobs ps={blobs} />
         {children}
       </>
     );
