@@ -53,6 +53,8 @@ import '@fontsource/montserrat/900-italic.css';
 import '@fontsource/dm-serif-display/400-italic.css';
 import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/anton/400.css';
+import '@fontsource/amiri/arabic-700.css';
+import '@fontsource/amiri/700.css';
 import '@fontsource/pixelify-sans/700.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KUCING_S, Kucing} from './Kucing';
@@ -64,6 +66,7 @@ if (typeof document !== 'undefined') {
   const h = delayRender('fonts');
   Promise.all([
     document.fonts.load('700 40px Kalam'),
+    document.fonts.load('700 40px Amiri', 'لَا يَسْتَتِرُ مِنْ بَوْلِهِ'),
     document.fonts.load('800 40px Poppins'),
     document.fonts.load('500 40px Inter'),
     document.fonts.load('800 40px Montserrat'),

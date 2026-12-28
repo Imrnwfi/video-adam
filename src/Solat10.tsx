@@ -6,7 +6,7 @@
 // Figures/citation exactly as the user's script says; Tengah/Tepi columns stay "–" (no figure given).
 import React from 'react';
 import {ThreeCanvas} from '@remotion/three';
-import {AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {camPath, Cam, Env, makeCam, Post, W, H} from './s5/world5';
@@ -176,6 +176,31 @@ const Pointer: React.FC<{c: Cam; p: [number, number, number]; text: string; t: n
     </svg>
   );
 };
+const Pointer2D: React.FC<{x: number; y: number; lx: number; ly: number; text: string; t: number; at: number}> = ({x, y, lx, ly, text, t, at}) => {
+  if (t < at) return null;
+  const k = lin(t, at, at + 0.35);
+  return (
+    <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: k, filter: 'drop-shadow(0 2px 6px rgba(0,0,0,0.6))'}}>
+      <line x1={x} y1={y} x2={x + (lx - x) * k} y2={y + (ly - y) * k} stroke="#FFFFFF" strokeWidth={3} />
+      <circle cx={x} cy={y} r={7} fill="#FFFFFF" />
+      <text x={lx} y={ly - 14} textAnchor="middle" fontFamily="DM Serif Display" fontSize={50} fill="#FFFFFF">
+        {text}
+      </text>
+    </svg>
+  );
+};
+const Plate: React.FC<{t: number; from: number; to: number; p: NonNullable<Shot['plate']>; talk: boolean}> = ({t, from, to, p, talk}) => {
+  const k = Easing.inOut(Easing.sin)(lin(t, from, to));
+  const z = p.z0 + (p.z1 - p.z0) * k;
+  const sx = Math.sin(t * 1.7) * 3 + Math.sin(t * 3.1) * 1.5;
+  const sy = Math.cos(t * 1.3) * 3;
+  const bob = talk ? 1 + Math.abs(Math.sin(t * 15)) * 0.006 : 1;
+  return (
+    <AbsoluteFill style={{overflow: 'hidden', background: '#1E2E24'}}>
+      <Img src={staticFile(p.src)} style={{position: 'absolute', width: W, height: H, objectFit: 'cover', transform: `translate(${(p.ox ?? 0) + sx}px, ${(p.oy ?? 0) + sy}px) scale(${(p.flip ? -1 : 1) * z * bob}, ${z * bob})`, transformOrigin: '50% 45%'}} />
+    </AbsoluteFill>
+  );
+};
 const fmt = (v: number, dec: number) => (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'));
 const Count: React.FC<{t: number; a: number; b: number; to: number; dec?: number}> = ({t, a, b, to, dec = 0}) => <>{t < a ? '–' : fmt(to * Easing.out(Easing.cubic)(lin(t, a, b)), dec)}</>;
 const LabHeader: React.FC<{t: number}> = ({t}) => {
@@ -198,7 +223,7 @@ const LabHeader: React.FC<{t: number}> = ({t}) => {
 };
 
 /* ---------- shots ---------- */
-type Shot = {from: number; to: number; mul?: number; env: Env; bg: string; fog?: number; whip?: boolean; palms?: 'both' | 'left' | 'right' | 'none'; cam: (t: number) => Cam; three: (t: number) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode};
+type Shot = {plate?: {src: string; flip?: boolean; z0: number; z1: number; ox?: number; oy?: number}; from: number; to: number; mul?: number; env: Env; bg: string; fog?: number; whip?: boolean; palms?: 'both' | 'left' | 'right' | 'none'; cam: (t: number) => Cam; three: (t: number) => React.ReactNode; ui?: (t: number, c: Cam) => React.ReactNode};
 const standing = (t: number, extra?: React.ReactNode, o: {kain?: number; floor?: number; splash?: number; power?: number} = {}) => (
   <>
     <BathLights />
@@ -267,26 +292,17 @@ const SHOTS: Shot[] = [
     ]),
     three: (t) => standing(t, null, {kain: lin(t, 5.5, 6.9), splash: 1.2}),
   },
-  /* 3 — Haziq close-up: "Halus sangat…" → "Eh? Tak rasa apa pun!" */
+  /* 3 — Haziq close-up (user's ChatGPT plate): "Halus sangat…" → "Eh? Tak rasa apa pun!" */
   {
     from: 7.08,
-    mul: 1.65,
     to: 9.1,
     env: 'room',
     bg: '#2E4A3A',
-    cam: camPath([
-      [7.08, [0.16, 1.46, 0.95], [0.0, 1.5, 0.0], 30],
-      [9.1, [0.12, 1.5, 0.82], [0.0, 1.52, 0.0], 28],
-    ]),
-    three: (t) => (
-      <>
-        <BathLights />
-        <Bathroom />
-        <Haziq p={[0, 0, 0]} ry={0.18} pose="stand" expr={t < 7.88 ? 'neutral' : 'confused'} look={t < 7.88 ? [0.1, 0.35] : [0, -0.05]} eyes={t < 7.88 ? [0, 0.35] : [0.1, 0]} t={t} talk={haziqTalk(t)} />
-        <Motes t={t} at={[0, 1.5, 0.3]} box={[1, 0.8, 0.6]} />
-      </>
-    ),
-    ui: (t, c) => <Pointer c={c} p={[0.13, 1.62, 0.08]} text="Haziq" t={t} at={7.3} />,
+    plate: {src: 'solat10/haziq-confused.jpg', z0: 1.0, z1: 1.09, oy: -20},
+    palms: 'left',
+    cam: camPath([[7.08, [0, 1.5, 1], [0, 1.5, 0], 30]]),
+    three: () => null,
+    ui: (t) => <Pointer2D x={300} y={760} lx={150} ly={600} text="Haziq" t={t} at={7.3} />,
   },
   /* 4 — the stakes: our own note card with highlighter, over the dim bathroom */
   {
@@ -548,7 +564,7 @@ const SHOTS: Shot[] = [
       <At x={540} y={640}>
         <Pop at={wt(19, 'diazab')} t={t}>
           <div style={{textAlign: 'center'}}>
-            <div style={{fontFamily: '"Amiri", "FreeSerif", serif', direction: 'rtl', fontSize: 92, color: GOLD, textShadow: '0 0 24px rgba(244,194,91,0.55), 0 4px 12px rgba(0,0,0,0.6)'}}>لَا يَسْتَتِرُ مِنْ بَوْلِهِ</div>
+            <div style={{fontFamily: '"Amiri", "FreeSerif", serif', fontWeight: 700, direction: 'rtl', fontSize: 96, color: GOLD, textShadow: '0 0 24px rgba(244,194,91,0.55), 0 4px 12px rgba(0,0,0,0.6)'}}>لَا يَسْتَتِرُ مِنْ بَوْلِهِ</div>
             <div style={{fontFamily: SERIF, fontSize: 38, color: '#FFFFFF', opacity: lin(t, 46.4, 46.8)}}>HR Bukhari 216</div>
           </div>
         </Pop>
@@ -583,7 +599,7 @@ const SHOTS: Shot[] = [
   {
     from: 51.78,
     mul: 1.6,
-    to: 56.52,
+    to: 54.72,
     env: 'room',
     bg: '#2E4A3A',
     cam: camPath([
@@ -601,6 +617,17 @@ const SHOTS: Shot[] = [
         </>
       );
     },
+  },
+  /* 16b — "Err… simbah air je, kan?" (plate, mirrored, tighter) */
+  {
+    from: 54.72,
+    to: 56.52,
+    env: 'room',
+    bg: '#2E4A3A',
+    plate: {src: 'solat10/haziq-confused.jpg', flip: true, z0: 1.12, z1: 1.2, oy: 60},
+    palms: 'right',
+    cam: camPath([[54.72, [0, 1.5, 1], [0, 1.5, 0], 30]]),
+    three: () => null,
   },
   /* 17 — the real book */
   {
@@ -776,7 +803,8 @@ export const Solat10Video: React.FC<{watermark?: string; watermarkOpacity?: numb
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <AbsoluteFill style={{filter: whipK > 0 ? `blur(${whipK * 22}px)` : undefined, transform: whipK > 0 ? `translateX(${-whipK * 300}px) scale(${1 + whipK * 0.08})` : undefined}}>
-        {texOk && (
+        {shot.plate && <Plate t={t} from={shot.from} to={shot.to} p={shot.plate} talk={haziqTalk(t)} />}
+        {texOk && !shot.plate && (
           <ThreeCanvas key={si} width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.02, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true}}>
             <Setup bg={shot.bg} fog={shot.fog} />
             <Post cam={cam} env={shot.env} t={t} />
