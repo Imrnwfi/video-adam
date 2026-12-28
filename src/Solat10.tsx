@@ -6,7 +6,7 @@
 // Figures/citation exactly as the user's script says; Tengah/Tepi columns stay "–" (no figure given).
 import React from 'react';
 import {ThreeCanvas} from '@remotion/three';
-import {AbsoluteFill, Audio, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Easing, Img, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {camPath, Cam, Env, makeCam, Post, W, H} from './s5/world5';
@@ -174,6 +174,39 @@ const Pointer: React.FC<{c: Cam; p: [number, number, number]; text: string; t: n
         {text}
       </text>
     </svg>
+  );
+};
+// real inside pages (user's screenshots) fan out of the book one by one, then slide away for the author line
+const PAGES: [string, number][] = [
+  ['solat10/page1.jpg', wt(26, 'ada')],
+  ['solat10/page2.jpg', wt(26, 'sampai')],
+  ['solat10/page3.jpg', wt(27, 'siap')],
+];
+const ease = (x: number) => Easing.inOut(Easing.cubic)(x);
+const PageFan: React.FC<{t: number}> = ({t}) => {
+  const out = wt(28, 'susunan') - 0.15;
+  const gone = ease(lin(t, out, out + 0.45));
+  if (gone >= 1) return null;
+  return (
+    <div style={{position: 'absolute', inset: 0, perspective: 1800}}>
+      {PAGES.map(([src, at], i) => {
+        if (t < at) return null;
+        const k = Easing.out(Easing.back(1.3))(lin(t, at, at + 0.5));
+        const later = PAGES.filter(([, a2], j) => j > i && t >= a2).length; // how many pages sit on top
+        const push = PAGES.slice(i + 1).reduce((acc, [, a2]) => acc + ease(lin(t, a2, a2 + 0.45)), 0);
+        const w = 720;
+        const h = (w * 1491) / 1055;
+        const x = 540 - w / 2 + push * -70 + (i - 1) * 6 + gone * (i % 2 ? 900 : -900);
+        const y = 500 + (1 - k) * 380 - push * 30;
+        const rot = (1 - k) * 18 + push * -4 + (i - 1) * 1.5 + Math.sin(t * 0.8 + i) * 0.6;
+        const ry = (1 - k) * -55;
+        return (
+          <div key={src} style={{position: 'absolute', left: x, top: y, width: w, height: h, transform: `rotateY(${ry}deg) rotate(${rot}deg) scale(${0.45 + 0.55 * k - push * 0.05})`, transformOrigin: '50% 100%', boxShadow: '0 30px 60px rgba(0,0,0,0.55)', borderRadius: 10, overflow: 'hidden', filter: `brightness(${1 - later * 0.12})`, opacity: Math.min(1, k * 3)}}>
+            <Img src={staticFile(src)} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+          </div>
+        );
+      })}
+    </div>
   );
 };
 const fmt = (v: number, dec: number) => (dec ? v.toFixed(dec) : Math.round(v).toLocaleString('en-US'));
@@ -428,25 +461,29 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* 9 — crown splash (slow-mo) */
+  /* 9 — slow-mo: every drop that hits the bowl water rises into a crown */
   {
     from: 24.3,
-    mul: 2.2,
+    mul: 1.0,
     to: 26.42,
-    env: 'ice',
-    bg: '#E8E0CC',
-    fog: 0.12,
+    env: 'room',
+    bg: '#2E4A3A',
     palms: 'none',
     cam: camPath([
-      [24.3, [0, 0.24, 0.95], [0, 0.1, 0], 30],
-      [26.42, [0.04, 0.2, 0.75], [0, 0.12, 0], 28],
+      [24.3, [0.1, 0.62, 1.25], [0, 0.28, -0.05], 30],
+      [26.42, [0.06, 0.55, 1.05], [0, 0.28, -0.05], 29],
     ]),
     three: (t) => (
       <>
-        <hemisphereLight args={['#FFF6E6', '#7FB8B0', 1.2]} />
-        <directionalLight position={[-1, 2, 1.5]} intensity={2.2} />
-        <pointLight position={[0.4, 0.5, 0.4]} intensity={1.2} color="#FFE2B0" />
-        <Crown k={lin(t, 24.3, 26.3)} />
+        <BathLights />
+        <pointLight position={[-0.5, 0.9, 0.9]} intensity={0.35} color="#FFE2B0" distance={3} />
+        <Bathroom />
+        <Toilet />
+        {([[-0.06, -0.07, 24.3], [0.05, -0.05, 24.85], [-0.01, -0.1, 25.4]] as [number, number, number][]).map(([x, z, at], i) => (
+          <group key={i} position={[x, WATER_Y, z]} scale={0.42}>
+            <Crown k={lin(t, at, at + 1.6)} pool={false} color="#F0A23A" />
+          </group>
+        ))}
       </>
     ),
   },
@@ -505,7 +542,8 @@ const SHOTS: Shot[] = [
     bg: '#2E4A3A',
     whip: true,
     cam: camPath([
-      [34.36, [1.6, 0.85, 0.25], [0, 0.62, 0.2], 38],
+      [34.36, [1.9, 1.05, 0.9], [0.05, 0.72, 0.15], 36],
+      [36.6, [1.6, 0.8, 0.45], [0, 0.6, 0.15], 36],
       [40.0, [1.3, 0.62, 0.15], [0, 0.48, 0.15], 34],
     ]),
     three: (t) => sitting(t, 0.15),
@@ -635,23 +673,7 @@ const SHOTS: Shot[] = [
         </group>
       </>
     ),
-    ui: (t) => {
-      const chips: [string, number][] = [
-        ['Najis', wt(26, 'najis')],
-        ['Wuduk', wt(26, 'wuduk')],
-        ['Mandi', wt(26, 'mandi')],
-        ['Praktikal solat', wt(26, 'praktikal')],
-      ];
-      return (
-        <div style={{position: 'absolute', left: 0, right: 0, top: 1400, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 16, padding: '0 60px'}}>
-          {chips.map(([s, a]) => (
-            <Pop key={s} at={a} t={t}>
-              <div style={{fontFamily: SERIF, fontSize: 46, color: '#1E3324', background: '#F6F1E4', padding: '10px 28px', borderRadius: 999, boxShadow: '0 8px 20px rgba(0,0,0,0.35)', borderLeft: '10px solid #3D9A45'}}>{s}</div>
-            </Pop>
-          ))}
-        </div>
-      );
-    },
+    ui: (t) => <PageFan t={t} />,
   },
   /* 18 — best-seller + sale + CTA */
   {

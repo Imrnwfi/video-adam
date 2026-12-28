@@ -31,61 +31,55 @@ const once = (k: string, f: () => THREE.Texture) => {
 };
 
 /* ---------------- textures ---------------- */
-export const peranakan = (rep: [number, number]) =>
-  once(`per${rep}`, () =>
-    ctex(
-      256,
-      256,
-      (c) => {
-        c.fillStyle = '#EFE3C8';
-        c.fillRect(0, 0, 256, 256);
-        c.translate(128, 128);
-        c.fillStyle = '#2F7A5A';
-        for (let i = 0; i < 4; i++) {
-          c.save();
-          c.rotate(Math.PI / 4 + (i * Math.PI) / 2);
-          c.beginPath();
-          c.ellipse(0, -62, 14, 34, 0, 0, Math.PI * 2);
-          c.fill();
-          c.restore();
-        }
-        for (let i = 0; i < 4; i++) {
-          c.save();
-          c.rotate((i * Math.PI) / 2);
-          c.fillStyle = '#C8452E';
-          c.beginPath();
-          c.ellipse(0, -44, 22, 36, 0, 0, Math.PI * 2);
-          c.fill();
-          c.fillStyle = '#E27A4E';
-          c.beginPath();
-          c.ellipse(0, -44, 10, 20, 0, 0, Math.PI * 2);
-          c.fill();
-          c.restore();
-        }
-        c.fillStyle = '#E8B43A';
+// fine silver stone mosaic (small irregular pebble-cut stones in a grey grout)
+const mosaicDraw = (c: CanvasRenderingContext2D, S: number, seed: number) => {
+  let x0 = seed;
+  const R = () => {
+    x0 = (x0 * 16807) % 2147483647;
+    return x0 / 2147483647;
+  };
+  c.fillStyle = '#5E6266';
+  c.fillRect(0, 0, S, S);
+  const n = 14;
+  const cs = S / n;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const w = cs * (0.78 + R() * 0.12);
+      const h = cs * (0.78 + R() * 0.12);
+      const cx = i * cs + cs / 2 + (R() - 0.5) * cs * 0.08;
+      const cy = j * cs + cs / 2 + (R() - 0.5) * cs * 0.08;
+      const v = 168 + R() * 62;
+      const tint = R() < 0.18 ? -28 : 0;
+      const g = c.createLinearGradient(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+      const base = `rgb(${v + tint},${v + tint + 3},${v + tint + 8})`;
+      g.addColorStop(0, `rgb(${Math.min(255, v + 40)},${Math.min(255, v + 42)},${Math.min(255, v + 46)})`);
+      g.addColorStop(0.45, base);
+      g.addColorStop(1, `rgb(${v - 40},${v - 38},${v - 34})`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.roundRect(cx - w / 2, cy - h / 2, w, h, cs * (0.14 + R() * 0.16));
+      c.fill();
+      // fine stone grain
+      for (let k = 0; k < 6; k++) {
+        c.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '40,44,48'},${0.12 + R() * 0.15})`;
         c.beginPath();
-        c.arc(0, 0, 16, 0, Math.PI * 2);
+        c.arc(cx + (R() - 0.5) * w * 0.8, cy + (R() - 0.5) * h * 0.8, 0.6 + R() * 1.4, 0, Math.PI * 2);
         c.fill();
-        c.translate(-128, -128);
-        c.fillStyle = '#1F5A48';
-        [[0, 0], [256, 0], [0, 256], [256, 256]].forEach(([x, y]) => {
-          c.beginPath();
-          c.arc(x, y, 34, 0, Math.PI * 2);
-          c.fill();
-        });
-        c.fillStyle = '#C8452E';
-        [[0, 0], [256, 0], [0, 256], [256, 256]].forEach(([x, y]) => {
-          c.beginPath();
-          c.arc(x, y, 14, 0, Math.PI * 2);
-          c.fill();
-        });
-        c.strokeStyle = 'rgba(60,50,40,0.35)';
-        c.lineWidth = 5;
-        c.strokeRect(0, 0, 256, 256);
-      },
-      rep,
-    ),
-  );
+      }
+    }
+};
+export const peranakan = (rep: [number, number]) => once(`mos${rep}`, () => ctex(512, 512, (c) => mosaicDraw(c, 512, 7), rep));
+export const mosaicBump = () => once('mosbump', () => ctex(512, 512, (c) => {
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, 512, 512);
+  const cs = 512 / 14;
+  c.fillStyle = '#fff';
+  for (let j = 0; j < 14; j++) for (let i = 0; i < 14; i++) {
+    c.beginPath();
+    c.roundRect(i * cs + cs * 0.1, j * cs + cs * 0.1, cs * 0.8, cs * 0.8, cs * 0.22);
+    c.fill();
+  }
+}, [1, 1], false));
 export const terrazzo = (rep: [number, number]) =>
   once(`ter${rep}`, () =>
     ctex(
@@ -259,7 +253,13 @@ export const ArchWindow: React.FC<{p: [number, number, number]}> = ({p}) => {
   );
 };
 export const Bathroom: React.FC<{win?: boolean}> = ({win = true}) => {
-  const per = peranakan([7, 2]);
+  const per = peranakan([12, 2]);
+  const perB = useMemo(() => {
+    const t = mosaicBump().clone();
+    t.repeat.set(12, 2);
+    t.needsUpdate = true;
+    return t;
+  }, []);
   const ter = terrazzo([5, 3]);
   const green = paintTex('#2E4A3A');
   return (
@@ -270,7 +270,7 @@ export const Bathroom: React.FC<{win?: boolean}> = ({win = true}) => {
       </mesh>
       <mesh position={[0, 0.48, WALL_Z]} receiveShadow>
         <planeGeometry args={[6, 0.96]} />
-        <meshStandardMaterial map={per} roughness={0.35} />
+        <meshStandardMaterial map={per} roughness={0.28} metalness={0.35} bumpMap={perB} bumpScale={0.006} />
       </mesh>
       <RBox s={[6, 0.04, 0.04]} r={0.01} p={[0, 0.97, WALL_Z + 0.01]} m={clay('#6B5038', {rough: 0.5})} />
       <mesh position={[0, 2.0, WALL_Z]} receiveShadow>
@@ -511,18 +511,20 @@ export const ZincHail: React.FC<{t: number}> = ({t}) => {
 };
 
 /* ---------------- crown splash: amber drop into teal water ---------------- */
-export const Crown: React.FC<{k: number}> = ({k}) => {
+export const Crown: React.FC<{k: number; pool?: boolean; color?: string}> = ({k, pool = true, color = '#E7782F'}) => {
   const water = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#3FB5A4', roughness: 0.05, clearcoat: 1}), []);
-  const crownM = useMemo(() => new THREE.MeshPhysicalMaterial({color: '#E7782F', roughness: 0.1, clearcoat: 1, side: THREE.DoubleSide}), []);
+  const crownM = useMemo(() => new THREE.MeshPhysicalMaterial({color, roughness: 0.1, clearcoat: 1, side: THREE.DoubleSide}), [color]);
   const dropY = k < 0.22 ? 0.7 - (k / 0.22) * 0.7 : -1;
   const c = Math.max(0, (k - 0.22) / 0.78);
   const h = Math.sin(Math.min(1, c * 1.3) * Math.PI * 0.85) * 0.2;
   const r = 0.05 + c * 0.12;
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} material={water}>
-        <circleGeometry args={[4, 64]} />
-      </mesh>
+      {pool && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} material={water}>
+          <circleGeometry args={[4, 64]} />
+        </mesh>
+      )}
       {dropY > 0 && (
         <mesh position={[0, dropY, 0]} scale={[1, 1.35, 1]} material={crownM}>
           <sphereGeometry args={[0.045, 24, 18]} />
