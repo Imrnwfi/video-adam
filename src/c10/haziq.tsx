@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {clay, clayBump} from './clay';
 
 export type HExpr = 'neutral' | 'confused' | 'smile' | 'hmm' | 'calm' | 'side';
-export type HPose = 'stand' | 'standToilet' | 'sit' | 'talk' | 'talk2' | 'chest' | 'down' | 'shrug';
+export type HPose = 'stand' | 'standToilet' | 'sit' | 'talk' | 'talk2' | 'chest' | 'down' | 'shrug' | 'washFace' | 'washArm';
 
 const SKIN = '#E2A47C';
 const BAJU = '#F2ECDF';
@@ -201,6 +201,24 @@ export const Haziq: React.FC<{
     lOpen = true;
     RE = V(0.3, shY - 0.26, 0.12);
     RW = V(0.3, shY - 0.2 + k, 0.3);
+    rOpen = true;
+  } else if (pose === 'washFace') {
+    // both cupped hands rubbing up and down the face, fast
+    const k = Math.sin(t * 14) * 0.04;
+    LE = V(-0.2, shY - 0.18, 0.16);
+    LW = V(-0.05, shY + 0.15 + k, 0.17);
+    RE = V(0.2, shY - 0.18, 0.16);
+    RW = V(0.05, shY + 0.15 + k, 0.17);
+    lOpen = true;
+    rOpen = true;
+  } else if (pose === 'washArm') {
+    // left forearm held across the front, right hand rubbing along it
+    const k = Math.sin(t * 9);
+    LE = V(-0.22, shY - 0.26, 0.16);
+    LW = V(0.05, shY - 0.22, 0.34);
+    lOpen = true;
+    RE = V(0.25, shY - 0.27, 0.12);
+    RW = V(-0.06 + k * 0.08, shY - 0.17, 0.27);
     rOpen = true;
   } else if (pose === 'chest') {
     RE = V(0.24, shY - 0.3, 0.12);

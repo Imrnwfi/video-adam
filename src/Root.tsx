@@ -22,6 +22,7 @@ import {PDRN5_S, Pdrn5Video} from './Pdrn5';
 import {GLOW8_S, Glow8Video} from './Glow8';
 import {AZTK9_S, Aztk9Video} from './Aztk9';
 import {SOLAT10_S, Solat10Video} from './Solat10';
+import {WUDUK10_S, Wuduk10Video} from './Wuduk10';
 import {DENGENIO_S, DengenioVideo} from './Dengenio';
 import {HANA3_S, Hana3Video} from './Hana3';
 import {KEM3D_S, Kem3D} from './test/Kem3D';
@@ -140,6 +141,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Belloss5" component={Belloss5Video} durationInFrames={Math.round(BELLOSS5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Oyster1" component={Oyster1Video} durationInFrames={Math.round(OYSTER1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Solat10" component={Solat10Video} durationInFrames={Math.round(SOLAT10_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Wuduk10" component={Wuduk10Video} durationInFrames={Math.round(WUDUK10_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Aztk9" component={Aztk9Video} durationInFrames={Math.round(AZTK9_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Glow8" component={Glow8Video} durationInFrames={Math.round(GLOW8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
