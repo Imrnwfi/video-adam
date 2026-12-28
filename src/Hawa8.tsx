@@ -610,10 +610,10 @@ const SHOTS: Shot[] = [
         <Layer d={0.3}><div style={{position: 'absolute', inset: 0, filter: 'blur(9px)'}}><BathWall mirror={false} win /></div></Layer>
         <Rays x={40} y={180} w={300} h={420} color="#FFF1CC" o={0.4} />
         <Layer d={1}>
-          <div style={{position: 'absolute', left: 380, top: 400}}><TubePhoto src={TUBE} h={740} rot={-4} /></div>
+          <div style={{position: 'absolute', left: 400, top: 330}}><TubePhoto src={TUBE} h={680} rot={-4} /></div>
         </Layer>
-        <Chips items={[[wt(18, '4'), '4% NIACINAMIDE', '#3F8F26'], [wt(19, '4d'), 'CENTELLA', '#2F5D46']]} y={1170} />
-        <Chips items={[[wt(20, 'acnextract'), 'ACNEXTRACT™', BURG], [wt(20, '6'), '6 TINDAKAN ANTI-JERAWAT', '#B07A1E']]} y={1290} />
+        <Chips items={[[wt(18, '4'), '4% NIACINAMIDE', '#3F8F26'], [wt(19, '4d'), '4D CENTELLA', '#2F5D46']]} y={1050} />
+        <Chips items={[[wt(20, 'acnextract'), 'ACNEXTRACT™', BURG], [wt(20, '6'), '6 TINDAKAN ANTI-JERAWAT', '#B07A1E']]} y={1150} />
       </Shot8>
     ),
   },
