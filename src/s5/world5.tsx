@@ -183,12 +183,27 @@ const ballTex = () =>
 
 /* ---------- post: bloom + tone mapping ---------- */
 const DOF = {
-  uniforms: {tDiffuse: {value: null}, tDepth: {value: null}, focus: {value: 6}, coc: {value: 10}, near: {value: 0.1}, far: {value: 600}, res: {value: new THREE.Vector2(1080, 1920)}},
+  uniforms: {tDiffuse: {value: null}, tDepth: {value: null}, focus: {value: 6}, coc: {value: 10}, near: {value: 0.1}, far: {value: 600}, res: {value: new THREE.Vector2(1080, 1920)}, aoStr: {value: 0}},
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float focus; uniform float coc; uniform float near; uniform float far; uniform vec2 res;
+    uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform float focus; uniform float coc; uniform float near; uniform float far; uniform vec2 res; uniform float aoStr;
     varying vec2 vUv;
     float viewZ(vec2 uv){ float d = texture2D(tDepth, uv).x; float z = d*2.0-1.0; return 2.0*near*far/(far+near - z*(far-near)); }
+    // depth-only screen-space ambient occlusion (optional, aoStr > 0)
+    float ssao(vec2 uv){
+      float z = viewZ(uv);
+      float occ = 0.0;
+      float rr = 26.0 * (res.x / 1080.0) / max(z, 0.3);
+      for (int i = 0; i < 16; i++) {
+        float fi = float(i) + 0.5;
+        float r = sqrt(fi / 16.0) * rr;
+        float a = fi * 2.39996;
+        vec2 o = vec2(cos(a), sin(a)) * r / res;
+        float dz = z - viewZ(uv + o);
+        occ += smoothstep(0.004, 0.03, dz) * (1.0 - smoothstep(0.12, 0.3, dz));
+      }
+      return clamp(occ / 16.0 * 1.6, 0.0, 1.0);
+    }
     float cocAt(vec2 uv){ float z = viewZ(uv); return clamp(coc * abs(z - focus) / max(z, 0.1), 0.0, coc); }
     void main(){
       float c = cocAt(vUv);
@@ -204,7 +219,9 @@ const DOF = {
           acc += texture2D(tDiffuse, vUv + o) * k; w += k;
         }
       }
-      gl_FragColor = acc / w;
+      vec4 outc = acc / w;
+      if (aoStr > 0.0) outc.rgb *= 1.0 - ssao(vUv) * 0.55 * aoStr;
+      gl_FragColor = outc;
     }`,
 };
 const GRADE = {
@@ -251,7 +268,8 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   clear: {lift: [0.0, 0.0, 0.0], gain: [1.02, 1.0, 0.97], sat: 1.05, con: 1.04, vig: 0.12},
   studio: {lift: [0.01, 0.012, 0.03], gain: [1.03, 1.0, 1.0], sat: 1.04, con: 1.06, vig: 0.42},
 };
-export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) => {
+// ao: optional ground-truth ambient occlusion pass; bloom: optional override of the bloom strength
+export const Post: React.FC<{cam: Cam; env: Env; t: number; ao?: number; bloom?: number}> = ({cam, env, t, ao, bloom: bloomOverride}) => {
   const {gl, scene, camera, size} = useThree();
   const P = useMemo(() => {
     const dt = new THREE.DepthTexture(size.width, size.height);
@@ -266,8 +284,9 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) =
     c.addPass(new OutputPass());
     const grade = new ShaderPass(GRADE);
     c.addPass(grade);
+    dof.uniforms.aoStr.value = ao ?? 0;
     return {composer: c, bloom: b, dof, grade, rt};
-  }, [gl, scene, camera, size.width, size.height]);
+  }, [gl, scene, camera, size.width, size.height, ao]);
   useFrame(() => {
     const pc = camera as THREE.PerspectiveCamera;
     pc.fov = cam.fov;
@@ -277,6 +296,7 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number}> = ({cam, env, t}) =
     const {composer, bloom, dof, grade, rt} = P;
     if (composer.readBuffer !== rt) composer.swapBuffers();
     bloom.strength = env === 'night' || env === 'tent' || env === 'roomNight' ? 0.5 : env === 'skin' ? 0.45 : env === 'tint' ? 0.16 : env === 'med' || env === 'medBW' ? 0.07 : env === 'pastel' ? 0.12 : env === 'gut' ? 0.3 : env === 'dull' ? 0.35 : env === 'fresh' ? 0.16 : env === 'ice' || env === 'clear' ? 0.0 : env === 'studio' ? 0.14 : env === 'warm' ? 0.08 : env === 'cafe' || env === 'cafeEve' || env === 'toilet' ? 0.35 : env === 'mall' ? 0.3 : 0.22;
+    if (bloomOverride !== undefined) bloom.strength = bloomOverride;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
     dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080) * (env === 'clear' ? 0 : env === 'studio' ? 0.3 : 1);

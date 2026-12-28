@@ -162,13 +162,18 @@ export const Motes: React.FC<{n?: number; color?: string; x0?: number}> = ({n = 
 // parallax camera: each Layer reacts to the shot camera by its depth
 type CamS = {s: number; x: number; y: number; r: number};
 const CamCtx = createContext<CamS>({s: 1, x: 0, y: 0, r: 0});
+// distance fog: layers with depth d < 0.6 get an atmospheric haze (0 = off, default for older videos)
+export const FogCtx = createContext<{k: number; color: string}>({k: 0, color: '#F3D9AE'});
 export const Shot8: React.FC<{cam: CamS; children: React.ReactNode}> = ({cam, children}) => <CamCtx.Provider value={cam}>{children}</CamCtx.Provider>;
 export const Layer: React.FC<{d: number; children: React.ReactNode; style?: React.CSSProperties}> = ({d, children, style}) => {
   const c = useContext(CamCtx);
+  const fog = useContext(FogCtx);
   const s = 1 + (c.s - 1) * d;
+  const fk = fog.k * Math.max(0, (0.6 - d) / 0.6);
   return (
     <AbsoluteFill style={{transform: `translate(${c.x * d}px, ${c.y * d}px) scale(${s}) rotate(${c.r * d}deg)`, transformOrigin: '50% 45%', ...style}}>
       {children}
+      {fk > 0 && <AbsoluteFill style={{background: `linear-gradient(180deg, ${fog.color} 0%, ${fog.color} 45%, transparent 100%)`, opacity: fk}} />}
     </AbsoluteFill>
   );
 };

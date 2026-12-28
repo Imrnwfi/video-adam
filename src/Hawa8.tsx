@@ -10,11 +10,12 @@ import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {Hawa, HawaProps, INKH} from './g8/Hawa';
 import {ArmsTop, BathWall, BedTop, CamUI, CarCabin, CarDash, CarOutside, HeadBack, MirrorGlass, Park, SinkFront, TableTop} from './g8/setsH';
-import {Badge8, Caption8, Diamonds, Finish, GOLD, CREAM, BURG, Layer, Micro, Motes, Pop8, Shot8, Title8} from './g8/ui8';
+import {Badge8, Caption8, Diamonds, Finish, FogCtx, GOLD, CREAM, BURG, Layer, Micro, Motes, Pop8, Shot8, Title8} from './g8/ui8';
 import {Kampung, LivingFront, LivingRoom, MorningRoom, Rays, TubePhoto} from './g8/sets8';
 import {YouTube3D, useYouTex} from './g8/tube8';
 import {camPath, Key, Post} from './s5/world5';
 import {rim} from './s5/pdrn5';
+import {brushedMaps, cardMaps, ContactAO, fbm, floorMaps, paint, ReflectFloor, rimSSS, tex as mkTex, woodMaps} from './g8/fx3d';
 import {Handle3} from './s3/ui3';
 import {BeliBag, DownArrow} from './s3/art-mg';
 import captions from './captions-hawa8.json';
@@ -50,16 +51,27 @@ const Hero3D: React.FC<{t: number; t0: number}> = ({t, t0}) => {
   const tgt = React.useMemo(() => new THREE.Object3D(), []);
   tgt.position.set(0, 0.6, 0);
   const y = 0.42 + 2.4 * Math.pow(1 - ease(lin(t, t0 + 0.1, t0 + 1.2)), 2);
+  const M = React.useMemo(
+    () => ({
+      floor: floorMaps(),
+      metal: brushedMaps(),
+      wallBump: mkTex(paint(256, (u, v) => {
+        const q = 255 * fbm(u * 12, v * 12, 61);
+        return [q, q, q];
+      }), false, 3),
+    }),
+    [],
+  );
   return (
     <>
-      <Post cam={cam} env="warm" t={t} />
+      <Post cam={cam} env="warm" t={t} ao={1} bloom={0.32} />
       <primitive object={tgt} />
       <hemisphereLight args={['#FFF1D6', '#8A5A2A', 0.7]} />
       <directionalLight target={tgt} position={[-3.5, 3.2, 2]} color="#FFE0A8" intensity={3.0} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-3} shadow-camera-right={3} shadow-camera-top={3} shadow-camera-bottom={-3} shadow-bias={-0.0004} shadow-radius={14} shadow-blurSamples={24} />
       <directionalLight target={tgt} position={[3, 2.5, -3]} color="#FFC890" intensity={1.4} />
       <mesh position={[-3.2, 2.2, -1.5]} rotation={[0, 0.9, 0]}>
         <planeGeometry args={[1.6, 2.4]} />
-        <meshBasicMaterial color="#FFF3D0" toneMapped={false} />
+        <meshBasicMaterial color={new THREE.Color(2.4, 2.1, 1.6)} toneMapped={false} />
       </mesh>
       {[0, 1, 2, 3, 4, 5].map((k) => (
         <mesh key={k} position={[-3.15, 1.2 + k * 0.38, -1.45]} rotation={[0, 0.9, 0]}>
@@ -67,18 +79,24 @@ const Hero3D: React.FC<{t: number; t0: number}> = ({t, t0}) => {
           <meshBasicMaterial color="#9C6A3C" />
         </mesh>
       ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[8, 64]} />
-        <meshPhysicalMaterial color="#C98E52" roughness={0.25} clearcoat={1} clearcoatRoughness={0.1} />
-      </mesh>
+      <ReflectFloor size={8} round maps={M.floor} opacity={0.8} />
+      <ContactAO w={1.9} d={1.9} strength={0.7} />
       <mesh position={[0, 4, -3]}>
         <planeGeometry args={[14, 8]} />
-        <meshStandardMaterial color="#D9A066" roughness={0.9} />
+        <meshStandardMaterial color="#D9A066" roughness={0.9} bumpMap={M.wallBump} bumpScale={1.5} />
       </mesh>
       <mesh position={[0, 0.15, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.62, 0.66, 0.3, 64]} />
-        <meshPhysicalMaterial color="#E8B65A" metalness={0.85} roughness={0.22} clearcoat={1} onBeforeCompile={rim('#FFF0C0', 0.5)} customProgramCacheKey={() => 'gpod1'} />
+        <meshPhysicalMaterial color="#E8B65A" metalness={0.85} roughness={0.22} {...M.metal} bumpScale={0.4} clearcoat={1} onBeforeCompile={rim('#FFF0C0', 0.5)} customProgramCacheKey={() => 'gpod2'} />
       </mesh>
+      <ContactAO w={0.5} d={0.32} y={0.425} strength={0.55} pos={[0.02, 0.02]} />
+      {/* emissive glints on the podium rim (bloom) */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+        <mesh key={`gl${k}`} position={[Math.cos(k * 0.785 + t * 0.4) * 0.645, 0.3, Math.sin(k * 0.785 + t * 0.4) * 0.645]}>
+          <sphereGeometry args={[0.008, 10, 8]} />
+          <meshBasicMaterial color={new THREE.Color(3, 2.6, 1.6)} toneMapped={false} />
+        </mesh>
+      ))}
       <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.46, 0.48, 0.12, 64]} />
         <meshPhysicalMaterial color="#FFF4DC" roughness={0.15} clearcoat={1} />
@@ -93,7 +111,7 @@ const Hero3D: React.FC<{t: number; t0: number}> = ({t, t0}) => {
         return (
           <mesh key={i} position={[Math.cos(a + t * 0.3) * r, 0.5 + ((i * 0.37 + t * 0.15) % 1.5), Math.sin(a + t * 0.3) * r * 0.6]} rotation={[t * 0.6 + i, i, t * 0.4]}>
             <circleGeometry args={[0.06 + (i % 3) * 0.02, 20]} />
-            <meshPhysicalMaterial color="#6FC24A" roughness={0.4} side={THREE.DoubleSide} clearcoat={0.6} />
+            <meshPhysicalMaterial color="#6FC24A" roughness={0.4} side={THREE.DoubleSide} clearcoat={0.6} transmission={0.35} thickness={0.02} attenuationColor="#B8F070" attenuationDistance={0.05} onBeforeCompile={rimSSS('#FFF0C0', 0.2, '#D8FF90', 0.6)} customProgramCacheKey={() => 'leafSSS'} />
           </mesh>
         );
       })}
@@ -112,55 +130,6 @@ const Hero3D: React.FC<{t: number; t0: number}> = ({t, t0}) => {
 };
 
 /* ---------- 3D unboxing (cardboard box on a wooden table, window light, shallow DOF) ---------- */
-const cardTex = (seed: number, label?: boolean) => {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#C3905A';
-  g.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 2600; i++) {
-    const x = Math.abs(Math.sin(i * 12.9898 + seed) * 43758.5) % 1;
-    const y = Math.abs(Math.sin(i * 78.233 + seed) * 12345.7) % 1;
-    g.fillStyle = i % 3 ? 'rgba(120,80,40,0.10)' : 'rgba(255,230,190,0.10)';
-    g.fillRect(x * 512, y * 512, 2 + (i % 4), 1);
-  }
-  for (let y = 0; y < 512; y += 9) {
-    g.fillStyle = 'rgba(110,70,35,0.05)';
-    g.fillRect(0, y, 512, 3);
-  }
-  if (label) {
-    g.fillStyle = 'rgba(122,28,38,0.85)';
-    g.font = 'bold 300px "Playfair Display", serif';
-    g.textAlign = 'center';
-    g.fillText('7', 256, 380);
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-};
-const woodTex = () => {
-  const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 1024;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#9A6436';
-  g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 90; i++) {
-    g.strokeStyle = i % 2 ? 'rgba(70,40,18,0.25)' : 'rgba(200,140,80,0.18)';
-    g.lineWidth = 2 + (i % 5);
-    g.beginPath();
-    const y0 = (i * 11.3) % 1024;
-    g.moveTo(0, y0);
-    for (let x = 0; x <= 1024; x += 32) g.lineTo(x, y0 + Math.sin(x * 0.01 + i) * 8);
-    g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(3, 3);
-  return t;
-};
 const Box3D: React.FC<{t: number; t0: number; t1: number}> = ({t, t0, t1}) => {
   const {scene, gl} = useThree();
   React.useMemo(() => {
@@ -169,7 +138,8 @@ const Box3D: React.FC<{t: number; t0: number; t1: number}> = ({t, t0, t1}) => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
   }, [gl]);
   scene.background = new THREE.Color('#5A3B24');
-  const tex = React.useMemo(() => ({front: cardTex(1, true), side: cardTex(2), flap: cardTex(3), wood: woodTex()}), []);
+  scene.fog = new THREE.Fog('#6A4628', 1.6, 4.2);
+  const tex = React.useMemo(() => ({front: cardMaps(1, true), side: cardMaps(2), flap: cardMaps(3), wood: woodMaps(3)}), []);
   const path = React.useMemo(
     () =>
       camPath([
@@ -185,22 +155,20 @@ const Box3D: React.FC<{t: number; t0: number; t1: number}> = ({t, t0, t1}) => {
   const D = 0.38;
   const th = 0.008;
   const tgt = React.useMemo(() => new THREE.Object3D(), []);
-  const card = (m: THREE.Texture) => <meshStandardMaterial map={m} roughness={0.9} side={THREE.DoubleSide} />;
+  const card = (m: ReturnType<typeof cardMaps>) => <meshStandardMaterial {...m} bumpScale={0.8} side={THREE.DoubleSide} onBeforeCompile={rimSSS('#FFE2B0', 0.18, '#FFB070', 0.25)} customProgramCacheKey={() => 'cardSSS'} />;
   return (
     <>
-      <Post cam={cam} env="room" t={t} />
+      <Post cam={cam} env="room" t={t} ao={1} bloom={0.3} />
       <primitive object={tgt} />
       <hemisphereLight args={['#FFF1D6', '#5A3A1A', 0.55]} />
       <directionalLight target={tgt} position={[-2.2, 2.4, 0.8]} color="#FFE2B0" intensity={3.2} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-left={-1.5} shadow-camera-right={1.5} shadow-camera-top={1.5} shadow-camera-bottom={-1.5} shadow-bias={-0.0004} shadow-radius={10} shadow-blurSamples={20} />
       <pointLight position={[0.4, 0.6, 0.6]} intensity={0.25} color="#FFD6A0" />
       <mesh position={[-2.4, 1.5, -1.6]} rotation={[0, 0.8, 0]}>
         <planeGeometry args={[1.6, 2]} />
-        <meshBasicMaterial color="#FFF3D0" toneMapped={false} />
+        <meshBasicMaterial color={new THREE.Color(2.4, 2.1, 1.6)} toneMapped={false} fog={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[8, 8]} />
-        <meshStandardMaterial map={tex.wood} roughness={0.55} />
-      </mesh>
+      <ReflectFloor size={8} maps={tex.wood} opacity={0.88} />
+      <ContactAO w={0.8} d={0.62} strength={0.75} />
       <mesh position={[0, 1.6, -2.2]}>
         <planeGeometry args={[8, 4]} />
         <meshStandardMaterial color="#C9925A" roughness={1} />
@@ -249,7 +217,7 @@ const Box3D: React.FC<{t: number; t0: number; t1: number}> = ({t, t0, t1}) => {
           [0, 1, 2, 3, 4].map((k) => (
             <mesh key={k} position={[-0.16 + k * 0.08, H - 0.02 + (k % 2) * 0.03, 0.02 + (k % 3) * 0.03]} rotation={[-1.1 + k * 0.3, k * 0.7, k * 0.4]}>
               <planeGeometry args={[0.24, 0.18, 4, 4]} />
-              <meshStandardMaterial color="#FFF6EC" roughness={0.8} side={THREE.DoubleSide} transparent opacity={0.9} />
+              <meshStandardMaterial color="#FFF6EC" roughness={0.8} side={THREE.DoubleSide} transparent opacity={0.9} onBeforeCompile={rimSSS('#FFFFFF', 0.15, '#FFE6C8', 0.6)} customProgramCacheKey={() => 'tissueSSS'} />
             </mesh>
           ))}
       </group>
@@ -680,6 +648,54 @@ const SFX: [string, number, number][] = [
   ['sfx3', wt(24, 'tekan'), 0.7], // beg kuning
 ];
 
+/* ---------- 2D "renderer" passes: emissive bloom + ACES filmic tone mapping as one SVG filter,
+   and a procedural surface (fbm noise height → bump-lit diffuse + roughness-modulated specular) ---------- */
+const ACES_EXPOSURE = 0.8;
+const aces = (x: number) => (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+const acesTable = Array.from({length: 33}, (_, i) => {
+  const lin = Math.pow(i / 32, 2.2);
+  const y = (aces(lin * ACES_EXPOSURE) / aces(ACES_EXPOSURE)) * 0.97;
+  const srgb = Math.pow(Math.min(1, Math.max(0, y)), 1 / 2.2);
+  return (0.5 * (i / 32) + 0.5 * srgb).toFixed(4);
+}).join(' ');
+const PostDefs: React.FC = () => (
+  <svg width={0} height={0} style={{position: 'absolute'}}>
+    <filter id="h8post" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <feComponentTransfer in="SourceGraphic" result="bright">
+        <feFuncR type="linear" slope={5} intercept={-4.3} />
+        <feFuncG type="linear" slope={5} intercept={-4.3} />
+        <feFuncB type="linear" slope={5} intercept={-4.3} />
+      </feComponentTransfer>
+      <feGaussianBlur in="bright" stdDeviation={22} result="glow" />
+      <feComposite in="SourceGraphic" in2="glow" operator="arithmetic" k1={0} k2={1} k3={0.3} k4={0} result="bloomed" />
+      <feComponentTransfer in="bloomed">
+        <feFuncR type="table" tableValues={acesTable} />
+        <feFuncG type="table" tableValues={acesTable} />
+        <feFuncB type="table" tableValues={acesTable} />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+);
+const Surface: React.FC<{az?: number; night?: boolean}> = ({az = 200, night}) => (
+  <AbsoluteFill style={{mixBlendMode: 'overlay', opacity: 0.24, pointerEvents: 'none'}}>
+    <svg width={1080} height={1920}>
+      <filter id={`h8surf${az}`} x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves={4} seed={7} result="height" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.004" numOctaves={2} seed={11} result="roughness" />
+        <feDiffuseLighting in="height" surfaceScale={2.2} diffuseConstant={1} lightingColor={night ? '#9FB0FF' : '#FFE6B8'} result="diffuse">
+          <feDistantLight azimuth={az} elevation={38} />
+        </feDiffuseLighting>
+        <feSpecularLighting in="height" surfaceScale={2.2} specularConstant={0.9} specularExponent={22} lightingColor="#FFFFFF" result="spec">
+          <feDistantLight azimuth={az} elevation={38} />
+        </feSpecularLighting>
+        <feComposite in="spec" in2="roughness" operator="arithmetic" k1={1.4} k2={0} k3={0} k4={0} result="specR" />
+        <feComposite in="diffuse" in2="specR" operator="arithmetic" k1={0} k2={1} k3={0.6} k4={0} />
+      </filter>
+      <rect width={1080} height={1920} filter={`url(#h8surf${az})`} />
+    </svg>
+  </AbsoluteFill>
+);
+
 export const Hawa8Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
@@ -697,14 +713,18 @@ export const Hawa8Video: React.FC<{watermark?: string; watermarkOpacity?: number
   const fade = interpolate(t, [0, 0.25], [1, 0], {extrapolateRight: 'clamp'});
   return (
     <AbsoluteFill style={{background: '#2B1D14', overflow: 'hidden'}}>
+      <PostDefs />
       {hero ? (
         texOk && <ThreeCanvas width={width} height={height} camera={{fov: 38, position: [0, 1, 2.6], near: 0.05, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true}}>
           {shot.three === 'hero' ? <Hero3D t={t} t0={L.hero} /> : <Box3D t={t} t0={L.box} t1={L.h1} />}
         </ThreeCanvas>
       ) : (
-        shot.draw(t)
+        <AbsoluteFill style={{filter: 'url(#h8post)'}}>
+          <FogCtx.Provider value={{k: shot.night ? 0.22 : 0.16, color: shot.night ? '#2E3458' : '#F6DDB2'}}>{shot.draw(t)}</FogCtx.Provider>
+          <Surface night={shot.night} />
+          <Motes n={22} />
+        </AbsoluteFill>
       )}
-      {!hero && <Motes n={22} />}
       <Finish night={shot.night} warm={hero ? 0.6 : shot.night ? 0.5 : 1} />
       <Flash t={t} at={wt(13, 'gambar')} color="#FFFFFF" />
       <Flash t={t} at={39.24} color="#FFF1C8" dur={0.4} />

@@ -328,6 +328,20 @@ export const Hawa: React.FC<HawaProps> = ({w, expr = 'smile', poses = [{t: 0, h:
         <clipPath id={`${id}face`}>
           <path d={face} />
         </clipPath>
+        <linearGradient id={`${id}rim`} x1={sh > 0 ? '0' : '1'} x2={sh > 0 ? '1' : '0'} y1="0" y2="0">
+          <stop offset="0" stopColor="#FFF0C8" stopOpacity={0.95} />
+          <stop offset="0.38" stopColor="#FFE2A8" stopOpacity={0.35} />
+          <stop offset="0.55" stopColor="#FFE2A8" stopOpacity={0} />
+        </linearGradient>
+        <filter id={`${id}soft`} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation={5} />
+        </filter>
+        <filter id={`${id}ao`} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation={9} />
+        </filter>
+        <clipPath id={`${id}tud`}>
+          <path d={`M140 ${hy + 150} C 124 ${hy - 40}, 154 ${hy - 156}, 250 ${hy - 158} C 346 ${hy - 156}, 376 ${hy - 40}, 360 ${hy + 150} Z`} />
+        </clipPath>
         <radialGradient id={`${id}iris`} cx="0.5" cy="0.7" r="0.7">
           <stop offset="0" stopColor="#C08A4A" />
           <stop offset="0.55" stopColor="#6B3B1E" />
@@ -347,6 +361,8 @@ export const Hawa: React.FC<HawaProps> = ({w, expr = 'smile', poses = [{t: 0, h:
       ))}
       {hL[1] < 690 && arm(hL, -1, false, 'upper')}
       {hR[1] < 690 && arm(hR, 1, rPoint, 'upper')}
+      {/* ambient occlusion / contact shadow of the drape onto the baju */}
+      <path d={`M168 ${hy + 30} C 150 ${hy + 120}, 108 ${hy + 190}, 112 ${hy + 250} C 150 ${hy + 290}, 210 ${hy + 316}, 250 ${hy + 320} C 290 ${hy + 316}, 350 ${hy + 290}, 388 ${hy + 250} C 392 ${hy + 190}, 350 ${hy + 120}, 332 ${hy + 30} Z`} fill="#1A0E08" opacity={0.45} filter={`url(#${id}ao)`} transform={`translate(${sh * 10} 14)`} />
       {/* tudung front drape over chest + shoulders */}
       <path d={`M168 ${hy + 30} C 150 ${hy + 120}, 108 ${hy + 190}, 112 ${hy + 250} C 150 ${hy + 290}, 210 ${hy + 316}, 250 ${hy + 320} C 290 ${hy + 316}, 350 ${hy + 290}, 388 ${hy + 250} C 392 ${hy + 190}, 350 ${hy + 120}, 332 ${hy + 30} L 300 ${hy + 104} Q ${chinX} ${hy + 150} 200 ${hy + 104} Z`} fill={tud} {...SW} strokeWidth={4} />
       <path d={sh > 0 ? `M300 ${hy + 110} C 330 ${hy + 160}, 372 ${hy + 210}, 388 ${hy + 250} C 350 ${hy + 290}, 300 ${hy + 312}, 262 ${hy + 318} C 320 ${hy + 290}, 330 ${hy + 220}, 300 ${hy + 110} Z` : `M200 ${hy + 110} C 170 ${hy + 160}, 128 ${hy + 210}, 112 ${hy + 250} C 150 ${hy + 290}, 200 ${hy + 312}, 238 ${hy + 318} C 180 ${hy + 290}, 170 ${hy + 220}, 200 ${hy + 110} Z`} fill={tudSh} />
@@ -355,7 +371,9 @@ export const Hawa: React.FC<HawaProps> = ({w, expr = 'smile', poses = [{t: 0, h:
         <path d={`M150 ${hy + 210} C 160 ${hy + 245}, 176 ${hy + 275}, 196 ${hy + 298}`} />
         <path d={`M292 ${hy + 170} C 298 ${hy + 220}, 292 ${hy + 270}, 280 ${hy + 304}`} />
       </g>
+      <path d={sh > 0 ? `M168 ${hy + 30} C 150 ${hy + 120}, 108 ${hy + 190}, 112 ${hy + 250}` : `M332 ${hy + 30} C 350 ${hy + 120}, 392 ${hy + 190}, 388 ${hy + 250}`} stroke="#FFF0C8" strokeWidth={7} fill="none" opacity={0.75} filter={`url(#${id}soft)`} />
       <path d={`M150 ${hy + 160} C 140 ${hy + 200}, 128 ${hy + 230}, 130 ${hy + 250}`} stroke={tudHi} strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.8} />
+      <ellipse cx={chinX + sh * 6} cy={hy + 128} rx={58} ry={16} fill="#3A2418" opacity={0.4} filter={`url(#${id}ao)`} />
       {/* face */}
       <path d={face} fill={skin} />
       <g clipPath={`url(#${id}face)`}>
@@ -390,6 +408,14 @@ export const Hawa: React.FC<HawaProps> = ({w, expr = 'smile', poses = [{t: 0, h:
             </g>
           ))}
       </g>
+      <g clipPath={`url(#${id}face)`}>
+        {/* subsurface scattering: warm red light bleeding at the light/shadow terminator */}
+        <path d={sh > 0 ? `M${292 + tr * 10} ${hy - 60} C ${286 + tr * 10} ${hy + 10}, ${296 + tr * 8} ${hy + 70}, ${262 + tr * 10} ${hy + 130}` : `M${208 + tr * 10} ${hy - 60} C ${214 + tr * 10} ${hy + 10}, ${204 + tr * 8} ${hy + 70}, ${238 + tr * 10} ${hy + 130}`} stroke="#E2735E" strokeWidth={12} fill="none" opacity={0.42} filter={`url(#${id}soft)`} />
+        {/* ambient occlusion where the tudung frame meets the face */}
+        <path d={`M184 ${hy + 60} C 174 ${hy - 10}, 178 ${hy - 50}, 200 ${hy - 62} Q 250 ${hy - 80} 300 ${hy - 62} C 322 ${hy - 50}, 326 ${hy - 10}, 316 ${hy + 60}`} stroke="#5A2E1E" strokeWidth={22} fill="none" opacity={0.35} filter={`url(#${id}soft)`} />
+        {/* fresnel rim light on the lit cheek */}
+        <path d={face} stroke={`url(#${id}rim)`} strokeWidth={14} fill="none" />
+      </g>
       <path d={face} fill="none" {...SW} strokeWidth={3.5} />
       {/* tudung frame around face (with face opening) */}
       <path
@@ -401,6 +427,10 @@ export const Hawa: React.FC<HawaProps> = ({w, expr = 'smile', poses = [{t: 0, h:
       />
       <path d={sh > 0 ? `M300 ${hy - 150} C 352 ${hy - 120}, 372 ${hy - 40}, 360 ${hy + 150} C 340 ${hy + 120}, 320 ${hy + 90}, 316 ${hy + 60} C 326 ${hy - 10}, 322 ${hy - 50}, 300 ${hy - 62} C 330 ${hy - 80}, 330 ${hy - 120}, 300 ${hy - 150} Z` : `M200 ${hy - 150} C 148 ${hy - 120}, 128 ${hy - 40}, 140 ${hy + 150} C 160 ${hy + 120}, 180 ${hy + 90}, 184 ${hy + 60} C 174 ${hy - 10}, 178 ${hy - 50}, 200 ${hy - 62} C 170 ${hy - 80}, 170 ${hy - 120}, 200 ${hy - 150} Z`} fill={tudSh} />
       <path d={`M196 ${hy - 132} C 220 ${hy - 150}, 270 ${hy - 152}, 296 ${hy - 140}`} stroke={tudHi} strokeWidth={7} fill="none" strokeLinecap="round" opacity={0.85} />
+      <g clipPath={`url(#${id}tud)`}>
+        <path d={`M140 ${hy + 150} C 124 ${hy - 40}, 154 ${hy - 156}, 250 ${hy - 158} C 346 ${hy - 156}, 376 ${hy - 40}, 360 ${hy + 150}`} stroke={`url(#${id}rim)`} strokeWidth={22} fill="none" />
+        <path d={`M140 ${hy + 150} C 124 ${hy - 40}, 154 ${hy - 156}, 250 ${hy - 158} C 346 ${hy - 156}, 376 ${hy - 40}, 360 ${hy + 150}`} stroke="#FFF6DC" strokeWidth={30} fill="none" opacity={0.22} filter={`url(#${id}soft)`} />
+      </g>
       <path d={`M190 ${hy - 76} Q 250 ${hy - 98} 310 ${hy - 76}`} stroke={mix(tud, '#5A3A2A', 0.4)} strokeWidth={2.2} fill="none" />
       <path d={`M160 ${hy - 20} C 156 ${hy + 40}, 162 ${hy + 90}, 172 ${hy + 120}`} stroke={mix(tud, '#5A3A2A', 0.35)} strokeWidth={2.2} fill="none" />
       {/* pin under chin */}
