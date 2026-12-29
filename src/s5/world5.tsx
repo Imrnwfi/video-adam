@@ -271,24 +271,24 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   xray: {lift: [0.012, 0.0, 0.004], gain: [1.04, 1.0, 0.98], sat: 1.02, con: 1.1, vig: 0.62},
 };
 // ao: optional ground-truth ambient occlusion pass; bloom: optional override of the bloom strength
-export const Post: React.FC<{cam: Cam; env: Env; t: number; ao?: number; bloom?: number}> = ({cam, env, t, ao, bloom: bloomOverride}) => {
+export const Post: React.FC<{cam: Cam; env: Env; t: number; ao?: number; bloom?: number; msaa?: number; dofK?: number; bloomR?: number; bloomTh?: number}> = ({cam, env, t, ao, bloom: bloomOverride, msaa, dofK, bloomR, bloomTh}) => {
   const {gl, scene, camera, size} = useThree();
   const P = useMemo(() => {
     const dt = new THREE.DepthTexture(size.width, size.height);
-    const rt = new THREE.WebGLRenderTarget(size.width, size.height, {type: THREE.HalfFloatType, depthTexture: dt});
+    const rt = new THREE.WebGLRenderTarget(size.width, size.height, {type: THREE.HalfFloatType, depthTexture: dt, samples: msaa ?? 0});
     const c = new EffectComposer(gl, rt);
     c.addPass(new RenderPass(scene, camera));
     const dof = new ShaderPass(DOF);
     dof.uniforms.tDepth.value = dt;
     c.addPass(dof);
-    const b = new UnrealBloomPass(new THREE.Vector2(size.width / 2, size.height / 2), 0.5, 0.55, 0.85);
+    const b = new UnrealBloomPass(new THREE.Vector2(size.width / 2, size.height / 2), 0.5, bloomR ?? 0.55, bloomTh ?? 0.85);
     c.addPass(b);
     c.addPass(new OutputPass());
     const grade = new ShaderPass(GRADE);
     c.addPass(grade);
     dof.uniforms.aoStr.value = ao ?? 0;
     return {composer: c, bloom: b, dof, grade, rt};
-  }, [gl, scene, camera, size.width, size.height, ao]);
+  }, [gl, scene, camera, size.width, size.height, ao, msaa, bloomR, bloomTh]);
   useFrame(() => {
     const pc = camera as THREE.PerspectiveCamera;
     pc.fov = cam.fov;
@@ -301,7 +301,7 @@ export const Post: React.FC<{cam: Cam; env: Env; t: number; ao?: number; bloom?:
     if (bloomOverride !== undefined) bloom.strength = bloomOverride;
     const focus = cam.pos.distanceTo(cam.look);
     dof.uniforms.focus.value = focus;
-    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080) * (env === 'clear' ? 0 : env === 'studio' ? 0.3 : 1);
+    dof.uniforms.coc.value = (env === 'room' || env === 'roomNight' || env === 'skin' || env === 'cafe' || env === 'cafeEve' || env === 'toilet' || env === 'tint' || env === 'mall' || env === 'med' || env === 'medBW' || env === 'gut' ? 26 : 16) * Math.min(1, 7 / focus) * (size.width / 1080) * (env === 'clear' ? 0 : env === 'studio' ? 0.3 : 1) * (dofK ?? 1);
     dof.uniforms.near.value = pc.near;
     dof.uniforms.far.value = pc.far;
     dof.uniforms.res.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());

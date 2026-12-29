@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {staticFile} from 'remotion';
 import {camPath, Cam, H, Key, makeCam, Post, W} from './s5/world5';
-import {Backdrop, Breath, BREATH, BREATH_X, C, COLON, CYL_X, Cyl, Flow, Lift, LIFT_X, Micro, MICRO_X, Mol, MOL_X, Orbit, PTS, Rect, RECT_X, ss, V, VESSEL, XBody, ESO} from './x15/xray3d';
+import {rectPt, XrayEnv, Backdrop, Breath, BREATH, BREATH_X, C, COLON, CYL_X, Cyl, Flow, Lift, LIFT_X, Micro, MICRO_X, Mol, MOL_X, Orbit, PTS, Rect, RECT_X, ss, V, VESSEL, XBody, ESO} from './x15/xray3d';
 import {Handle3} from './s3/ui3';
 import caps from './captions-xray15.json';
 
@@ -76,7 +76,7 @@ const GlSetup: React.FC = () => {
   const {gl} = useThree();
   React.useMemo(() => {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
-    gl.toneMappingExposure = 1.05;
+    gl.toneMappingExposure = 0.8;
   }, [gl]);
   return null;
 };
@@ -90,10 +90,11 @@ const World: React.FC<{t: number; cam: Cam}> = ({t, cam}) => {
     <>
       <GlSetup />
       <Backdrop top="#5E1C30" bot="#14050A" />
-      <Post cam={cam} env="xray" t={t} bloom={0.62} />
-      <hemisphereLight args={['#FFE2DA', '#2B0B14', 0.7]} />
-      <directionalLight position={[6, 14, 12]} intensity={1.4} color="#FFE8E0" />
-      <directionalLight position={[-10, 6, -8]} intensity={1.0} color="#FF9AA8" />
+      <XrayEnv i={0.32} />
+      <Post cam={cam} env="xray" t={t} bloom={0.1} msaa={4} dofK={0.12} bloomR={0.3} bloomTh={0.96} />
+      <hemisphereLight args={['#FFE2DA', '#2B0B14', 0.5]} />
+      <directionalLight position={[6, 14, 12]} intensity={0.95} color="#FFE8E0" />
+      <directionalLight position={[-10, 6, -8]} intensity={0.7} color="#FF9AA8" />
       {/* main body */}
       {(si === 0 || si === 2 || si === 6 || si === 11) && (
         <>
@@ -231,13 +232,13 @@ export const Xray15Video: React.FC<{watermark?: string; watermarkOpacity?: numbe
       <Callout t={t} cam={pc} at={0.4} until={2.6} p={PTS.colon} ms="Usus besar" la="colon" dx={-260} dy={-120} />
       <Callout t={t} cam={pc} at={4.0} until={6.6} p={PTS.lungs} ms="Paru-paru" la="pulmo" dx={-240} dy={-160} />
       <Callout t={t} cam={pc} at={T.journey + 0.4} until={T.micro - 0.1} p={PTS.eso} ms="Kerongkong" la="oesophagus" dx={-260} dy={-80} />
-      <Callout t={t} cam={pc} at={T.rect + 0.6} until={ls(15) + 0.2} p={V(RX - 1.6, 3, 0)} ms="Rektum" la="rectum" dx={-200} dy={-200} />
-      <Callout t={t} cam={pc} at={wt(15, 'pintu')} until={ls(17)} p={V(RX - 1.2, -0.4, 0.3)} ms="Pintu dalam" la="sphincter ani internus" dx={-150} dy={180} />
-      <Callout t={t} cam={pc} at={wt(16, 'saraf')} until={T.absorb - 0.1} p={V(RX + 1.3, 1.0, 0.6)} ms="Ujung saraf" la="corpuscula sensoria" dx={-260} dy={-260} />
+      <Callout t={t} cam={pc} at={T.rect + 0.6} until={ls(15) + 0.2} p={rectPt('rect')} ms="Rektum" la="rectum" dx={-200} dy={-200} />
+      <Callout t={t} cam={pc} at={wt(15, 'pintu')} until={ls(17)} p={rectPt('int')} ms="Pintu dalam" la="sphincter ani internus" dx={-150} dy={180} />
+      <Callout t={t} cam={pc} at={wt(16, 'saraf')} until={T.absorb - 0.1} p={rectPt('nerve')} ms="Ujung saraf" la="corpuscula sensoria" dx={-260} dy={-260} />
       <Callout t={t} cam={pc} at={ls(21) + 0.2} until={ls(22) + 0.4} p={V(0, 10.3, 0.6)} ms="Dinding usus" la="paries intestini" dx={-260} dy={-120} />
       <Callout t={t} cam={pc} at={ls(22)} until={ls(23)} p={V(-0.8, 11.3, 0.35)} ms="Vena porta" la="vena portae" dx={-200} dy={-200} />
       <Callout t={t} cam={pc} at={ls(23)} until={ls(24)} p={PTS.lungs} ms="Paru-paru" la="pulmo" dx={-220} dy={-160} />
-      <Callout t={t} cam={pc} at={ls(27) + 0.4} until={T.loose + 2} p={V(RX - 1.1, -2.2, 0.3)} ms="Pintu luar" la="sphincter ani externus" dx={-140} dy={-260} />
+      <Callout t={t} cam={pc} at={ls(27) + 0.4} until={T.loose + 2} p={rectPt('ext', 0.7, 0.9)} ms="Pintu luar" la="sphincter ani externus" dx={-140} dy={-260} />
       <Callout t={t} cam={pc} at={wt(33, 'sulfur')} until={T.split} p={V(OX, 0.6, 0.8)} ms="Gas belerang" la="hidrogen sulfida" dx={-160} dy={-300} />
       <Callout t={t} cam={pc} at={T.red + 0.4} until={T.lift3} p={PTS.colon} ms="Usus besar" la="colon" dx={-220} dy={-200} />
       {/* data + key text */}
