@@ -22,7 +22,7 @@ const useSp = (at: number, damping = 12, mass = 0.6) => {
 };
 
 /* timeline (s) — VO lines start at 0.15, 3.6, 6.5, 11.5, 16.5, 21.9, 24.8 */
-const T = {hero: 3.4, split: 6.4, staying: 8.75, fan: 11.4, box: 12.85, ar: 14.0, pay: 16.4, fpx: 17.6, duit: 18.3, rewards: 19.4, punch: 21.8, order: 22.2, done: 22.8, end: 24.4};
+const T = {hero: 3.4, split: 6.4, staying: 8.75, fan: 11.4, box: 12.85, ar: 14.0, pay: 16.4, fpx: 17.6, duit: 18.3, rewards: 19.4, punch: 21.8, order: 22.1, done: 22.72, end: 24.4};
 
 /* ---------- reusable pieces ---------- */
 const Phone: React.FC<{src: string; w?: number; style?: React.CSSProperties; shadow?: boolean; children?: React.ReactNode}> = ({src, w = 380, style, shadow = true, children}) => {
@@ -70,9 +70,9 @@ const Word: React.FC<{t: number; at: number; text: string; size: number; color: 
 const Hook: React.FC<{t: number}> = ({t}) => {
   const beats = [
     {at: 0, end: 0.75, bg: WHITE, fg: INK, text: 'dessert.', size: 300},
-    {at: 0.75, end: 1.3, bg: NAVY, fg: WHITE, text: 'craving dessert', size: 200},
-    {at: 1.3, end: 2.15, bg: WHITE, fg: INK, text: 'but tired of', size: 220},
-    {at: 2.15, end: 3.4, bg: ORANGE, fg: WHITE, text: 'WhatsApp orders?', size: 170},
+    {at: 0.75, end: 1.45, bg: NAVY, fg: WHITE, text: 'craving dessert', size: 200},
+    {at: 1.45, end: 2.2, bg: WHITE, fg: INK, text: 'but tired of', size: 220},
+    {at: 2.2, end: 3.4, bg: ORANGE, fg: WHITE, text: 'WhatsApp orders?', size: 170},
   ];
   const b = beats.find((x) => t >= x.at && t < x.end) ?? beats[3];
   const zoom = 1 + 0.06 * lin(t, b.at, b.end);
@@ -241,15 +241,22 @@ const Fan: React.FC<{t: number}> = ({t}) => {
         const f = fk(i);
         return (
           <div key={i} style={{position: 'absolute', left: 960 - 170 + c.x * k, top: 220 + c.y + (1 - k) * 700 - f * 30, transform: `rotate(${c.r * k * (1 - 0.6 * f)}deg) scale(${0.92 + 0.12 * f})`, zIndex: f > 0.5 ? 5 : i === 1 ? 3 : 1, opacity: Math.min(1, k * 2)}}>
-            <Phone src={c.src} w={340} style={{position: 'relative'}} />
+            <Phone src={c.src} w={340} style={{position: 'relative'}}>
+              {i === 1 && (
+                <Img src={staticFile('bitehaus/box_full.jpg')} style={{position: 'absolute', left: 0, top: 340 * 0.07, width: '100%', opacity: eio(t, T.box + 0.1, T.box + 0.5)}} />
+              )}
+            </Phone>
           </div>
         );
       })}
       {cheese > 0 && (
-        <div style={{position: 'absolute', left: 1210, top: 640, width: 480, transform: `translateY(${(1 - cheese) * 80 + Math.sin(t * 2.4) * 10}px) perspective(900px) rotateY(${Math.sin((t - T.ar) * 1.6) * 22}deg) scale(${0.5 + 0.5 * cheese})`, opacity: cheese, zIndex: 9, filter: 'drop-shadow(0 30px 30px rgba(0,0,0,0.35))'}}>
+        <>
+        <div style={{position: 'absolute', left: 1260, top: 905, width: 420, height: 64, borderRadius: '50%', background: 'radial-gradient(ellipse at center, rgba(8,12,40,0.55) 0%, rgba(8,12,40,0.28) 45%, rgba(8,12,40,0) 72%)', filter: 'blur(6px)', opacity: cheese * (0.85 - 0.2 * Math.sin(t * 2.4)), transform: `scale(${(0.6 + 0.4 * cheese) * (1 - 0.08 * Math.sin(t * 2.4))}, 1)`, zIndex: 8}} />
+        <div style={{position: 'absolute', left: 1230, top: 470, width: 460, transform: `translateY(${(1 - cheese) * 80 - Math.sin(t * 2.4) * 12}px) perspective(900px) rotateY(${Math.sin((t - T.ar) * 1.6) * 22}deg) scale(${0.5 + 0.5 * cheese})`, opacity: cheese, zIndex: 9, filter: 'drop-shadow(0 14px 14px rgba(0,0,0,0.25))'}}>
           <Img src={staticFile('bitehaus/cheese.png')} style={{width: '100%'}} />
           <div style={{position: 'absolute', left: -40, top: -50, background: ORANGE, color: WHITE, fontFamily: F, fontWeight: 700, fontSize: 30, padding: '10px 24px', borderRadius: 999}}>3D · AR</div>
         </div>
+        </>
       )}
     </AbsoluteFill>
   );
