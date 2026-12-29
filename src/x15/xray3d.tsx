@@ -59,7 +59,7 @@ export const fbm = (x: number, y: number, z: number, o = 4) => {
   return s;
 };
 // smooth (cosine) interpolation through a table of [x, y]
-const crT = (tb: number[][], x: number) => {
+export const crT = (tb: number[][], x: number) => {
   if (x <= tb[0][0]) return tb[0][1];
   for (let i = 0; i < tb.length - 1; i++) {
     const [x0, y0] = tb[i];
@@ -71,8 +71,8 @@ const crT = (tb: number[][], x: number) => {
   }
   return tb[tb.length - 1][1];
 };
-const bmp = (y: number, c: number, w: number) => Math.exp(-(((y - c) / w) ** 2));
-const plat = (y: number, c: number, w: number) => 1 / (1 + ((y - c) / w) ** 4);
+export const bmp = (y: number, c: number, w: number) => Math.exp(-(((y - c) / w) ** 2));
+export const plat = (y: number, c: number, w: number) => 1 / (1 + ((y - c) / w) ** 4);
 
 /* ================= geometry builders ================= */
 type F3 = (u: number, v: number) => V3;
@@ -151,15 +151,15 @@ export const sweep = (curve: THREE.Curve<THREE.Vector3>, nu: number, nv: number,
     shade,
   );
 };
-const cat = (pts: V3[], closed = false) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), closed, 'centripetal');
-const endTaper = (u: number, e = 0.035) => Math.sqrt(Math.max(0, Math.min(1, Math.min(u, 1 - u) / e)));
+export const cat = (pts: V3[], closed = false) => new THREE.CatmullRomCurve3(pts.map((p) => V(...p)), closed, 'centripetal');
+export const endTaper = (u: number, e = 0.035) => Math.sqrt(Math.max(0, Math.min(1, Math.min(u, 1 - u) / e)));
 // long bone with epiphysis flare at both ends, closed caps
 const lbone = (pts: V3[], r: number, flare = 0.7, nu = 26) =>
   sweep(pts.length === 2 ? new THREE.LineCurve3(V(...pts[0]), V(...pts[1])) : cat(pts), nu, 14, (u, a) => {
     const R = r * (1 + flare * bmp(u, 0, 0.1) + flare * bmp(u, 1, 0.1)) * endTaper(u);
     return [R * Math.cos(a), R * Math.sin(a)];
   });
-const tubeR = (pts: V3[], r: (u: number) => number, nu = 40, nv = 12, closed = false) =>
+export const tubeR = (pts: V3[], r: (u: number) => number, nu = 40, nv = 12, closed = false) =>
   sweep(cat(pts, closed), nu, nv, (u, a) => {
     const R = r(u) * (closed ? 1 : endTaper(u, 0.02));
     return [R * Math.cos(a), R * Math.sin(a)];
@@ -171,18 +171,18 @@ const withCol = (g: THREE.BufferGeometry, shade = 1) => {
   }
   return g;
 };
-const put = (g: THREE.BufferGeometry, p: V3, r: V3 = [0, 0, 0], s: V3 = [1, 1, 1], shade = 1) => {
+export const put = (g: THREE.BufferGeometry, p: V3, r: V3 = [0, 0, 0], s: V3 = [1, 1, 1], shade = 1) => {
   const m = new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(...s));
   return withCol(g.clone().applyMatrix4(m), shade);
 };
 // orient a geometry whose axis is +Y from a to b
-const along = (g: THREE.BufferGeometry, a: V3, b: V3, shade = 1) => {
+export const along = (g: THREE.BufferGeometry, a: V3, b: V3, shade = 1) => {
   const A = V(...a), B = V(...b);
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), B.clone().sub(A).normalize());
   const m = new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5), q, V(1, 1, 1));
   return withCol(g.clone().applyMatrix4(m), shade);
 };
-const merge = (gs: THREE.BufferGeometry[]) => {
+export const merge = (gs: THREE.BufferGeometry[]) => {
   const clean = gs.map((g) => {
     const c0 = withCol(g);
     const c = c0.index ? c0.toNonIndexed() : c0;
@@ -192,7 +192,7 @@ const merge = (gs: THREE.BufferGeometry[]) => {
   return mergeGeometries(clean, false)!;
 };
 // deformed sphere: fn(dir) -> point
-const blob = (nu: number, nv: number, fn: (d: THREE.Vector3) => V3, shade?: (d: THREE.Vector3) => number) => {
+export const blob = (nu: number, nv: number, fn: (d: THREE.Vector3) => V3, shade?: (d: THREE.Vector3) => number) => {
   const dir = (u: number, v: number) => {
     const th = u * Math.PI, ph = v * Math.PI * 2;
     return V(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph));
@@ -203,7 +203,7 @@ const ang = (a: THREE.Vector3, b: THREE.Vector3) => Math.acos(Math.min(1, Math.m
 
 /* ================= textures + materials ================= */
 let NOISE: THREE.CanvasTexture | null = null;
-const noiseTex = () => {
+export const noiseTex = () => {
   if (NOISE) return NOISE;
   const c = document.createElement('canvas');
   c.width = c.height = 512;
@@ -261,7 +261,7 @@ export const useSoft = () => {
   return SOFT;
 };
 
-const NOISE_GLSL = `
+export const NOISE_GLSL = `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
@@ -285,7 +285,7 @@ float snoise(vec3 v){
   vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
   return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
 }`;
-const VS = `varying vec3 vN; varying vec3 vV; varying vec3 vO;
+export const VS = `varying vec3 vN; varying vec3 vV; varying vec3 vO;
 void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = -mv.xyz; vO = position; gl_Position = projectionMatrix*mv; }`;
 
 // translucent living tissue: fresnel rim + diffuse + noise mottling + ridged-noise blood vessels + optional fibres
@@ -332,12 +332,12 @@ void main(){
   gl_FragColor = vec4(c*gain, clamp(a,0.0,1.0));
 }`,
   });
-const setT = (m: THREE.ShaderMaterial, a: number, gain = 1) => {
+export const setT = (m: THREE.ShaderMaterial, a: number, gain = 1) => {
   m.uniforms.alpha.value = a;
   m.uniforms.gain.value = gain;
 };
 // opaque lit cut-face (muscle / tissue cross-section) with fibre striations
-const capMat = (col: string, axis: V3, freq: number, dots = 0) =>
+export const capMat = (col: string, axis: V3, freq: number, dots = 0) =>
   new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: {col: {value: new THREE.Color(col)}, axis: {value: V(...axis).normalize()}, freq: {value: freq}, dots: {value: dots}},
