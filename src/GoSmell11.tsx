@@ -416,7 +416,7 @@ const SC: Sc[] = [
     render: () => <AFace cx={430} cy={800} w={1300} expr="shout" turn={0.45} tilt={6} poses={[{t: 0, h: 'holdUp'}]} prop="deo" outfit="tee" sweat={1} shadow={false} />,
     hud: () => (
       <>
-        <Bubble at={L.mak + 0.05} text="MAK!" x={860} y={460} tx={620} ty={880} size={110} />
+        <Bubble at={L.mak + 0.05} text="MAK!" x={800} y={470} tx={620} ty={880} size={110} />
         <Tag at={wt(4, 'function')} text="ROSAK KE?!" x={300} y={1520} bg="#FFFFFF" rot={-6} size={56} />
       </>
     ),

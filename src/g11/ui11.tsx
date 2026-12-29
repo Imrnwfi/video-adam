@@ -194,9 +194,9 @@ export const Caption11: React.FC<{t: number; words: CapWord[]; y?: number}> = ({
   const s0 = ws[0].start;
   const k = spring({frame: Math.max(0, Math.round((t - s0) * 30)), fps: 30, config: {damping: 12, mass: 0.4}});
   return (
-    <div style={{position: 'absolute', top: y, left: 70, right: 70, textAlign: 'center', transform: `scale(${0.85 + 0.15 * k})`}}>
+    <div style={{position: 'absolute', top: y, left: 60, right: 60, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', rowGap: 4, transform: `scale(${0.85 + 0.15 * k})`}}>
       {ws.map((w, i) => (
-        <span key={i} style={{fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: 70, textTransform: 'uppercase', color: w.key ? YEL : '#FFFFFF', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke', textShadow: '0 6px 0 rgba(10,14,30,0.55)', marginRight: 18, opacity: t >= w.start - 0.05 ? 1 : 0.0, letterSpacing: 1}}>
+        <span key={i} style={{fontFamily: 'Montserrat, sans-serif', fontWeight: 900, fontSize: ws.reduce((a, b) => a + b.text.length + 1, 0) > 22 ? 62 : 70, textTransform: 'uppercase', color: w.key ? YEL : '#FFFFFF', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke', textShadow: '0 6px 0 rgba(10,14,30,0.55)', marginRight: 18, whiteSpace: 'nowrap', opacity: t >= w.start - 0.05 ? 1 : 0.0, letterSpacing: 1}}>
           {w.text}
         </span>
       ))}
