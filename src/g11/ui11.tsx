@@ -168,7 +168,7 @@ export const Blueprint: React.FC<{set?: string; t: number; px?: number; dark?: b
       <rect width={1080} height={1920} fill="url(#bpS)" />
       <rect width={1080} height={1920} fill="url(#bpL)" />
       <g opacity={0.2} transform={`translate(${px} 0)`}>
-        {(SETS[set] ?? SETS.home).map(([k, x, y, s], i) => (
+        {(set === 'none' ? [] : SETS[set] ?? SETS.home).map(([k, x, y, s], i) => (
           <Silhouette key={i} k={k} x={x} y={y} s={s} t={t} />
         ))}
       </g>

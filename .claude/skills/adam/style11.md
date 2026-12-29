@@ -35,3 +35,12 @@ Sumber: skill pengguna `blueprint-mythbuster-explainer` (`.claude/skills/bluepri
 - SFX jarang (pop checklist, buzz amaran, kaching sold counter) — tiada SFX pada transisi biasa.
 - Aliran kerja: VO ElevenLabs (`voices.md`) → transkrip → storyboard → preview separuh → "Render" → re-encode crf 22 ke `render/` → commit/push/hantar + jadual babak/SFX/voice ID.
 - Jangan guna imej janaan pengguna sebagai plat statik — semua mesti beranimasi.
+
+## Versi v2 (GoSmell11) — pelajaran dari maklum balas pengguna
+Contoh: `src/GoSmell11.tsx`, watak `src/g11/Amir.tsx`, persekitaran `src/g11/env11.tsx`, UI `src/g11/ui11.tsx`.
+- **Watak jangan kaku/clip-art**: guna `turn` (3/4), `lean`, `tilt`, `walk`, lantunan pose; tukar framing setiap babak — close-up muka (`AFace`), insert ketiak (`APit`), medium, low-angle dutch, dua watak atas lantai sama dengan bayang kaki. Lengan = bentuk tirus 2-pass (dakwat dulu, isi kemudian) supaya lengan baju Melayu tak nampak patah.
+- **Kamera bergerak** setiap babak (`cam`: push/pull/pan/dutch/whip/shake); prop & watak dalam lapisan dunia, HUD (tag/label/checklist) di luar.
+- **Setiap babak ada suasana sendiri** atas grid (grid kekal samar di atas): bilik air berwap, jalan tengah hari terik, rumah kampung hangat, bilik, cermin, pentas spotlight (produk), makmal gelap (mikroskop).
+- Elak: tag atas mata watak (guna bubble dengan ekor ke mulut), tompok peluh = bentuk kain basah (bukan oval kelabu), warna hijau "jijik" hanya pada muka.
+- Infografik ada "punch": kanta mikroskop dengan iris-in, lapisan kulit/kelenjar/folikel, bakteria membelah ×2→×16, molekul bau naik. Produk: jatuh atas podium + gelang hentakan + callout spesifikasi blueprint (bukan sunburst). Varian: karusel warna + ikon perisa + baris 6 botol (aktif naik).
+- Bukti sosial: masih hanya jika pengguna beri screenshot/angka sebenar.
