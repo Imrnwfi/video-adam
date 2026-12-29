@@ -27,6 +27,7 @@ import {GOSMELL13_S, GoSmell13Video} from './GoSmell13';
 import {BEVIA14_S, Bevia14Video} from './Bevia14';
 import {XRAY15_S, Xray15Video} from './Xray15';
 import {PUTING16_S, Puting16Video} from './Puting16';
+import {BITEHAUS_S, BiteHausVideo} from './BiteHaus';
 import {AZTK9_S, Aztk9Video} from './Aztk9';
 import {SOLAT10_S, Solat10Video} from './Solat10';
 import {WUDUK10_S, Wuduk10Video} from './Wuduk10';
@@ -51,6 +52,8 @@ import React from 'react';
 import {Composition, continueRender, delayRender} from 'remotion';
 import '@fontsource/kalam/700.css';
 import '@fontsource/poppins/800.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
@@ -158,6 +161,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Bevia14" component={Bevia14Video} durationInFrames={Math.round(BEVIA14_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Xray15" component={Xray15Video} durationInFrames={Math.round(XRAY15_S * 30)} {...common} defaultProps={{watermark: '_adamfitri_', watermarkOpacity: 0.92}} />
     <Composition id="Puting16" component={Puting16Video} durationInFrames={Math.round(PUTING16_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="BiteHaus" component={BiteHausVideo} durationInFrames={BITEHAUS_S * 30} fps={30} width={1920} height={1080} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Sleep5" component={Sleep5Video} durationInFrames={Math.round(SLEEP5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium5" component={Magnesium5Video} durationInFrames={Math.round(MAG5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
