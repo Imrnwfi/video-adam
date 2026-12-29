@@ -19,20 +19,20 @@ const ls = (line: number) => W.find((w) => w.line === line)!.start;
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 const ease = (k: number) => k * k * (3 - 2 * k);
 const eo = (k: number) => 1 - Math.pow(1 - k, 3);
-const BOT = (k: string) => `gosmell11/${k}.png`;
-const BOT_AR = 1508 / 415;
+export const BOT = (k: string) => `gosmell11/${k}.png`;
+export const BOT_AR = 1508 / 415;
 
 /* Amir placement helpers: by top-left, by face centre, by left armpit */
 type AP = AmirProps & {x: number; y: number; flip?: boolean};
-const A: React.FC<AP> = ({x, y, flip, ...p}) => (
+export const A: React.FC<AP> = ({x, y, flip, ...p}) => (
   <div style={{position: 'absolute', left: x, top: y, transform: flip ? 'scaleX(-1)' : undefined, transformOrigin: `${p.w / 2}px 0`}}>
     <Amir {...p} />
   </div>
 );
-const AFace: React.FC<AmirProps & {cx: number; cy: number; flip?: boolean}> = ({cx, cy, ...p}) => <A x={cx - p.w / 2} y={cy - 0.38 * p.w} {...p} />;
-const APit: React.FC<AmirProps & {cx: number; cy: number}> = ({cx, cy, ...p}) => <A x={cx - 0.34 * p.w} y={cy - 0.7 * p.w} {...p} />;
+export const AFace: React.FC<AmirProps & {cx: number; cy: number; flip?: boolean}> = ({cx, cy, ...p}) => <A x={cx - p.w / 2} y={cy - 0.38 * p.w} {...p} />;
+export const APit: React.FC<AmirProps & {cx: number; cy: number}> = ({cx, cy, ...p}) => <A x={cx - 0.34 * p.w} y={cy - 0.7 * p.w} {...p} />;
 
-const Bottle: React.FC<{k?: string; x: number; y: number; h: number; t: number; rot?: number; float?: boolean; shadow?: boolean; o?: number}> = ({k = 'original', x, y, h, t, rot = 0, float = true, shadow = true, o = 1}) => {
+export const Bottle: React.FC<{k?: string; x: number; y: number; h: number; t: number; rot?: number; float?: boolean; shadow?: boolean; o?: number}> = ({k = 'original', x, y, h, t, rot = 0, float = true, shadow = true, o = 1}) => {
   const fy = float ? Math.sin(t * 2.2) * 10 : 0;
   return (
     <div style={{position: 'absolute', left: x - h / BOT_AR / 2, top: y - h / 2 + fy, transform: `rotate(${rot}deg)`, opacity: o}}>
@@ -41,7 +41,7 @@ const Bottle: React.FC<{k?: string; x: number; y: number; h: number; t: number; 
     </div>
   );
 };
-const Mist: React.FC<{t: number; at: number; x: number; y: number; dir?: number; dur?: number; color?: string; n?: number; spread?: number}> = ({t, at, x, y, dir = 1, dur = 0.9, color = '#FFFFFF', n = 26, spread = 1}) => {
+export const Mist: React.FC<{t: number; at: number; x: number; y: number; dir?: number; dur?: number; color?: string; n?: number; spread?: number}> = ({t, at, x, y, dir = 1, dur = 0.9, color = '#FFFFFF', n = 26, spread = 1}) => {
   if (t < at || t > at + dur + 0.9) return null;
   return (
     <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, overflow: 'visible'}}>
@@ -58,7 +58,7 @@ const Mist: React.FC<{t: number; at: number; x: number; y: number; dir?: number;
     </svg>
   );
 };
-const Bubble: React.FC<{at: number; text: string; x: number; y: number; tx: number; ty: number; size?: number; bg?: string}> = ({at, text, x, y, tx, ty, size = 96, bg = YEL}) => {
+export const Bubble: React.FC<{at: number; text: string; x: number; y: number; tx: number; ty: number; size?: number; bg?: string}> = ({at, text, x, y, tx, ty, size = 96, bg = YEL}) => {
   const f = useCurrentFrame();
   if (f < at * 30) return null;
   return (
@@ -74,7 +74,7 @@ const Bubble: React.FC<{at: number; text: string; x: number; y: number; tx: numb
     </>
   );
 };
-const Motion: React.FC<{t: number; t0: number; t1: number; x: number; y: number; h: number}> = ({t, t0, t1, x, y, h}) => {
+export const Motion: React.FC<{t: number; t0: number; t1: number; x: number; y: number; h: number}> = ({t, t0, t1, x, y, h}) => {
   const o = 1 - lin(t, t0, t1);
   if (o <= 0) return null;
   return (
@@ -89,7 +89,7 @@ const BAC: [number, number][] = [
   [420, 1080], [640, 1070], [300, 1050], [760, 1040], [520, 1020], [230, 1070], [860, 1075], [380, 1010],
   [700, 1000], [600, 1050], [470, 980], [820, 990], [280, 990], [560, 960], [350, 950], [740, 955],
 ];
-const Bac: React.FC<{x: number; y: number; s: number; t: number; i: number; mad?: boolean}> = ({x, y, s, t, i, mad}) => (
+export const Bac: React.FC<{x: number; y: number; s: number; t: number; i: number; mad?: boolean}> = ({x, y, s, t, i, mad}) => (
   <g transform={`translate(${x} ${y + Math.sin(t * 6 + i) * 4}) scale(${s}) rotate(${Math.sin(t * 2 + i) * 10})`}>
     {[0, 50, 100, 150, 200, 250, 300].map((a) => (
       <line key={a} x1={0} y1={0} x2={Math.cos(((a + t * 60) * Math.PI) / 180) * 46} y2={Math.sin(((a + t * 60) * Math.PI) / 180) * 46} stroke={INK} strokeWidth={5} strokeLinecap="round" />
@@ -103,7 +103,7 @@ const Bac: React.FC<{x: number; y: number; s: number; t: number; i: number; mad?
     <path d={mad ? 'M-12 16 Q 0 6 12 16' : 'M-12 11 Q 0 24 12 11'} stroke={INK} strokeWidth={4} fill="none" />
   </g>
 );
-const Skin: React.FC<{t: number; gen: number; sweat: number; cover?: number; iris?: number}> = ({t, gen, sweat, cover = 0, iris = 1}) => {
+export const Skin: React.FC<{t: number; gen: number; sweat: number; cover?: number; iris?: number}> = ({t, gen, sweat, cover = 0, iris = 1}) => {
   // gen: 0..4 continuous → 1,2,4,8,16 bacteria with split animation
   const gi = Math.floor(gen);
   const fr = gen - gi;
@@ -185,7 +185,7 @@ const Skin: React.FC<{t: number; gen: number; sweat: number; cover?: number; iri
     </svg>
   );
 };
-const Clock: React.FC<{t: number; t0: number; x: number; y: number}> = ({t, t0, x, y}) => {
+export const Clock: React.FC<{t: number; t0: number; x: number; y: number}> = ({t, t0, x, y}) => {
   const h = interpolate(t, [t0, t0 + 1.2], [-90, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <svg width={260} height={260} viewBox="-130 -130 260 260" style={{position: 'absolute', left: x - 130, top: y - 130}}>
@@ -198,7 +198,7 @@ const Clock: React.FC<{t: number; t0: number; x: number; y: number}> = ({t, t0, 
     </svg>
   );
 };
-const BigNum: React.FC<{n: string; x: number; y: number; at: number; color?: string; size?: number}> = ({n, x, y, at, color = YEL, size = 210}) => (
+export const BigNum: React.FC<{n: string; x: number; y: number; at: number; color?: string; size?: number}> = ({n, x, y, at, color = YEL, size = 210}) => (
   <div style={{position: 'absolute', left: x, top: y, transform: 'translate(-50%,-50%)'}}>
     <Pop at={at}>
       <div style={{width: size, height: size, borderRadius: '50%', background: color, border: `10px solid ${INK}`, boxShadow: `10px 10px 0 ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'Montserrat', fontWeight: 900, fontSize: size * 0.66, color: INK}}>{n}</div>
@@ -206,7 +206,7 @@ const BigNum: React.FC<{n: string; x: number; y: number; at: number; color?: str
   </div>
 );
 /* armpit cross-section block with deo layers (thin vs thick) */
-const Layers: React.FC<{t: number; at: number; x: number; y: number; n: number; bad?: boolean}> = ({t, at, x, y, n, bad}) => (
+export const Layers: React.FC<{t: number; at: number; x: number; y: number; n: number; bad?: boolean}> = ({t, at, x, y, n, bad}) => (
   <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
     <rect x={x - 200} y={y - 300} width={400} height={480} rx={30} fill="#FFFFFF" stroke={INK} strokeWidth={8} />
     <rect x={x - 170} y={y} width={340} height={140} rx={20} fill="#D9925E" stroke={INK} strokeWidth={8} />
@@ -226,20 +226,21 @@ const Layers: React.FC<{t: number; at: number; x: number; y: number; n: number; 
   </svg>
 );
 /* technical blueprint callouts around the bottle (draw-on lines) */
-const Spec: React.FC<{t: number; at: number; x1: number; y1: number; x2: number; y2: number; text: string; side?: number}> = ({t, at, x1, y1, x2, y2, text, side = 1}) => {
+export const Spec: React.FC<{t: number; at: number; x1: number; y1: number; x2: number; y2: number; text: string; side?: number}> = ({t, at, x1, y1, x2, y2, text, side = 1}) => {
   const k = eo(lin(t, at, at + 0.35));
   if (k <= 0) return null;
   return (
     <>
       <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
         <circle cx={x1} cy={y1} r={9} fill="#FFFFFF" />
+        <polyline points={`${x1},${y1} ${x1 + (x2 - x1) * Math.min(1, k * 1.6)},${y1 + (y2 - y1) * Math.min(1, k * 1.6)} ${k > 0.62 ? `${x2 + side * 90 * ((k - 0.62) / 0.38)},${y2}` : ''}`} fill="none" stroke={INK} strokeWidth={11} strokeLinejoin="round" />
         <polyline points={`${x1},${y1} ${x1 + (x2 - x1) * Math.min(1, k * 1.6)},${y1 + (y2 - y1) * Math.min(1, k * 1.6)} ${k > 0.62 ? `${x2 + side * 90 * ((k - 0.62) / 0.38)},${y2}` : ''}`} fill="none" stroke="#FFFFFF" strokeWidth={5} />
       </svg>
-      <div style={{position: 'absolute', left: side > 0 ? x2 + 20 : undefined, right: side < 0 ? 1080 - x2 + 20 : undefined, top: y2 - 64, opacity: lin(t, at + 0.25, at + 0.4), fontFamily: 'Montserrat', fontWeight: 900, fontSize: 38, color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: 1}}>{text}</div>
+      <div style={{position: 'absolute', left: side > 0 ? x2 + 20 : undefined, right: side < 0 ? 1080 - x2 + 20 : undefined, top: y2 - 64, opacity: lin(t, at + 0.25, at + 0.4), fontFamily: 'Montserrat', fontWeight: 900, fontSize: 38, color: '#FFFFFF', WebkitTextStroke: `8px ${INK}`, paintOrder: 'stroke', textTransform: 'uppercase', letterSpacing: 1}}>{text}</div>
     </>
   );
 };
-const Fruit: React.FC<{k: string; size: number}> = ({k, size}) => {
+export const Fruit: React.FC<{k: string; size: number}> = ({k, size}) => {
   const S = {stroke: INK, strokeWidth: 7, strokeLinejoin: 'round' as const};
   let g: React.ReactNode;
   switch (k) {

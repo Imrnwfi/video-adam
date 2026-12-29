@@ -5,7 +5,7 @@ import {AbsoluteFill} from 'remotion';
 import {INK} from './Amir';
 
 const S = {stroke: INK, strokeWidth: 7, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
-export type EnvK = 'bath' | 'street' | 'kampung' | 'room' | 'stage' | 'lab' | 'laundry' | 'mirror';
+export type EnvK = 'bath' | 'street' | 'kampung' | 'room' | 'stage' | 'lab' | 'laundry' | 'mirror' | 'office' | 'lrt' | 'counter' | 'porch';
 
 const Steam: React.FC<{t: number; n?: number; o?: number}> = ({t, n = 9, o = 0.22}) => (
   <g>
@@ -185,6 +185,125 @@ export const Env: React.FC<{k: EnvK; t: number; floor?: number}> = ({k, t, floor
           </g>
         </>
       );
+      break;
+    case 'office':
+      g = (
+        <>
+          <rect x={0} y={420} width={1080} height={600} fill="#BFE0F6" {...S} />
+          {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={60 + i * 170} y={720 - (i % 3) * 120} width={120} height={300 + (i % 3) * 120} fill="#8FB4D6" {...S} strokeWidth={5} />)}
+          {[270, 540, 810].map((x) => <line key={x} x1={x} y1={420} x2={x} y2={1020} {...S} />)}
+          <rect x={0} y={1020} width={1080} height={floor - 1020} fill="#E8E2D6" />
+          <line x1={0} y1={1020} x2={1080} y2={1020} {...S} />
+          {/* cubicle desk + monitor */}
+          <rect x={560} y={1180} width={480} height={40} fill="#C98B55" {...S} />
+          <rect x={600} y={1220} width={30} height={floor - 1220} fill="#8A5A34" {...S} strokeWidth={5} />
+          <rect x={960} y={1220} width={30} height={floor - 1220} fill="#8A5A34" {...S} strokeWidth={5} />
+          <rect x={720} y={980} width={250} height={170} rx={10} fill="#2B3445" {...S} />
+          <rect x={734} y={994} width={222} height={142} fill="#6FB7E8" />
+          <rect x={830} y={1150} width={30} height={34} fill="#2B3445" {...S} strokeWidth={5} />
+          <rect x={620} y={1120} width={70} height={60} rx={8} fill="#FFFFFF" {...S} strokeWidth={5} />
+          <path d="M690 1140 q 24 4 0 26" stroke={INK} strokeWidth={6} fill="none" />
+          {/* wall clock 2:00 */}
+          <g transform="translate(160 330)">
+            <circle r={80} fill="#FFFFFF" {...S} />
+            <line x1={0} y1={0} x2={34} y2={-20} {...S} strokeWidth={9} />
+            <line x1={0} y1={0} x2={0} y2={-60} {...S} strokeWidth={6} />
+            <circle r={8} fill={INK} />
+          </g>
+          <rect x={0} y={floor} width={1080} height={1920 - floor} fill="#9AA6B4" />
+          <line x1={0} y1={floor} x2={1080} y2={floor} {...S} />
+        </>
+      );
+      over = <rect width={1080} height={1920} fill="url(#hotG)" opacity={0.35} style={{mixBlendMode: 'multiply'}} />;
+      break;
+    case 'lrt': {
+      const sh = (t * 900) % 1400;
+      g = (
+        <>
+          <rect x={0} y={300} width={1080} height={floor - 300} fill="#DDE6EE" />
+          {/* windows with passing city */}
+          {[40, 560].map((wx) => (
+            <g key={wx}>
+              <rect x={wx} y={480} width={480} height={420} rx={40} fill="#9FD3F0" {...S} strokeWidth={9} />
+              <clipPath id={`lw${wx}`}>
+                <rect x={wx} y={480} width={480} height={420} rx={40} />
+              </clipPath>
+              <g clipPath={`url(#lw${wx})`}>
+                {[0, 1, 2, 3, 4].map((i) => {
+                  const x = ((i * 300 - sh) % 1500 + 1500) % 1500 - 200;
+                  return <rect key={i} x={x} y={600 + (i % 2) * 80} width={180} height={400} fill="#6E98C2" stroke={INK} strokeWidth={4} />;
+                })}
+                {[0, 1, 2].map((i) => <line key={i} x1={wx} y1={560 + i * 120} x2={wx + 480} y2={560 + i * 120} stroke="#FFFFFF" strokeWidth={4} opacity={0.5} strokeDasharray="60 40" strokeDashoffset={-sh} />)}
+              </g>
+            </g>
+          ))}
+          {/* handrail + hanging grips */}
+          <line x1={0} y1={380} x2={1080} y2={380} stroke="#B8C3CF" strokeWidth={20} strokeLinecap="round" />
+          {[180, 420, 660, 900].map((x, i) => (
+            <g key={x} transform={`rotate(${Math.sin(t * 3 + i) * 6} ${x} 380)`}>
+              <line x1={x} y1={380} x2={x} y2={450} stroke="#B8C3CF" strokeWidth={8} />
+              <path d={`M${x - 28} 450 L ${x + 28} 450 L ${x} 500 Z`} fill="#F7D774" {...S} strokeWidth={6} />
+            </g>
+          ))}
+          <rect x={0} y={1080} width={1080} height={floor - 1080} fill="#6FA3D8" {...S} />
+          {[0, 1, 2, 3].map((i) => <line key={i} x1={i * 270 + 135} y1={1080} x2={i * 270 + 135} y2={floor} {...S} strokeWidth={5} />)}
+          <rect x={0} y={floor} width={1080} height={1920 - floor} fill="#7A8796" />
+          <line x1={0} y1={floor} x2={1080} y2={floor} {...S} />
+        </>
+      );
+      break;
+    }
+    case 'counter':
+      g = (
+        <>
+          <rect x={0} y={0} width={1080} height={1920} fill="#CFE6F5" opacity={0.92} />
+          {Array.from({length: 13}, (_, i) => <line key={'v' + i} x1={i * 90} y1={0} x2={i * 90} y2={floor} stroke="#9CC3DE" strokeWidth={4} />)}
+          {Array.from({length: 18}, (_, i) => <line key={'h' + i} x1={0} y1={i * 90} x2={1080} y2={i * 90} stroke="#9CC3DE" strokeWidth={4} />)}
+          <rect x={120} y={260} width={840} height={760} rx={40} fill="#BFDDF2" {...S} strokeWidth={10} />
+          <path d="M200 340 L 360 300 M200 420 L 460 350" stroke="#FFFFFF" strokeWidth={18} strokeLinecap="round" opacity={0.7} />
+          {/* potted plant + soap */}
+          <rect x={110} y={floor - 170} width={110} height={130} rx={12} fill="#F4F0E6" {...S} />
+          {[-40, -10, 20, 50].map((a, i) => <path key={i} d={`M165 ${floor - 170} q ${a} -120 ${a * 2} -200`} stroke="#3B8C3A" strokeWidth={14} fill="none" strokeLinecap="round" />)}
+          <rect x={860} y={floor - 110} width={110} height={80} rx={30} fill="#F7C1DE" {...S} />
+          {/* wooden counter top */}
+          <path d={`M0 ${floor - 40} L 1080 ${floor - 40} L 1080 1920 L 0 1920 Z`} fill="#B5784A" {...S} />
+          <path d={`M0 ${floor - 40} L 1080 ${floor - 40} L 1080 ${floor + 10} L 0 ${floor + 10} Z`} fill="#D9A06B" {...S} />
+          {Array.from({length: 6}, (_, i) => <path key={i} d={`M${i * 200} ${floor + 60} q 100 20 200 0`} stroke="#8A5A34" strokeWidth={5} fill="none" />)}
+        </>
+      );
+      over = (
+        <>
+          <Steam t={t} n={5} o={0.12} />
+          <rect width={1080} height={1920} fill="url(#coolG)" />
+        </>
+      );
+      break;
+    case 'porch':
+      g = (
+        <>
+          <rect x={0} y={0} width={1080} height={1920} fill="#9ED2F2" opacity={0.75} />
+          <g transform="translate(860 380)">
+            {Array.from({length: 12}, (_, i) => <path key={i} d="M0 -110 L -12 -170 L 12 -170 Z" fill="#FFD23F" {...S} strokeWidth={4} transform={`rotate(${i * 30 + t * 10})`} />)}
+            <circle r={90} fill="#FFE47A" {...S} strokeWidth={8} />
+          </g>
+          {/* terrace house */}
+          <path d="M0 620 L 540 420 L 1080 620 L 1080 640 L 0 640 Z" fill="#C2573A" {...S} />
+          <rect x={0} y={640} width={1080} height={floor - 640} fill="#F4E3C3" {...S} />
+          <rect x={90} y={780} width={300} height={floor - 780} fill="#7A4E2A" {...S} />
+          <circle cx={350} cy={1240} r={14} fill="#F7D774" {...S} strokeWidth={4} />
+          <rect x={640} y={760} width={340} height={300} fill="#BFE0F6" {...S} strokeWidth={9} />
+          <line x1={810} y1={760} x2={810} y2={1060} {...S} />
+          {[700, 900].map((x) => (
+            <g key={x}>
+              <path d={`M${x - 50} ${floor - 10} L ${x + 50} ${floor - 10} L ${x + 36} ${floor - 120} L ${x - 36} ${floor - 120} Z`} fill="#D9925E" {...S} />
+              {[-30, 0, 30].map((a) => <ellipse key={a} cx={x + a} cy={floor - 170 + Math.abs(a)} rx={26} ry={60} fill="#3B8C3A" {...S} strokeWidth={5} transform={`rotate(${a + Math.sin(t * 2 + x) * 4} ${x} ${floor - 120})`} />)}
+            </g>
+          ))}
+          <rect x={0} y={floor} width={1080} height={1920 - floor} fill="#B9B2A4" />
+          <line x1={0} y1={floor} x2={1080} y2={floor} {...S} />
+        </>
+      );
+      over = <rect width={1080} height={1920} fill="url(#warmG)" opacity={0.3} style={{mixBlendMode: 'multiply'}} />;
       break;
     case 'laundry':
       g = (

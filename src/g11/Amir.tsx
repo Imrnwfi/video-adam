@@ -7,8 +7,8 @@ import {staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export const INK = '#14161C';
 type P = [number, number];
-export type AExpr = 'normal' | 'smile' | 'grin' | 'shock' | 'shout' | 'disgust' | 'confused' | 'sad' | 'wink' | 'sniff' | 'proud';
-export type AOutfit = 'singlet' | 'baju' | 'tee';
+export type AExpr = 'normal' | 'smile' | 'grin' | 'shock' | 'shout' | 'disgust' | 'confused' | 'sad' | 'wink' | 'sniff' | 'proud' | 'worry';
+export type AOutfit = 'singlet' | 'baju' | 'tee' | 'kemeja';
 export type AProp = 'none' | 'deo' | 'gosmell' | 'towel' | 'perfume';
 export const AHAND = {
   down: [[165, 560], [335, 560]],
@@ -31,6 +31,8 @@ export const AHAND = {
   stop: [[165, 560], [470, 190]],
   grab: [[60, 360], [470, 330]],
   towelHead: [[150, 60], [350, 60]],
+  wave: [[165, 560], [410, 150]],
+  rub: [[105, 40], [195, 350]],
 } satisfies Record<string, [P, P]>;
 export type AHandK = keyof typeof AHAND;
 export type APose = {t: number; h: AHandK};
@@ -53,6 +55,9 @@ export type AmirProps = {
   stink?: number; // green stink waves 0..1
   green?: number; // face tint (disgust) 0..1
   friend?: boolean; // friend variant
+  bottom?: 'kain' | 'slack';
+  hair?: 'spiky' | 'neat' | 'quiff';
+  skinTone?: string;
   shadow?: boolean;
   seed?: number;
 };
@@ -63,7 +68,8 @@ const mix = (a: string, b: string, k: number) => {
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * k).toString(16).padStart(2, '0')).join('');
 };
 
-export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h: 'down'}], talk, outfit = 'singlet', prop = 'none', propSrc = 'gosmell11/original.png', look = 0, turn = 0, lean = 0, tilt = 0, walk = 0, sweat = 0, hot = 0, stink = 0, green = 0, friend, shadow = true, seed = 0}) => {
+export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h: 'down'}], talk, outfit = 'singlet', prop = 'none', propSrc = 'gosmell11/original.png', look = 0, turn = 0, lean = 0, tilt = 0, walk = 0, sweat = 0, hot = 0, stink = 0, green = 0, friend, bottom = 'kain', hair, skinTone, shadow = true, seed = 0}) => {
+  if (expr === 'worry') expr = 'sad';
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
@@ -84,7 +90,7 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
   const wb = walk ? Math.abs(Math.sin(wph)) * -10 : 0;
   const jit = hn === 'shout' ? Math.sin(t * 40) * 3 : 0;
   const scr = hn === 'scratch' ? Math.sin(t * 18) * 9 : 0;
-  const pat = hn === 'pat' ? Math.sin(t * 14) * 10 : 0;
+  const pat = hn === 'pat' ? Math.sin(t * 14) * 10 : hn === 'rub' ? Math.sin(t * 24) * 30 : 0;
   const shk = hn === 'shake' ? Math.sin(t * 36) * 22 : 0;
   const swing = walk ? Math.sin(wph) * 26 : 0;
   const Lp = lerp(prev[0], cur[0]);
@@ -97,11 +103,13 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
   const T = Math.max(-1, Math.min(1, turn));
   const dx = T * 26;
 
-  const skin0 = friend ? '#A86A3F' : '#B97B4C';
+  const skin0 = skinTone ?? (friend ? '#A86A3F' : '#B97B4C');
+  const hairK = hair ?? (friend ? 'neat' : 'spiky');
+  const sleeved = outfit === 'baju' || outfit === 'kemeja';
   const skin = skin0;
   const face = mix(skin0, '#8DBF5A', green * 0.45);
-  const skinSh = friend ? '#8A522C' : '#98603A';
-  const top = outfit === 'baju' ? '#FBFBF7' : outfit === 'tee' ? (friend ? '#7A4FBF' : '#F28C38') : '#FBFBF7';
+  const skinSh = mix(skin0, '#3A1E0E', 0.22);
+  const top = outfit === 'kemeja' ? '#F3F7FC' : outfit === 'baju' ? '#FBFBF7' : outfit === 'tee' ? (friend ? '#7A4FBF' : '#F28C38') : '#FBFBF7';
   const topSh = outfit === 'tee' ? (friend ? '#5E3A99' : '#C96A22') : '#D5DCE6';
   const wet = outfit === 'tee' ? (friend ? '#4A2E7A' : '#B3561A') : '#AFC6DE';
   const S = {stroke: INK, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
@@ -147,7 +155,7 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
   const armShapes = (H: P, side: number): {shapes: Sh[]; hand: P; ang: number; E: P} => {
     const {Sh: A, E, H: Hc} = ik(H, side);
     const sk: Sh[] = [];
-    const sl = outfit === 'baju';
+    const sl = sleeved;
     const tee = outfit === 'tee';
     // bare skin base
     sk.push({d: quad(A, E, 27, 23), fill: skin});
@@ -175,12 +183,12 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
     </g>
   );
   const Hand: React.FC<{p: P; ang: number; side: number; pose: string}> = ({p, ang, side, pose}) => {
-    const fist = ['spray', 'pat', 'shake', 'hold', 'holdUp', 'sniff', 'towelHead', 'grab'].includes(pose) && side > 0;
+    const fist = ['spray', 'pat', 'rub', 'shake', 'hold', 'holdUp', 'sniff', 'towelHead', 'grab'].includes(pose) && side > 0;
     const thumbUp = pose === 'thumbs' && side > 0;
     const pointy = (pose === 'point' || pose === 'stop' || pose === 'two') && side > 0;
     return (
       <g transform={`translate(${p[0]} ${p[1]}) rotate(${ang})`}>
-        {outfit === 'baju' && <rect x={-27} y={-22} width={54} height={14} rx={6} fill={top} {...S} strokeWidth={6} />}
+        {sleeved && <rect x={-27} y={-22} width={54} height={14} rx={6} fill={top} {...S} strokeWidth={6} />}
         {thumbUp ? (
           <g transform={`rotate(${-ang}) translate(0 10)`}>
             <rect x={-26} y={-4} width={52} height={46} rx={16} fill={skin} {...S} strokeWidth={7} />
@@ -317,6 +325,18 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
       </defs>
       {shadow && <ellipse cx={250} cy={985} rx={150 - (walk ? Math.abs(Math.sin(wph)) * 10 : 0)} ry={22} fill="#06142E" opacity={0.35} />}
       <g transform={`translate(0 ${wb}) rotate(${lean} 250 ${hy + 560}) translate(250 ${hy + 780}) scale(${1 + sq + breathe} ${1 - sq + breathe}) translate(-250 ${-(hy + 780)})`}>
+{bottom === 'slack' ? (<>
+        {/* legs: slack trousers + shoes */}
+        {[200, 300].map((x, j) => (
+          <g key={x} transform={`translate(${walk ? Math.sin(wph + j * Math.PI) * 18 : 0} ${-(j ? footR : footL)})`}>
+            <path d={`M${x - 46} ${hy + 370} L ${x + 46} ${hy + 370} L ${x + 38} ${hy + 772} L ${x - 38} ${hy + 772} Z`} fill={j ? '#3A424E' : '#454E5C'} {...S} strokeWidth={7} />
+            <path d={`M${x + (j ? -6 : 6)} ${hy + 420} L ${x + (j ? -4 : 4)} ${hy + 760}`} stroke="#2A3038" strokeWidth={4} />
+            <path d={`M${x - 44 + T * 10} ${hy + 794} Q ${x - 44} ${hy + 768} ${x + T * 8} ${hy + 764} Q ${x + 52} ${hy + 768} ${x + 52 + T * 12} ${hy + 794} Z`} fill="#1E1A18" {...S} strokeWidth={7} />
+          </g>
+        ))}
+        <rect x={158} y={hy + 352} width={184} height={30} rx={6} fill="#2A2420" {...S} strokeWidth={6} />
+        <rect x={236 + dx * 0.3} y={hy + 354} width={30} height={26} rx={4} fill="#C9A24A" {...S} strokeWidth={4} />
+</>) : (<>
         {/* legs + kain pelikat */}
         {[195, 305].map((x, j) => (
           <g key={x} transform={`translate(${walk ? Math.sin(wph + j * Math.PI) * 16 : 0} ${-(j ? footR : footL)})`}>
@@ -329,6 +349,7 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
         <path d={`M${300} ${hy + 380} L ${340 + kainSway} ${hy + 720} L ${300 + kainSway} ${hy + 720} Z`} fill="#000" opacity={0.18} />
         <path d={`M170 ${hy + 352} Q 250 ${hy + 340} 330 ${hy + 352} L 334 ${hy + 384} Q 250 ${hy + 372} 166 ${hy + 384} Z`} fill={friend ? '#2C3C6C' : '#245640'} {...S} strokeWidth={7} />
         <path d={`M${226 + T * 30} ${hy + 380} q 18 30 -4 56 q 26 -10 34 -40`} fill={friend ? '#2C3C6C' : '#245640'} {...S} strokeWidth={6} />
+</>)}
         {/* torso */}
         {outfit === 'baju' ? (
           <path d={`M156 ${hy + 128} Q 250 ${hy + 104} 344 ${hy + 128} L 352 ${hy + 420} Q 250 ${hy + 436} 148 ${hy + 420} Z`} fill={top} {...S} strokeWidth={8} />
@@ -350,6 +371,16 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
               <circle key={k} cx={250 + dx * 0.4 + 10} cy={hy + 166 + k * 32} r={6} fill="#D9A441" {...S} strokeWidth={3} />
             ))}
             <path d={`M180 ${hy + 300} q 20 40 10 110 M320 ${hy + 300} q -18 40 -6 112`} stroke={topSh} strokeWidth={6} fill="none" strokeLinecap="round" />
+          </>
+        )}
+        {outfit === 'kemeja' && (
+          <>
+            <path d={`M${T > 0 ? 158 : 300} ${hy + 130} L ${T > 0 ? 166 : 334} ${hy + 370} L ${T > 0 ? 200 : 296} ${hy + 370} Z`} fill={topSh} />
+            <path d={`M${250 + dx * 0.4} ${hy + 130} L ${250 + dx * 0.4} ${hy + 368}`} {...S} strokeWidth={4} />
+            {[0, 1, 2, 3, 4].map((k) => <circle key={k} cx={258 + dx * 0.4} cy={hy + 160 + k * 46} r={5} fill="#FFFFFF" {...S} strokeWidth={3} />)}
+            <path d={`M${206 + dx * 0.4} ${hy + 104} L ${250 + dx * 0.4} ${hy + 136} L ${232 + dx * 0.4} ${hy + 162} Z M${294 + dx * 0.4} ${hy + 104} L ${250 + dx * 0.4} ${hy + 136} L ${268 + dx * 0.4} ${hy + 162} Z`} fill="#FFFFFF" {...S} strokeWidth={6} />
+            <rect x={282 + dx * 0.3} y={hy + 190} width={40} height={44} rx={4} fill="none" stroke={topSh} strokeWidth={5} />
+            <path d={`M190 ${hy + 330} q 60 18 120 0`} stroke={topSh} strokeWidth={5} fill="none" />
           </>
         )}
         {outfit === 'tee' && (
@@ -381,7 +412,9 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
           )}
           {/* hair */}
           <g transform={`translate(${dx * 0.35} 0)`}>
-            {friend ? (
+            {hairK === 'quiff' ? (
+              <path d={`M164 ${hy - 26} Q 150 ${hy - 120} 200 ${hy - 150} Q 250 ${hy - 196} 320 ${hy - 160} Q 352 ${hy - 130} 338 ${hy - 26} Q 330 ${hy - 86} 300 ${hy - 96} Q 250 ${hy - 104} 220 ${hy - 90} Q 186 ${hy - 82} 164 ${hy - 26} Z`} fill="#20160F" {...S} strokeWidth={7} />
+            ) : hairK === 'neat' ? (
               <path d={`M166 ${hy - 30} Q 160 ${hy - 140} 250 ${hy - 144} Q 342 ${hy - 140} 334 ${hy - 30} Q 320 ${hy - 90} 280 ${hy - 92} Q 230 ${hy - 70} 190 ${hy - 86} Q 172 ${hy - 70} 166 ${hy - 30} Z`} fill="#1A1410" {...S} strokeWidth={7} />
             ) : (
               <path d={`M164 ${hy - 20} L 150 ${hy - 90} L 182 ${hy - 104} L 172 ${hy - 150} L 216 ${hy - 140} L 222 ${hy - 180} L 256 ${hy - 150} L 286 ${hy - 182} L 296 ${hy - 140} L 340 ${hy - 150} L 324 ${hy - 104} L 352 ${hy - 86} L 336 ${hy - 20} Q 320 ${hy - 70} 290 ${hy - 76} L 270 ${hy - 96} L 250 ${hy - 74} L 220 ${hy - 96} L 206 ${hy - 70} Q 176 ${hy - 66} 164 ${hy - 20} Z`} fill="#1A1410" {...S} strokeWidth={7} />
@@ -406,7 +439,7 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
         {/* arms: ink pass + fill pass (merged), then hands */}
         {twoPass(L.shapes, 'L')}
         {twoPass(R.shapes, 'R')}
-        {lUp && sweat > 0 && wetBlob(outfit === 'baju' ? 168 : 172, hy + 168, 0.65, sweat * (outfit === 'singlet' ? 0 : 1))}
+        {lUp && sweat > 0 && wetBlob(sleeved ? 168 : 172, hy + 168, 0.65, sweat * (outfit === 'singlet' ? 0 : 1))}
         {lUp && outfit === 'singlet' && <path d={`M150 ${hy + 150} q 14 10 30 4 M156 ${hy + 168} q 12 8 26 2`} stroke="#2A1E14" strokeWidth={5} fill="none" strokeLinecap="round" />}
         {rUp && outfit === 'singlet' && <path d={`M350 ${hy + 150} q -14 10 -30 4`} stroke="#2A1E14" strokeWidth={5} fill="none" strokeLinecap="round" />}
         <Hand p={L.hand} ang={L.ang} side={-1} pose={hn} />

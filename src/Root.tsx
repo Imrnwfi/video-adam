@@ -22,6 +22,7 @@ import {PDRN5_S, Pdrn5Video} from './Pdrn5';
 import {GLOW8_S, Glow8Video} from './Glow8';
 import {HAWA8_S, Hawa8Video} from './Hawa8';
 import {GOSMELL11_S, GoSmell11Video} from './GoSmell11';
+import {GOSMELL12_S, GoSmell12Video} from './GoSmell12';
 import {AZTK9_S, Aztk9Video} from './Aztk9';
 import {SOLAT10_S, Solat10Video} from './Solat10';
 import {WUDUK10_S, Wuduk10Video} from './Wuduk10';
@@ -148,6 +149,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Glow8" component={Glow8Video} durationInFrames={Math.round(GLOW8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Hawa8" component={Hawa8Video} durationInFrames={Math.round(HAWA8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="GoSmell11" component={GoSmell11Video} durationInFrames={Math.round(GOSMELL11_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="GoSmell12" component={GoSmell12Video} durationInFrames={Math.round(GOSMELL12_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Sleep5" component={Sleep5Video} durationInFrames={Math.round(SLEEP5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium5" component={Magnesium5Video} durationInFrames={Math.round(MAG5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
