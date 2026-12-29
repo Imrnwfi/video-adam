@@ -18,7 +18,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh' | 'ice' | 'warm' | 'clear' | 'studio';
+export type Env = 'day' | 'golden' | 'night' | 'dawn' | 'tent' | 'room' | 'roomNight' | 'skin' | 'cafe' | 'mall' | 'toilet' | 'tint' | 'cafeEve' | 'med' | 'medBW' | 'pastel' | 'gut' | 'dull' | 'fresh' | 'ice' | 'warm' | 'clear' | 'studio' | 'xray';
 export type Cam = {pos: THREE.Vector3; look: THREE.Vector3; fov: number};
 export const W = 1080,
   H = 1920;
@@ -71,6 +71,7 @@ const ENV: Record<Env, {top: string; hor: string; fog: string; dens: number; sun
   ice: {top: '#000', hor: '#000', fog: '#EAF4FF', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#CFE0F2', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   clear: {top: '#000', hor: '#000', fog: '#FFF4EA', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#E8D2C0', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   studio: {top: '#000', hor: '#000', fog: '#0A0C16', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#C8D4FF', hemiG: '#14101A', hemiI: 0.35, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
+  xray: {top: '#000', hor: '#000', fog: '#090305', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFE2DA', hemiG: '#2B0B14', hemiI: 0.35, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   warm: {top: '#000', hor: '#000', fog: '#FFF4EA', dens: 0.0, sun: '#fff', sunI: 0, sunP: [0, 10, 0], hemiS: '#FFFFFF', hemiG: '#E8D2C0', hemiI: 0.6, exp: 1.0, moon: false, sunDisk: false, fireOn: false},
   roomNight: {top: '#1C2744', hor: '#4E5E84', fog: '#2C3754', dens: 0.008, sun: '#8EA4FF', sunI: 0.45, sunP: [-14, 22, 18], hemiS: '#5A6A98', hemiG: '#2A2018', hemiI: 0.32, exp: 1.0, moon: true, sunDisk: false, fireOn: false},
 };
@@ -267,6 +268,7 @@ const GR: Record<Env, {lift: [number, number, number]; gain: [number, number, nu
   warm: {lift: [0.01, 0.005, 0.0], gain: [1.03, 1.0, 0.95], sat: 1.1, con: 1.06, vig: 0.26},
   clear: {lift: [0.0, 0.0, 0.0], gain: [1.02, 1.0, 0.97], sat: 1.05, con: 1.04, vig: 0.12},
   studio: {lift: [0.01, 0.012, 0.03], gain: [1.03, 1.0, 1.0], sat: 1.04, con: 1.06, vig: 0.42},
+  xray: {lift: [0.012, 0.0, 0.004], gain: [1.04, 1.0, 0.98], sat: 1.02, con: 1.1, vig: 0.62},
 };
 // ao: optional ground-truth ambient occlusion pass; bloom: optional override of the bloom strength
 export const Post: React.FC<{cam: Cam; env: Env; t: number; ao?: number; bloom?: number}> = ({cam, env, t, ao, bloom: bloomOverride}) => {
