@@ -517,8 +517,9 @@ const Logo: React.FC<{s: number}> = ({s}) => (
 );
 const End: React.FC<{t: number}> = ({t}) => {
   const lg = sp(t, T.end + 0.15, 9, 150, 0.7);
-  const bd = sp(t, 27.4, 10, 160);
-  const shine = (((t - 27.8) % 1.6) + 1.6) % 1.6 / 1.6;
+  const BITE = 27.47; // crunch SFX onset
+  const bt = t - BITE;
+  const squash = bt > 0 ? Math.exp(-bt * 7) * Math.sin(bt * 40) * 0.06 : 0;
   return (
     <AbsoluteFill style={{background: WHITE, overflow: 'hidden'}}>
       <Floaters t={t} seed="end" n={14} colors={[ORANGE, NAVY]} op={0.35} />
@@ -526,23 +527,34 @@ const End: React.FC<{t: number}> = ({t}) => {
         <Ribbon t={t} t0={T.end} dur={1.2} color="#FDE3CC" width={120} d={(w) => `M 1500 -100 C ${1300 + w * 60} 300, ${1900 - w * 60} 500, 1650 1200`} />
         <Ribbon t={t} t0={T.end + 0.2} dur={1.2} color="#E4E8F6" width={120} d={(w) => `M 1780 -100 C ${1600 - w * 50} 400, ${2100 + w * 50} 600, 1900 1200`} />
         <Ribbon t={t} t0={T.end + 0.1} dur={1.2} color="#FDE3CC" width={100} d={(w) => `M -100 900 C ${200 + w * 40} 700, ${250 - w * 40} 1100, 500 1200`} />
-        <div style={{position: 'absolute', left: 430, top: 300 + Math.sin(t * 2) * 10, transform: `scale(${lg * (1 + 0.02 * beat(t))}) rotate(${(1 - Math.min(1, lg)) * -25 + Math.sin(t * 1.4) * 2.5}deg)`}}>
-          <Logo s={1} />
-        </div>
-        <KText t={t} at={T.end + 0.35} words={['BiteHaus']} size={56} color={ORANGE} x={820} y={330} align="left" id="e0" pop={0} />
-        <KText t={t} at={25.8} words={['Your', 'dessert.']} size={104} color={INK} x={820} y={420} align="left" id="e1" stagger={0.15} />
-        <KText t={t} at={26.74} words={['Your', 'way.']} size={104} color={ORANGE} x={820} y={530} align="left" id="e2" stagger={0.15} />
-        {t > 27.3 && (
-          <div style={{position: 'absolute', left: 0, right: 0, top: 760, display: 'flex', justifyContent: 'center', transform: `translateY(${(1 - Math.min(1, bd)) * 50}px) scale(${0.8 + 0.2 * bd})`, opacity: Math.min(1, bd * 1.5)}}>
-            <div style={{position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 22, background: '#F3F5FC', border: '2px solid #E1E5F3', borderRadius: 999, padding: '18px 40px', fontFamily: F, fontWeight: 600, fontSize: 34, color: INK}}>
-              <span style={{color: ORANGE, fontWeight: 800}}>★ 4.89 / 5</span>
-              <span>UAT Satisfaction</span>
-              <span style={{color: '#A0A6C2'}}>·</span>
-              <span>Built with Flutter & Laravel</span>
-              {t > 27.8 && <div style={{position: 'absolute', top: 0, bottom: 0, left: `${-30 + shine * 160}%`, width: '22%', background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.9), transparent)'}} />}
-            </div>
+        <div style={{position: 'absolute', left: 390, top: 370 + Math.sin(t * 2) * 10, transform: `scale(${lg * (1 + 0.02 * beat(t)) * (1 - squash)}, ${lg * (1 + 0.02 * beat(t)) * (1 + squash)}) rotate(${(1 - Math.min(1, lg)) * -25 + Math.sin(t * 1.4) * 2.5}deg)`}}>
+          <div style={{position: 'relative', width: 340, height: 340, borderRadius: 80, overflow: 'hidden', boxShadow: '0 30px 60px rgba(31,43,92,0.3)'}}>
+            <Img src={staticFile('bitehaus/logo.jpg')} style={{width: '100%', height: '100%'}} />
+            {/* bite taken out of the top-right corner on the crunch */}
+            {bt > 0 &&
+              [
+                [318, 22, 58],
+                [262, -8, 46],
+                [350, 82, 46],
+              ].map(([x, y, r], i) => {
+                const k = sp(t, BITE + i * 0.02, 14, 400, 0.4);
+                return <div key={i} style={{position: 'absolute', left: x - r * k, top: y - r * k, width: 2 * r * k, height: 2 * r * k, borderRadius: '50%', background: WHITE}} />;
+              })}
           </div>
-        )}
+          {bt > 0 &&
+            bt < 1.2 &&
+            Array.from({length: 14}, (_, i) => {
+              const ang = -Math.PI * 0.15 - random(`cr${i}`) * Math.PI * 0.7;
+              const v = 280 + random(`cv${i}`) * 380;
+              const x = 330 + Math.cos(ang) * v * bt;
+              const y = 30 + Math.sin(ang) * v * bt + 900 * bt * bt;
+              const sz = 8 + random(`cs${i}`) * 14;
+              return <div key={i} style={{position: 'absolute', left: x, top: y, width: sz, height: sz * 0.8, borderRadius: '40%', background: i % 3 ? '#D9A066' : '#B87A40', transform: `rotate(${bt * 600 * (i % 2 ? 1 : -1)}deg)`, opacity: 1 - lin(bt, 0.8, 1.2)}} />;
+            })}
+        </div>
+        <KText t={t} at={T.end + 0.35} words={['BiteHaus']} size={56} color={ORANGE} x={820} y={420} align="left" id="e0" pop={0} />
+        <KText t={t} at={25.8} words={['Your', 'dessert.']} size={110} color={INK} x={820} y={515} align="left" id="e1" stagger={0.15} />
+        <KText t={t} at={26.74} words={['Your', 'way.']} size={110} color={ORANGE} x={820} y={630} align="left" id="e2" stagger={0.15} />
       </Cam>
     </AbsoluteFill>
   );
