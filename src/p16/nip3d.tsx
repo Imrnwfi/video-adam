@@ -529,22 +529,39 @@ const getMel = () => {
   // melanocyte: body + branching dendrites up between front-row cells
   const body = blob(40, 48, (d) => {
     const s = 1 + 0.18 * Math.sin(d.x * 5) * Math.cos(d.y * 4) + (fbm(d.x * 3, d.y * 3, d.z * 3, 3) - 0.5) * 0.3;
-    return [MEL_X + d.x * 0.34 * s, 0.25 + d.y * 0.24 * s, 2.05 + d.z * 0.26 * s];
+    return [MEL_X + d.x * 0.42 * s, 0.25 + d.y * 0.27 * s, 2.05 + d.z * 0.3 * s];
   });
   const dPaths: THREE.CatmullRomCurve3[] = [];
   const DG: THREE.BufferGeometry[] = [];
+  let seed = 0;
   const dend = (a: V3, b: V3, mid: V3, r0: number, depth: number) => {
-    const c = cat([a, mid, b]);
-    dPaths.push(c);
-    DG.push(tubeR([a, mid, b], (u) => r0 * (1 - 0.7 * u) + 0.008, 24, 8));
+    // 6-point wavy path → soft, curving, finger-like process (not a straight stick)
+    const pts: V3[] = [];
+    const d = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const side = V(-d.y, d.x, 0).normalize();
+    for (let i = 0; i <= 5; i++) {
+      const u = i / 5;
+      const q = i < 3 ? V(...a).lerp(V(...mid), u / 0.5) : V(...mid).lerp(V(...b), (u - 0.5) / 0.5);
+      const w = Math.sin(u * Math.PI) * (0.06 + 0.05 * rr(seed + i)) * (rr(seed) > 0.5 ? 1 : -1) * Math.sin(u * 5 + seed);
+      q.add(side.clone().multiplyScalar(w)).add(V(0, 0, (rr(seed + i + 9) - 0.5) * 0.08 * u));
+      pts.push(q.toArray() as V3);
+    }
+    seed += 7;
+    dPaths.push(cat(pts));
+    DG.push(tubeR(pts, (u) => r0 * (1 - 0.55 * u) * (1 + 0.18 * Math.sin(u * 9 + seed)) + 0.022, 48, 12));
+    // rounded, slightly swollen tip
+    const tr = r0 * 0.32 + 0.022;
+    DG.push(put(new THREE.SphereGeometry(1, 16, 12), b, [0, 0, 0], [tr * 1.15, tr * 1.3, tr * 1.1]));
     if (depth > 0)
       for (const s of [-1, 1]) {
-        const e: V3 = [b[0] + s * 0.32, b[1] + 0.32, b[2] + (rr(b[0] * 9 + s) - 0.5) * 0.1];
-        dend(b, e, [(b[0] + e[0]) / 2 + s * 0.04, (b[1] + e[1]) / 2 + 0.05, (b[2] + e[2]) / 2], r0 * 0.55, depth - 1);
+        const ang = 0.55 + rr(seed + s) * 0.35;
+        const len = 0.28 + rr(seed + s * 3) * 0.14;
+        const e: V3 = [b[0] + s * Math.sin(ang) * len, b[1] + Math.cos(ang) * len, b[2] + (rr(b[0] * 9 + s) - 0.5) * 0.12];
+        dend(b, e, [(b[0] + e[0]) / 2 + s * 0.05, (b[1] + e[1]) / 2 + 0.06, (b[2] + e[2]) / 2], r0 * 0.6, depth - 1);
       }
   };
   for (const [dx, dy] of [[-0.9, 0.55], [-0.35, 0.8], [0.3, 0.85], [0.85, 0.5], [1.3, 0.25]] as [number, number][])
-    dend([MEL_X + dx * 0.25, 0.32, 2.08], [MEL_X + dx, 0.32 + dy, 2.08], [MEL_X + dx * 0.6, 0.32 + dy * 0.45, 2.12], 0.07, 1);
+    dend([MEL_X + dx * 0.2, 0.3, 2.08], [MEL_X + dx * 0.95, 0.32 + dy * 0.95, 2.08], [MEL_X + dx * 0.5 + 0.06 * Math.sign(dx), 0.32 + dy * 0.5, 2.13], 0.085, 1);
   // capillary loops in dermal papillae
   const CG: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 7; i++) {
@@ -557,7 +574,8 @@ const getMel = () => {
     return [x, 0.18 + 0.16 * Math.sin((x - MEL_X) * 2.6) * Math.cos(z * 1.7) + (fbm(x * 2, z * 2, 1, 2) - 0.5) * 0.1, z];
   });
   // granules: instanced
-  const gran = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshPhysicalMaterial({color: '#3A1E10', roughness: 0.3, clearcoat: 0.8, envMapIntensity: 0.8}), 900);
+  const gran = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({color: '#FFFFFF', roughness: 0.85, metalness: 0, envMapIntensity: 0.25}), 900);
+  for (let i = 0; i < 900; i++) gran.setColorAt(i, lerpC([[0, '#5A3020'], [0.5, '#7A4A2E'], [1, '#9A6640']], rr(i + 333)));
   MEL = {cells, gran, dend: merge(DG), body, caps: merge(CG), mem, dPaths, tint};
   return MEL;
 };
@@ -566,7 +584,7 @@ export const Mel: React.FC<{t: number; pig: number; t0: number; capK: number}> =
   const MM = getMel();
   const M = useMemo(
     () => ({
-      body: new THREE.MeshPhysicalMaterial({color: '#4A2418', roughness: 0.35, clearcoat: 0.7, sheen: 0.5, sheenColor: new THREE.Color('#B06A4A'), bumpMap: noiseTex(), bumpScale: 1.5, emissive: '#2A0E06', emissiveIntensity: 0.5}),
+      body: new THREE.MeshPhysicalMaterial({color: '#6A3A26', roughness: 0.55, clearcoat: 0.15, sheen: 0.8, sheenRoughness: 0.6, sheenColor: new THREE.Color('#C88A66'), transmission: 0.15, thickness: 0.3, bumpMap: noiseTex(), bumpScale: 0.6, emissive: '#2A0E06', emissiveIntensity: 0.35}),
       cap: new THREE.MeshPhysicalMaterial({color: '#C4121E', roughness: 0.3, clearcoat: 0.8, emissive: '#6A0008', emissiveIntensity: 0.6}),
       mem: new THREE.MeshPhysicalMaterial({color: '#E9B3A6', roughness: 0.4, clearcoat: 0.4, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false}),
       derm: tissue({col: '#F0A8A0', vcol: '#9A2030', a: 0.5, base: 0.4, pw: 1.4, nsc: 5, vein: 0.35, fib: 30, fibDir: [1, 0.3, 0.2], spec: 0.2}),
@@ -598,8 +616,8 @@ export const Mel: React.FC<{t: number; pig: number; t0: number; capK: number}> =
       const a = rr(i + 13) * Math.PI * 2, rad = Math.sqrt(rr(i + 14)) * 0.16;
       p = V(x + rad * Math.cos(a), y + rad * Math.sin(a) * 0.7, 1.24 + 0.36 + 0.02 * rr(i));
     }
-    const s = 0.026 + rr(i + 9) * 0.014;
-    m4.compose(p, new THREE.Quaternion(), V(s, s, s));
+    const s = 0.02 + rr(i + 9) * 0.012;
+    m4.compose(p, new THREE.Quaternion().setFromEuler(new THREE.Euler(rr(i + 41) * 3, rr(i + 42) * 3, rr(i + 43) * 3)), V(s * 1.6, s, s));
     MM.gran.setMatrixAt(n++, m4);
   }
   MM.gran.count = n;
@@ -789,7 +807,7 @@ void main(){
   gcol=mix(gcol,vec3(0.8,0.45,0.3),smoothstep(0.08,0.0,wg.y-wg.x));
   gcol=mix(gcol,vec3(1.0,0.78,0.3),smoothstep(0.28,0.1,wg.x)*0.6*(0.6+0.4*oil));
   c=mix(c,gcol,gl);
-  float du=smoothstep(0.14,0.08,abs(p.x+0.05*sin(p.y*3.0)))*step(-0.6,p.y)*step(p.y,topY(0.0,0.0)-0.02);
+  float du=0.55*smoothstep(0.1,0.05,abs(p.x+0.04*sin(p.y*3.0)))*step(-0.6,p.y)*step(p.y,topY(0.0,0.0)-0.02);
   c=mix(c,mix(vec3(0.95,0.72,0.4),vec3(1.0,0.82,0.35),oil),du);
   c=mix(epi,c,smoothstep(0.05,0.1,d));
   float sp=pow(max(dot(n,normalize(L+v)),0.0),40.0);
@@ -803,7 +821,7 @@ export const montSPt = (k: 'gland' | 'bump' | 'oil') => {
 };
 export const Mont: React.FC<{t: number; t0: number; oil: number; aroma: number}> = ({t, t0, oil, aroma}) => {
   const soft = useSoft();
-  const M = useMemo(() => ({sec: montMat(), skin: new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: 0.5, sheen: 0.45, sheenColor: new THREE.Color('#FFB8A8'), clearcoat: 0.2, bumpMap: noiseTex(), bumpScale: 0.6, envMapIntensity: 0.5}), drop: new THREE.MeshPhysicalMaterial({color: NC.oil, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, emissive: '#5A3000', emissiveIntensity: 0.6, envMapIntensity: 1.2, transparent: true})}), []);
+  const M = useMemo(() => ({sec: montMat(), skin: new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: 0.5, sheen: 0.45, sheenColor: new THREE.Color('#FFB8A8'), clearcoat: 0.2, bumpMap: noiseTex(), bumpScale: 0.6, envMapIntensity: 0.5}), drop: new THREE.MeshPhysicalMaterial({color: NC.oil, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, emissive: '#5A3000', emissiveIntensity: 0.35, envMapIntensity: 0.8, transparent: true, opacity: 0.85}), ductW: new THREE.MeshPhysicalMaterial({color: '#F4D9B8', roughness: 0.3, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false})}), []);
   const G = useMemo(() => {
     const ty = (x: number, z: number) => 0.32 * Math.exp(-(x * x + z * z) / 0.35) + 0.03 * Math.sin(x * 3) * Math.cos(z * 2);
     const top = grid(160, 80, (u, v) => {
@@ -838,17 +856,20 @@ export const Mont: React.FC<{t: number; t0: number; oil: number; aroma: number}>
       <mesh geometry={G.front} material={M.sec} />
       <mesh geometry={G.side} material={M.sec} />
       {/* oil droplets rising through the duct and pooling on the tubercle */}
+      <mesh position={[MONT_X + 0.02, -0.08, 1.53]} material={M.ductW} renderOrder={6}>
+        <cylinderGeometry args={[0.085, 0.11, 1.0, 20, 1, true]} />
+      </mesh>
       {oil > 0.01 &&
-        Array.from({length: 14}, (_, i) => {
-          const u = ((t - t0) * 0.3 + i / 14) % 1;
+        Array.from({length: 6}, (_, i) => {
+          const u = ((t - t0) * 0.22 + i / 6) % 1;
           const y = -0.55 + u * 1.15;
           const out = u > 0.75;
           const spread = out ? (u - 0.75) * 4 : 0;
           const a = rr(i) * Math.PI * 2;
           const p: V3 = [MONT_X + 0.02 + spread * 0.5 * Math.cos(a), out ? 0.38 + 0.04 * spread : y, out ? 0.2 + 0.6 * spread * Math.sin(a) + 1.1 * (1 - spread) : 1.53];
-          const s = (0.07 + rr(i + 5) * 0.04) * oil * (out ? 1 - spread * 0.4 : 1);
+          const s = (0.045 + rr(i + 5) * 0.015) * oil * (out ? 1.3 - spread * 0.5 : 1);
           return (
-            <mesh key={i} position={p} scale={[s, s * (out ? 0.6 : 1.15), s]} material={M.drop}>
+            <mesh key={i} position={p} scale={[s, s * (out ? 0.45 : 1.25), s]} material={M.drop}>
               <sphereGeometry args={[1, 16, 12]} />
             </mesh>
           );
@@ -899,7 +920,8 @@ export const Emb: React.FC<{t: number; k: number; line: number; dna: number; dna
   const G = useMemo(() => {
     const cv = SPINE();
     const body = sweep(cv, 90, 32, (u, a) => {
-      const R = EMBR(u) * Math.sqrt(Math.max(0, Math.min(1, (1 - u) / 0.06))) * (1 + 0.04 * Math.sin(a * 3 + u * 40));
+      const cap = Math.sqrt(Math.max(0, Math.min(1, u / 0.05)));
+      const R = EMBR(u) * cap * Math.sqrt(Math.max(0, Math.min(1, (1 - u) / 0.06))) * (1 + 0.04 * Math.sin(a * 3 + u * 40));
       return [R * Math.cos(a), R * Math.sin(a) * 0.9];
     });
     // limb buds
@@ -958,7 +980,19 @@ export const Emb: React.FC<{t: number; k: number; line: number; dna: number; dna
       (i % 2 ? bp : bp2).push(tubeR([A.toArray() as V3, A.clone().lerp(M, 0.5).toArray() as V3, M.toArray() as V3], () => 0.04, 6, 6));
       (i % 2 ? bp2 : bp).push(tubeR([M.toArray() as V3, M.clone().lerp(B, 0.5).toArray() as V3, B.toArray() as V3], () => 0.04, 6, 6));
     }
-    return {body, buds: merge([bud(0.3, 0.28), bud(0.66, 0.26)]), som: merge(som), mline, nip: buds, cord, s1, s2, bp: merge(bp), bp2: merge(bp2)};
+    // big rounded head (brain vesicles) over the cranial end + 3 pharyngeal arches under it
+    const hp = cv.getPointAt(0.05);
+    const head = merge([
+      put(new THREE.SphereGeometry(1, 40, 28), hp.toArray() as V3, [0, 0, 0.35], [1.05, 0.95, 0.88]),
+      put(new THREE.SphereGeometry(1, 28, 20), hp.clone().add(V(-0.35, 0.35, 0)).toArray() as V3, [0, 0, 0], [0.62, 0.55, 0.6]),
+      ...[0, 1, 2].map((i) => {
+        const q = cv.getPointAt(0.11 + i * 0.035);
+        const tg = cv.getTangentAt(0.11 + i * 0.035);
+        const nrm = V(-tg.y, tg.x, 0).normalize().multiplyScalar(-1);
+        return put(new THREE.SphereGeometry(1, 16, 12), q.add(nrm.multiplyScalar(EMBR(0.11) * 0.7)).toArray() as V3, [0, 0, 0], [0.2, 0.13, 0.42]);
+      }),
+    ]);
+    return {head, body, buds: merge([bud(0.3, 0.28), bud(0.66, 0.26)]), som: merge(som), mline, nip: buds, cord, s1, s2, bp: merge(bp), bp2: merge(bp2)};
   }, []);
   const M = useMemo(
     () => ({
@@ -987,6 +1021,8 @@ export const Emb: React.FC<{t: number; k: number; line: number; dna: number; dna
       </group>
       <mesh geometry={G.body} material={M.bodyIn} renderOrder={3} />
       <mesh geometry={G.body} material={M.body} renderOrder={5} />
+      <mesh geometry={G.head} material={M.bodyIn} renderOrder={3} />
+      <mesh geometry={G.head} material={M.body} renderOrder={5} />
       <mesh geometry={G.buds} material={M.bodyIn} renderOrder={3} />
       <mesh geometry={G.som} material={M.som} renderOrder={4} />
       <mesh geometry={G.cord} material={M.cord} renderOrder={4} />
