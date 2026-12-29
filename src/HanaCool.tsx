@@ -44,15 +44,15 @@ const T = {
 type St = 'fa' | 'fb' | 'sec' | 'gag' | 'bat' | 'bath';
 type Shot = {t0: number; st: St; keys: Key[]};
 const SHOTS: Shot[] = [
-  {t0: T.hook, st: 'fa', keys: [[0, [0.6, 2.6, 12.5], [0, 0.4, 2], 42], [T.red, [1.4, 3.0, 13], [0, 0.2, 1], 42]]},
+  {t0: T.hook, st: 'fa', keys: [[0, [2.8, 2.3, -7.8], [0, 0.4, -11.5], 40], [0.95, [2.8, 2.3, 2.6], [0, 0.4, -1.8], 40], [T.red, [2.6, 3.2, 11], [0, 0.3, 5], 42]]},
   {t0: T.red, st: 'fa', keys: [[T.red, [2.2, 4.0, 11], [0, 0.0, 1], 40], [T.red + 2.2, [0.5, 2.8, 8.5], [0, 0, 1.5], 40], [T.sec, [-1.2, 1.8, 6.4], [0, 0.0, 1.5], 40]]},
   {t0: T.sec, st: 'sec', keys: [[T.sec, [SEC_X + 4.5, 3.2, 15], [SEC_X, -1.2, 0], 38], [T.sec + 3, [SEC_X + 1.5, 2.0, 12.5], [SEC_X, -1.0, 0.5], 38], [T.tip, [SEC_X - 2.5, 1.6, 11.5], [SEC_X, -1.0, 1], 38]]},
-  {t0: T.tip, st: 'sec', keys: [[T.tip, [SEC_X + 3.0, 1.6, 3.8], [SEC_X + 0.8, 0.3, 0], 36], [T.gag, [SEC_X + 1.9, 0.85, 1.6], [SEC_X + 0.8, 0.32, 0], 36]]},
+  {t0: T.tip, st: 'sec', keys: [[T.tip, [SEC_X + 3.0, 1.8, 3.8], [SEC_X + 0.8, 0.42, 0], 36], [T.gag, [SEC_X + 1.7, 1.05, 1.5], [SEC_X + 0.8, 0.45, 0], 36]]},
   {t0: T.gag, st: 'gag', keys: [[T.gag, [GAG_X + 4, 4.5, 9], [GAG_X, 0.6, 0], 40], [T.bat, [GAG_X - 1.5, 2.6, 6.5], [GAG_X, 0.7, 0], 40]]},
   {t0: T.bat, st: 'bat', keys: [[T.bat, [BAT_X + 1.2, 2.4, 10], [BAT_X, 1.0, 0.6], 40], [T.straw, [BAT_X - 0.6, 1.6, 7.0], [BAT_X, 0.9, 0.8], 40]]},
   {t0: T.straw, st: 'fa', keys: [[T.straw, [2.6, 3.2, 7.5], [0, 0, 0.5], 40], [T.water, [0.6, 2.0, 4.8], [0, 0, 0.8], 40]]},
   {t0: T.water, st: 'fb', keys: [[T.water, [FB + 1.5, 4.2, 10.5], [FB, 0.6, 1], 42], [T.pus, [FB - 1.5, 4.6, 9.5], [FB, 0.6, 1], 42]]},
-  {t0: T.pus, st: 'fa', keys: [[T.pus, [2.8, 2.4, 6.8], [0.6, 0.2, 1.5], 38], [T.flag, [1.8, 1.6, 4.8], [0.6, 0.3, 1.5], 38]]},
+  {t0: T.pus, st: 'fa', keys: [[T.pus, [2.0, 1.4, 4.2], [0.6, 0.1, 1.5], 36], [T.flag, [1.3, 0.8, 2.8], [0.6, 0.12, 1.5], 36]]},
   {t0: T.flag, st: 'fa', keys: [[T.flag, [2.2, 2.6, 10.5], [0, 0.6, 3.6], 40], [T.rev, [0.6, 2.0, 9.0], [0, 0.6, 3.6], 40]]},
   {t0: T.rev, st: 'bath', keys: [[T.rev, [BATH_X - 1.5, 3.2, 14], [BATH_X + 0.3, 2.6, 0], 40], [T.cream, [BATH_X + 0.6, 2.9, 11.5], [BATH_X + 0.6, 2.7, 0], 40]]},
   {t0: T.cream, st: 'fb', keys: [[T.cream, [FB + 2, 4.6, 10.5], [FB, 0.3, 1], 42], [T.timer, [FB - 1.2, 5.0, 10.0], [FB, 0.3, 1], 42]]},
@@ -109,7 +109,7 @@ const World: React.FC<{t: number; cam: Cam}> = ({t, cam}) => {
       {st === 'fa' && (
         <>
           <Field t={t} cx={FA} razor={razorU} red={si === 1 ? ss(wt(1, 'bintik') - 0.6, wt(1, 'bintik') + 0.8, t) : si === 6 ? 1 : si === 8 ? 0.6 : si === 9 ? 0.5 : 0} strawberry={si === 6 ? ss(wt(5, 'strawberry') - 0.8, wt(5, 'strawberry'), t) : 0} pus={si === 8 ? ss(T.pus + 0.2, T.pus + 1.2, t) : 0} />
-          {si === 0 && razorU > 0 && razorU < 1 && <Razor p={[0, 0.25, razorZ(razorU)]} r={[0, Math.PI, 0]} s={0.7} />}
+          {si === 0 && razorU > 0 && razorU < 1 && <Razor p={[0, 0.25, razorZ(razorU)]} r={[0, Math.PI, 0]} s={0.38} />}
           {si === 9 && (
             <>
               <Cell p={[-0.9, 0.05, 3.8]} s={0.9} t={t} mood="tired" i={0} fan={false} lying={1} />
@@ -192,13 +192,13 @@ const Timer: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: 540, top: 640, transform: 'translate(-50%,-50%)', opacity: k, textAlign: 'center'}}>
       <svg width={400} height={400} viewBox="-200 -200 400 400">
-        <circle r={R + 22} fill="rgba(20,40,60,0.55)" />
+        <circle r={R + 26} fill="rgba(8,24,40,0.86)" stroke="#FFFFFF" strokeWidth={4} />
         <circle r={R} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth={22} />
         <circle r={R} fill="none" stroke={coarse ? '#FFFFFF' : ICE} strokeWidth={22} strokeLinecap="round" strokeDasharray={`${sweep * 2 * Math.PI * R} 2000`} transform="rotate(-90)" />
         <text y={-8} textAnchor="middle" fontFamily="Montserrat" fontWeight={900} fontSize={86} fill="#FFFFFF">{coarse ? '8–10' : '5–8'}</text>
         <text y={52} textAnchor="middle" fontFamily="Montserrat" fontWeight={800} fontSize={40} fill="#FFFFFF">MINIT</text>
       </svg>
-      <div style={{fontFamily: 'Montserrat', fontWeight: 900, fontSize: 46, color: '#FFFFFF', WebkitTextStroke: '6px rgba(10,20,30,0.85)', paintOrder: 'stroke', marginTop: -6}}>{coarse ? 'BULU KASAR' : 'BULU HALUS'}</div>
+      <div style={{fontFamily: 'Montserrat', fontWeight: 900, fontSize: 50, color: '#FFFFFF', WebkitTextStroke: '9px rgba(8,24,40,0.95)', paintOrder: 'stroke', marginTop: -6}}>{coarse ? 'BULU KASAR' : 'BULU HALUS'}</div>
       {warn && <div style={{marginTop: 14, display: 'inline-block', background: '#E0262E', color: '#FFFFFF', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 38, padding: '10px 26px', borderRadius: 999, transform: `scale(${0.9 + 0.1 * Math.sin(t * 10)})`}}>⚠ MAKS. 10 MINIT</div>}
     </div>
   );
@@ -328,7 +328,7 @@ export const HanaCoolVideo: React.FC<{watermark?: string; watermarkOpacity?: num
       </ThreeCanvas>
       {/* labels with leader lines */}
       <Tag t={t} cam={pc} at={wt(2, 'lapisan')} until={T.tip} p={secPt('cor')} text="LAPISAN ATAS KULIT" dx={-120} dy={-330} />
-      <Tag t={t} cam={pc} at={wt(3, 'keras') - 0.2} until={T.gag} p={V(SEC_X + 0.8, 0.45, 0)} text="HUJUNG TUMPUL & KERAS" dx={-60} dy={-320} />
+      <Tag t={t} cam={pc} at={wt(3, 'keras') - 0.2} until={T.gag} p={V(SEC_X + 0.8, 0.56, 0)} text="HUJUNG TUMPUL & KERAS" dx={-60} dy={-320} />
       <Tag t={t} cam={pc} at={T.gag + 0.3} until={T.bat} p={gagPt()} text="GESEL!" dx={180} dy={-300} color="#FFB070" />
       <Tag t={t} cam={pc} at={wt(10, 'lembutkan')} until={T.timer} p={V(FB + 2, 1.2, 1)} text="BULU JADI LEMBUT" dx={-120} dy={-330} color={ICE} />
       {/* big text beats */}
@@ -368,7 +368,7 @@ export const HanaCoolVideo: React.FC<{watermark?: string; watermarkOpacity?: num
       <AbsoluteFill style={{background: '#FFFFFF', opacity: flash * 0.55, pointerEvents: 'none'}} />
       <AbsoluteFill style={{background: '#000000', opacity: fade}} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
-      <Audio src={staticFile('hanacool/voice.mp3')} />
+      <Audio src={staticFile('hanacool/audio.mp3')} />
     </AbsoluteFill>
   );
 };

@@ -5,7 +5,7 @@ import React, {useMemo} from 'react';
 import * as THREE from 'three';
 import {useLoader} from '@react-three/fiber';
 import {staticFile} from 'remotion';
-import {useSoft, grid, merge, put, noiseTex, fbm, rr, ss, V, NOISE_GLSL, VS} from '../x15/xray3d';
+import {useSoft, grid, merge, put, noiseTex, fbm, rr, ss, V, NOISE_GLSL, VS, tubeR} from '../x15/xray3d';
 
 type V3 = [number, number, number];
 // make a height-field face upward (grid() winding depends on u/v orientation)
@@ -87,19 +87,66 @@ const hairMat = () => {
 };
 // blunt cut stub (shaved hair): straight cylinder with cuticle ridges, pivot at base
 const stubGeo = () => {
-  const g = new THREE.CylinderGeometry(0.92, 1, 1, 16, 12, false);
+  const g = new THREE.CylinderGeometry(1, 1, 1, 28, 60, false);
   g.translate(0, 0.5, 0);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const y = p.getY(i);
     const a = Math.atan2(p.getZ(i), p.getX(i));
-    const ridge = 1 + 0.05 * Math.max(0, Math.sin(y * 40 + a * 0.5));
-    p.setX(i, p.getX(i) * ridge);
-    p.setZ(i, p.getZ(i) * ridge);
+    // overlapping cuticle scales: fine sawtooth steps with wavy scale edges, very low amplitude
+    const ph = y * 60 + 0.35 * Math.sin(a * 3 + y * 7);
+    const saw = ph - Math.floor(ph);
+    const k = y > 0.985 ? 1 : 1 + 0.006 * saw - 0.003;
+    p.setX(i, p.getX(i) * k);
+    p.setZ(i, p.getZ(i) * k);
   }
   g.computeVertexNormals();
   return g;
 };
+// close-up cut hair: slightly oval shaft with a cuticle-scale texture, oblique blunt cut with a ragged rim
+const cuticleTex = () => {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 1024;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#4A2B1B';
+  g.fillRect(0, 0, 256, 1024);
+  for (let row = 0; row < 46; row++) {
+    const y0 = row * 22.5;
+    // each scale edge: a wavy lighter rim with a soft shadow under it
+    for (const [dy, col, w] of [[3, 'rgba(15,6,2,0.55)', 4], [0, 'rgba(170,120,80,0.55)', 2]] as [number, string, number][]) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      for (let x = 0; x <= 256; x += 4) {
+        const y = y0 + dy + 5 * Math.sin((x / 256) * Math.PI * 2 * 3 + row * 1.7) + 3 * Math.sin((x / 256) * Math.PI * 2 * 7 + row);
+        if (x === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+const cutStubGeo = () => {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 64, 60, false);
+  g.translate(0, 0.5, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
+    const r = Math.hypot(x, z), a = Math.atan2(z, x);
+    let ny = y;
+    if (y > 0.999) ny = 1 + 0.14 * x + (0.022 * Math.sin(a * 11) + 0.012 * Math.sin(a * 23 + 1)) * r ** 6;
+    else ny = y * (1 + 0.14 * x * y);
+    p.setXYZ(i, x, ny, z * 0.84);
+  }
+  g.computeVertexNormals();
+  return g;
+};
+
 // natural (uncut) hair: thick at the root, tapering smoothly to a fine point, gently curved
 const hairGeo = () => {
   const g = new THREE.CylinderGeometry(1, 1, 1, 14, 40, false);
@@ -171,7 +218,7 @@ export const Field: React.FC<FieldP> = (P) => {
       pore: new THREE.MeshStandardMaterial({color: '#1A0A06', roughness: 0.9}),
       halo: new THREE.MeshBasicMaterial({color: '#E0402A', transparent: true, opacity: 0.6, depthWrite: false}),
       water: new THREE.MeshPhysicalMaterial({color: '#CDEBF2', roughness: 0.04, transmission: 0.9, thickness: 0.6, ior: 1.33, transparent: true, opacity: 0.28, clearcoat: 1, envMapIntensity: 1.2, depthWrite: false}),
-      cream: new THREE.MeshPhysicalMaterial({color: '#DDEFF8', roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.15, sheen: 0.8, sheenColor: new THREE.Color('#BFE3F5'), envMapIntensity: 0.9, transmission: 0.05}),
+      cream: new THREE.MeshPhysicalMaterial({color: '#9FD4F0', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 1, sheenColor: new THREE.Color('#6FC8FF'), envMapIntensity: 1.5, specularIntensity: 1, iridescence: 0.25, emissive: '#0A2A40', emissiveIntensity: 0.25}),
       pus: new THREE.MeshPhysicalMaterial({color: '#F3E2A6', roughness: 0.3, clearcoat: 1, emissive: '#3A2A00', emissiveIntensity: 0.2}),
       metal: new THREE.MeshPhysicalMaterial({color: '#E8EEF4', metalness: 1, roughness: 0.12, envMapIntensity: 1.4}),
     }),
@@ -292,17 +339,8 @@ export const Field: React.FC<FieldP> = (P) => {
       )}
       {/* cream coat: thick glossy blobs at the hair bases, removed behind the spatula */}
       {cream > 0.01 && <Cream cx={cx} k={cream} wipeX={wipeX} t={t} mat={M.cream} />}
-      {/* pustule */}
-      {pus > 0.01 && (
-        <group position={[cx + 0.6, groundH(cx + 0.6, 1.5), 1.5]} scale={pus}>
-          <mesh material={M.bump} scale={[1.3, 0.75, 1.3]}>
-            <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          </mesh>
-          <mesh material={M.pus} position={[0, 0.62, 0]} scale={[0.42, 0.3, 0.42]}>
-            <sphereGeometry args={[1, 24, 16]} />
-          </mesh>
-        </group>
-      )}
+      {/* pustule: inflamed papule rising out of the skin, creamy whitehead at the top, red flush fading into the skin */}
+      {pus > 0.01 && <Pustule x={cx + 0.6} z={1.5} k={pus} t={t} />}
       {/* new blade fly-by: bright single blade with a light streak */}
       {blade >= 0 && blade <= 1 && (
         <group position={[cx - 9 + 18 * blade, 2.2 + Math.sin(blade * Math.PI) * 0.8, 0.5]} rotation={[0.3, 0.6, -0.25]}>
@@ -314,6 +352,43 @@ export const Field: React.FC<FieldP> = (P) => {
           </sprite>
         </group>
       )}
+    </group>
+  );
+};
+
+const Pustule: React.FC<{x: number; z: number; k: number; t: number}> = ({x, z, k}) => {
+  const soft = useSoft();
+  const g = useMemo(() => {
+    const H = (r: number) => 0.5 * Math.exp(-((r / 0.78) ** 2.6)) + 0.13 * Math.sqrt(Math.max(0, 1 - (r / 0.34) ** 2));
+    const geo = grid(96, 48, (u, v) => {
+      const a = u * Math.PI * 2, r = 1.25 * v;
+      const wob = 1 + 0.05 * Math.sin(a * 3) + 0.03 * Math.sin(a * 7);
+      const rr_ = r * wob;
+      return [Math.cos(a) * rr_, H(r) - 0.14 + (fbm(Math.cos(a) * r * 3, Math.sin(a) * r * 3, 5, 3) - 0.5) * 0.02, Math.sin(a) * rr_];
+    });
+    up(geo);
+    const pos = geo.attributes.position;
+    const col = new Float32Array(pos.count * 3);
+    const skin = new THREE.Color('#DDA286'), red = new THREE.Color('#CC4A38'), head = new THREE.Color('#F2DFA8'), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getX(i), pos.getZ(i));
+      c.copy(skin).lerp(red, ss(0.8, 0.3, r) * 0.85);
+      c.lerp(head, ss(0.36, 0.12, r) * 0.95);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return geo;
+  }, []);
+  const mat = useMemo(() => new THREE.MeshPhysicalMaterial({vertexColors: true, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.3, bumpMap: noiseTex(), bumpScale: 1.2}), []);
+  const y = groundH(x, z) - 0.04;
+  return (
+    <group position={[x, y, z]} scale={0.5}>
+      <mesh geometry={g} material={mat} scale={[1, k, 1]} />
+      {/* tiny hair stub at the follicle opening */}
+      <mesh position={[0.05, 0.72 * k, 0.02]} rotation={[0, 0, 0.25]}>
+        <cylinderGeometry args={[0.025, 0.03, 0.12, 10]} />
+        <meshStandardMaterial color="#2B1A12" roughness={0.5} />
+      </mesh>
     </group>
   );
 };
@@ -341,35 +416,75 @@ const Cream: React.FC<{cx: number; k: number; wipeX: number; t: number; mat: THR
 
 /* ================= giant razor ================= */
 export const Razor: React.FC<{p: V3; r: V3; s?: number}> = ({p, r, s = 1}) => {
+  const G = useMemo(() => {
+    // cartridge housing: rounded-rect profile extruded across the width, bevelled
+    const sh = new THREE.Shape();
+    const w = 1.25, h0 = 0.08, h1 = 0.62, rad = 0.26;
+    sh.moveTo(-w + rad, h0);
+    sh.lineTo(w - rad, h0);
+    sh.quadraticCurveTo(w, h0, w, h0 + rad);
+    sh.lineTo(w - 0.1, h1 - rad);
+    sh.quadraticCurveTo(w - 0.15, h1, w - 0.1 - rad, h1);
+    sh.lineTo(-w + 0.1 + rad, h1);
+    sh.quadraticCurveTo(-w + 0.15, h1, -w + 0.1, h1 - rad);
+    sh.lineTo(-w, h0 + rad);
+    sh.quadraticCurveTo(-w, h0, -w + rad, h0);
+    const house = new THREE.ExtrudeGeometry(sh, {depth: 8.4, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.12, bevelSegments: 6, curveSegments: 10});
+    house.translate(0, 0, -4.2);
+    house.rotateY(Math.PI / 2);
+    // comb guard: fine ribs along the front edge
+    const ribs: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 70; i++) ribs.push(put(new THREE.BoxGeometry(0.05, 0.08, 0.22), [-4.1 + i * 0.119, 0.06, -1.0]));
+    const neck = tubeR([[0, 0.55, 0.4], [0, 0.95, 1.4], [0, 1.45, 2.4]], (u) => 0.34 + 0.08 * u, 24, 18);
+    const handle = tubeR([[0, 1.35, 2.2], [0, 1.9, 4.2], [0, 2.3, 7], [0, 2.45, 10], [0, 2.35, 12.6]], (u) => 0.5 + 0.16 * Math.sin(u * Math.PI * 1.15) - 0.1 * Math.exp(-(((u - 0.3) / 0.1) ** 2)), 80, 28);
+    const grip = tubeR([[0, 2.0, 4.8], [0, 2.3, 7], [0, 2.42, 9]], (u) => 0.62 + 0.06 * Math.sin(u * Math.PI), 50, 28);
+    return {house, ribs: merge(ribs), neck, handle, grip};
+  }, []);
   const M = useMemo(
     () => ({
-      plastic: new THREE.MeshPhysicalMaterial({color: '#8FB9D8', roughness: 0.35, clearcoat: 0.7, envMapIntensity: 0.6}),
-      dark: new THREE.MeshPhysicalMaterial({color: '#2A3440', roughness: 0.4, clearcoat: 0.5}),
-      metal: new THREE.MeshPhysicalMaterial({color: '#DDE5EC', metalness: 1, roughness: 0.14, envMapIntensity: 1.3}),
-      strip: new THREE.MeshPhysicalMaterial({color: '#7CC8A8', roughness: 0.5, sheen: 0.5}),
+      shell: new THREE.MeshPhysicalMaterial({color: '#9CC6E4', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.9}),
+      dark: new THREE.MeshPhysicalMaterial({color: '#1C2630', roughness: 0.35, clearcoat: 0.6}),
+      chrome: new THREE.MeshPhysicalMaterial({color: '#EEF3F7', metalness: 1, roughness: 0.08, envMapIntensity: 1.6}),
+      blade: new THREE.MeshPhysicalMaterial({color: '#F4F8FB', metalness: 1, roughness: 0.05, envMapIntensity: 2}),
+      strip: new THREE.MeshPhysicalMaterial({color: '#8FE0C8', roughness: 0.15, transmission: 0.4, thickness: 0.3, clearcoat: 1}),
+      grip: new THREE.MeshPhysicalMaterial({color: '#F2F5F8', roughness: 0.6, sheen: 0.6, bumpMap: noiseTex(), bumpScale: 2}),
     }),
     [],
   );
   return (
     <group position={p} rotation={r} scale={s}>
-      {/* head */}
-      <mesh material={M.dark} position={[0, 0.35, 0]}>
-        <boxGeometry args={[9, 0.7, 2.6]} />
+      <mesh geometry={G.house} material={M.shell} />
+      {/* recessed blade bay + 3 razor-sharp blades with bright edges */}
+      <mesh material={M.dark} position={[0, 0.07, 0.05]}>
+        <boxGeometry args={[8.4, 0.04, 1.55]} />
       </mesh>
-      {[-0.55, 0, 0.55].map((z, i) => (
-        <mesh key={i} material={M.metal} position={[0, 0.02, z]} rotation={[0.25, 0, 0]}>
-          <boxGeometry args={[8.6, 0.05, 0.42]} />
+      {[-0.45, 0.05, 0.55].map((z, i) => (
+        <mesh key={i} material={M.blade} position={[0, 0.045, z]} rotation={[0.12, 0, 0]}>
+          <boxGeometry args={[8.3, 0.018, 0.2]} />
         </mesh>
       ))}
-      <mesh material={M.strip} position={[0, 0.1, -1.05]}>
-        <boxGeometry args={[8.6, 0.25, 0.45]} />
+      <mesh geometry={G.ribs} material={M.shell} />
+      {/* aloe lubricating strip */}
+      <mesh material={M.strip} position={[0, 0.12, 0.95]} rotation={[0, 0, Math.PI / 2]}>
+        <capsuleGeometry args={[0.17, 8.0, 8, 20]} />
       </mesh>
-      {/* handle */}
-      <mesh material={M.plastic} position={[0, 1.2, 6]} rotation={[-1.25, 0, 0]}>
-        <capsuleGeometry args={[0.75, 11, 8, 20]} />
+      <mesh material={M.chrome} position={[0, 0.66, 0]}>
+        <boxGeometry args={[7.6, 0.04, 0.34]} />
       </mesh>
-      <mesh material={M.plastic} position={[0, 0.85, 1.6]}>
-        <boxGeometry args={[2.2, 0.9, 1.8]} />
+      <mesh material={M.strip} visible={false}>
+        <capsuleGeometry args={[0.17, 8.0, 8, 20]} />
+      </mesh>
+      {/* chrome end clips */}
+      {[-4.15, 4.15].map((x) => (
+        <mesh key={x} material={M.chrome} position={[x, 0.35, 0]}>
+          <boxGeometry args={[0.14, 0.62, 2.7]} />
+        </mesh>
+      ))}
+      <mesh geometry={G.neck} material={M.chrome} />
+      <mesh geometry={G.handle} material={M.shell} />
+      <mesh geometry={G.grip} material={M.grip} />
+      <mesh material={M.chrome} position={[0, 2.35, 12.7]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.32, 0.06, 12, 32]} />
       </mesh>
     </group>
   );
@@ -433,17 +548,19 @@ export const Section: React.FC<{t: number; scrape: number; flakes: number; t0: n
     // hair shaft + follicle through the section (cut flush, stub only)
     const hair = merge([put(stubGeo(), [SEC_X + 0.8, -3.3, 2.6], [0, 0, 0.05], [0.26, 3.6, 0.26])]);
     const bulb = put(new THREE.SphereGeometry(1, 24, 16), [SEC_X + 0.72, -3.4, 2.6], [0, 0, 0], [0.42, 0.55, 0.42]);
-    // frayed keratin fibres at the cut end (wire-brush look)
+    // cut end: short keratin fibrils splaying out only at the rim of the blunt cut (same colour as the shaft)
     const fib: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 46; i++) {
-      const a = rr(i + 200) * Math.PI * 2, r = 0.2 * Math.sqrt(rr(i + 201));
-      const len = 0.18 + rr(i + 202) * 0.22;
-      const tilt = 0.15 + rr(i + 203) * 0.5;
-      fib.push(put(new THREE.CylinderGeometry(0.008, 0.014, 1, 5), [SEC_X + 0.8 + r * Math.cos(a) + Math.sin(a) * tilt * len * 0.5, 0.28 + len * 0.5, 0.0 + r * Math.sin(a) + Math.cos(a) * tilt * len * 0.5], [Math.cos(a) * tilt, 0, -Math.sin(a) * tilt], [1, len, 1]));
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + rr(i + 200) * 0.2, r = 0.14 + rr(i + 201) * 0.01;
+      const len = 0.02 + rr(i + 202) * 0.035;
+      const tilt = 0.2 + rr(i + 203) * 0.4;
+      const cx = SEC_X + 0.8 + r * Math.cos(a), cz = r * Math.sin(a);
+      fib.push(put(new THREE.ConeGeometry(0.008, 1, 4), [cx + Math.cos(a) * Math.sin(tilt) * len * 0.5, 0.545 + Math.cos(tilt) * len * 0.5, cz + Math.sin(a) * Math.sin(tilt) * len * 0.5], [Math.sin(a) * tilt, 0, -Math.cos(a) * tilt], [1, len, 1]));
     }
-    return {top, front, side, hair, bulb, fib: merge(fib)};
+    return {top, front, side, hair, bulb, fib: merge(fib), cut: cutStubGeo()};
   }, []);
-  const M = useMemo(() => ({sec: secMat(), top: skinMat(), hair: hairMat(), bulb: new THREE.MeshPhysicalMaterial({color: '#5A2A1A', roughness: 0.4, clearcoat: 0.4}), fib: new THREE.MeshPhysicalMaterial({color: '#3A2418', roughness: 0.35, clearcoat: 0.5}), flake: new THREE.MeshPhysicalMaterial({color: '#EBCDB4', roughness: 0.6, sheen: 0.5, side: THREE.DoubleSide, transparent: true})}), []);
+  const M = useMemo(() => ({sec: secMat(), top: skinMat(), hair: hairMat(), cut: (() => { const tx = cuticleTex(); const side = new THREE.MeshPhysicalMaterial({map: tx, bumpMap: tx, bumpScale: 3, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.6, sheenColor: new THREE.Color('#C08860'), envMapIntensity: 1}); const face = new THREE.MeshStandardMaterial({color: '#5A3624', roughness: 0.9, bumpMap: noiseTex(), bumpScale: 4}); return [side, face, face]; })(),
+    stub: new THREE.MeshPhysicalMaterial({color: '#4A2A1A', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, sheen: 0.8, sheenColor: new THREE.Color('#B07850'), envMapIntensity: 1.1, transmission: 0.08, thickness: 0.3}), bulb: new THREE.MeshPhysicalMaterial({color: '#5A2A1A', roughness: 0.4, clearcoat: 0.4}), fib: new THREE.MeshPhysicalMaterial({color: '#3A2418', roughness: 0.35, clearcoat: 0.5}), flake: new THREE.MeshPhysicalMaterial({color: '#EBCDB4', roughness: 0.6, sheen: 0.5, side: THREE.DoubleSide, transparent: true})}), []);
   const sx = -6 + 12 * scrape;
   M.sec.uniforms.scrapeX.value = scrape > 0 ? sx : -99;
   return (
@@ -453,15 +570,10 @@ export const Section: React.FC<{t: number; scrape: number; flakes: number; t0: n
       <mesh geometry={G.side} material={M.sec} />
       <mesh geometry={G.hair} material={M.hair} />
       <mesh geometry={G.bulb} material={M.bulb} />
-      {/* a big cut stub standing on the top surface for the close-up */}
-      <mesh geometry={useMemo(() => put(stubGeo(), [SEC_X + 0.8, -0.05, 0], [0, 0, 0], [0.22, 0.33, 0.22]), [])} material={M.hair} />
-      <mesh position={[SEC_X + 0.8, 0.285, 0]} scale={[0.2, 1, 0.2]}>
-        <cylinderGeometry args={[1, 1, 0.01, 20]} />
-        <meshStandardMaterial color="#8A5E40" roughness={0.8} bumpMap={noiseTex()} bumpScale={4} />
-      </mesh>
-      <mesh geometry={G.fib} material={M.fib} scale={[1, 1, 1]} visible={fray > 0.01} />
+      {/* the cut stub for the close-up: glossy keratin shaft, blunt flat cut, cortex + medulla visible on the face */}
+      <mesh geometry={G.cut} material={M.cut} position={[SEC_X + 0.8, -0.05, 0]} scale={[0.15, 0.58, 0.15]} rotation={[0, 0.5, 0]} />
       {/* razor scraping along x */}
-      {scrape > 0 && scrape < 1.05 && <Razor p={[SEC_X + sx, 0.05, 0]} r={[0, Math.PI / 2, 0]} s={0.55} />}
+      {scrape > 0 && scrape < 1.05 && <Razor p={[SEC_X + sx, 0.05, 0]} r={[0, -Math.PI / 2, 0]} s={0.55} />}
       {/* corneum flakes flying off behind the razor */}
       {flakes > 0.01 &&
         Array.from({length: 60}, (_, i) => {
@@ -940,12 +1052,14 @@ export const Bath: React.FC<{t: number; prod?: string; prodAspect?: number; razo
       )}
       {/* ice-blue splash ring on reveal */}
       {splash > 0.01 && splash < 1 &&
-        Array.from({length: 40}, (_, i) => {
-          const a = (i / 40) * Math.PI * 2;
-          const r = 0.5 + splash * 6 * (0.7 + 0.5 * rr(i + 900));
+        Array.from({length: 46}, (_, i) => {
+          const a = rr(i + 910) * Math.PI * 2;
+          const sp = 0.6 + 0.9 * rr(i + 911);
+          const r = 2.2 + Math.sqrt(splash) * 4.5 * sp;
+          const sz = (0.05 + 0.16 * rr(i + 912) ** 2) * (1 - splash * 0.8);
           return (
-            <mesh key={`s${i}`} material={M.ice} position={[BATH_X + 0.6 + Math.cos(a) * r, 2.6 + Math.sin(a) * r * 0.8 - splash * splash * 2, 1.4]} scale={0.18 * (1 - splash) + 0.05}>
-              <sphereGeometry args={[1, 10, 8]} />
+            <mesh key={`s${i}`} material={M.ice} position={[BATH_X + 0.6 + Math.cos(a) * r, ph / 2 + Math.sin(a) * r * 1.1 + 1.5 * splash * rr(i + 913) - 3 * splash * splash, -0.2 - rr(i + 914)]} scale={[sz, sz * (1 + 1.5 * sp * (1 - splash)), sz]} rotation={[0, 0, a - Math.PI / 2]}>
+              <sphereGeometry args={[1, 12, 8]} />
             </mesh>
           );
         })}
