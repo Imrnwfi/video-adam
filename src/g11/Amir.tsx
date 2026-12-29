@@ -228,8 +228,8 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
       case 'perfume':
         return (
           <g transform={`translate(${x} ${y - 26}) rotate(-35)`}>
-            <rect x={-32} y={-52} width={64} height={84} rx={16} fill="#F7B6D2" {...S} strokeWidth={7} />
-            <rect x={-10} y={-80} width={20} height={30} rx={4} fill="#D9A441" {...S} strokeWidth={6} />
+            <rect x={-32} y={-52} width={64} height={84} rx={16} fill="#F3C44F" {...S} strokeWidth={7} />
+            <rect x={-10} y={-80} width={20} height={30} rx={4} fill="#2B2B33" {...S} strokeWidth={6} />
             <path d="M-18 -36 L-14 18" stroke="#FFFFFF" strokeWidth={7} opacity={0.75} strokeLinecap="round" />
           </g>
         );

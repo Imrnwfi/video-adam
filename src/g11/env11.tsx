@@ -5,7 +5,7 @@ import {AbsoluteFill} from 'remotion';
 import {INK} from './Amir';
 
 const S = {stroke: INK, strokeWidth: 7, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const};
-export type EnvK = 'bath' | 'street' | 'kampung' | 'room' | 'stage' | 'lab' | 'laundry' | 'mirror' | 'office' | 'lrt' | 'counter' | 'porch';
+export type EnvK = 'bath' | 'street' | 'kampung' | 'room' | 'stage' | 'lab' | 'laundry' | 'mirror' | 'office' | 'lrt' | 'counter' | 'porch' | 'car' | 'mamak';
 
 const Steam: React.FC<{t: number; n?: number; o?: number}> = ({t, n = 9, o = 0.22}) => (
   <g>
@@ -277,6 +277,73 @@ export const Env: React.FC<{k: EnvK; t: number; floor?: number}> = ({k, t, floor
           <rect width={1080} height={1920} fill="url(#coolG)" />
         </>
       );
+      break;
+    case 'car': {
+      const sh = (t * 700) % 1600;
+      g = (
+        <>
+          {/* windscreen with passing road */}
+          <rect x={0} y={0} width={1080} height={1920} fill="#5E6B7A" />
+          <path d="M60 260 Q 540 180 1020 260 L 980 900 L 100 900 Z" fill="#9FD3F0" {...S} strokeWidth={10} />
+          <clipPath id="carW">
+            <path d="M60 260 Q 540 180 1020 260 L 980 900 L 100 900 Z" />
+          </clipPath>
+          <g clipPath="url(#carW)">
+            <path d="M100 900 L 480 620 L 600 620 L 980 900 Z" fill="#6D7783" />
+            {[0, 1, 2, 3].map((i) => {
+              const u = ((i * 400 + sh) % 1600) / 1600;
+              return <rect key={i} x={536 - 6 - u * 20} y={630 + u * 260} width={12 + u * 40} height={20 + u * 60} fill="#FFFFFF" opacity={0.9} />;
+            })}
+            {[0, 1, 2, 3, 4].map((i) => {
+              const u = ((i * 320 + sh) % 1600) / 1600;
+              return <g key={i}><rect x={420 - u * 520} y={420 - u * 120} width={40 + u * 120} height={200 + u * 200} fill="#4E7FB0" stroke={INK} strokeWidth={4} /><rect x={620 + u * 420} y={420 - u * 120} width={40 + u * 120} height={200 + u * 200} fill="#6E98C2" stroke={INK} strokeWidth={4} /></g>;
+            })}
+          </g>
+          <rect x={470} y={260} width={140} height={50} rx={12} fill="#2B3440" {...S} strokeWidth={5} />
+          {/* dashboard */}
+          <path d="M0 880 Q 540 820 1080 880 L 1080 1920 L 0 1920 Z" fill="#3A4452" {...S} />
+          <rect x={0} y={1120} width={1080} height={800} fill="#2B3440" />
+          {/* seats */}
+          <path d="M-40 1000 Q 120 960 280 1000 L 300 1920 L -40 1920 Z" fill="#7E5A3C" {...S} />
+          <path d="M800 1000 Q 960 960 1120 1000 L 1120 1920 L 780 1920 Z" fill="#7E5A3C" {...S} />
+          <g transform={`rotate(${Math.sin(t * 2.4) * 10} 540 300)`}>
+            <line x1={540} y1={310} x2={540} y2={420} stroke={INK} strokeWidth={5} />
+            <path d="M540 420 l 26 26 l -26 60 l -26 -60 Z" fill="#3DBE2A" {...S} strokeWidth={5} />
+          </g>
+          <rect x={0} y={floor} width={1080} height={1920 - floor} fill="#1F2630" />
+        </>
+      );
+      break;
+    }
+    case 'mamak':
+      g = (
+        <>
+          <rect x={0} y={0} width={1080} height={1920} fill="#F6E2B5" />
+          <rect x={0} y={0} width={1080} height={180} fill="#E9CB8F" {...S} />
+          {/* ceiling fan */}
+          <line x1={540} y1={180} x2={540} y2={290} stroke={INK} strokeWidth={10} />
+          <g transform={`translate(540 300) scale(1 0.28) rotate(${t * 600})`}>
+            {[0, 1, 2].map((i) => <path key={i} d="M0 0 L 30 -230 Q 0 -260 -30 -230 Z" fill="#E8E2D2" {...S} transform={`rotate(${i * 120})`} />)}
+          </g>
+          <circle cx={540} cy={300} r={24} fill="#B8C3CF" {...S} />
+          {/* menu board */}
+          <rect x={90} y={420} width={420} height={300} rx={16} fill="#2F6B3A" {...S} strokeWidth={9} />
+          {['ROTI CANAI', 'TEH TARIK', 'NASI LEMAK'].map((m, i) => <text key={m} x={120} y={500 + i * 80} fontFamily="Montserrat" fontWeight={900} fontSize={42} fill="#FFF6D8">{m}</text>)}
+          {/* green tiled lower wall */}
+          <rect x={0} y={960} width={1080} height={floor - 960} fill="#9ED6B0" {...S} />
+          {Array.from({length: 13}, (_, i) => <line key={i} x1={i * 90} y1={960} x2={i * 90} y2={floor} stroke="#6FB98A" strokeWidth={4} />)}
+          {/* table */}
+          <rect x={0} y={floor - 160} width={1080} height={40} fill="#E9EEF2" {...S} />
+          <rect x={60} y={floor - 120} width={30} height={120} fill="#B8C3CF" {...S} />
+          <rect x={990} y={floor - 120} width={30} height={120} fill="#B8C3CF" {...S} />
+          {/* teh tarik glass */}
+          <path d={`M860 ${floor - 330} L 960 ${floor - 330} L 950 ${floor - 160} L 870 ${floor - 160} Z`} fill="#D9A36B" {...S} />
+          <rect x={864} y={floor - 330} width={92} height={40} fill="#F6EBD8" opacity={0.9} />
+          <rect x={0} y={floor} width={1080} height={1920 - floor} fill="#C9B79A" />
+          <line x1={0} y1={floor} x2={1080} y2={floor} {...S} />
+        </>
+      );
+      over = <rect width={1080} height={1920} fill="url(#warmG)" opacity={0.25} />;
       break;
     case 'porch':
       g = (
