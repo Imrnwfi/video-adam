@@ -9,7 +9,7 @@ export const INK = '#14161C';
 type P = [number, number];
 export type AExpr = 'normal' | 'smile' | 'grin' | 'shock' | 'shout' | 'disgust' | 'confused' | 'sad' | 'wink' | 'sniff' | 'proud' | 'worry';
 export type AOutfit = 'singlet' | 'baju' | 'tee' | 'kemeja';
-export type AProp = 'none' | 'deo' | 'gosmell' | 'towel' | 'perfume';
+export type AProp = 'none' | 'deo' | 'gosmell' | 'towel' | 'perfume' | 'brush';
 export const AHAND = {
   down: [[165, 560], [335, 560]],
   hips: [[120, 470], [380, 470]],
@@ -20,7 +20,7 @@ export const AHAND = {
   pat: [[105, 40], [190, 345]],
   shout: [[150, 230], [350, 230]],
   point: [[165, 560], [480, 250]],
-  thumbs: [[165, 560], [385, 390]],
+  thumbs: [[165, 560], [440, 340]],
   hold: [[220, 470], [290, 470]],
   shrug: [[70, 400], [430, 400]],
   sniff: [[105, 40], [262, 262]],
@@ -33,6 +33,7 @@ export const AHAND = {
   towelHead: [[150, 60], [350, 60]],
   wave: [[165, 560], [410, 150]],
   rub: [[105, 40], [195, 350]],
+  scrub: [[150, 520], [330, 575]],
 } satisfies Record<string, [P, P]>;
 export type AHandK = keyof typeof AHAND;
 export type APose = {t: number; h: AHandK};
@@ -91,7 +92,7 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
   const jit = hn === 'shout' ? Math.sin(t * 40) * 3 : 0;
   const scr = hn === 'scratch' ? Math.sin(t * 18) * 9 : 0;
   const pat = hn === 'pat' ? Math.sin(t * 14) * 10 : hn === 'rub' ? Math.sin(t * 24) * 30 : 0;
-  const shk = hn === 'shake' ? Math.sin(t * 36) * 22 : 0;
+  const shk = hn === 'shake' ? Math.sin(t * 36) * 22 : hn === 'scrub' ? Math.sin(t * 22) * 45 : 0;
   const swing = walk ? Math.sin(wph) * 26 : 0;
   const Lp = lerp(prev[0], cur[0]);
   const Rp = lerp(prev[1], cur[1]);
@@ -237,6 +238,13 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
         return (
           <g transform={`translate(${x} ${y - 40}) rotate(${hn === 'spray' ? -50 : hn === 'shake' ? 0 : -6})`}>
             <image href={staticFile(propSrc)} x={-38} y={-140} width={76} height={276} />
+          </g>
+        );
+      case 'brush':
+        return (
+          <g transform={`translate(${x} ${y + 30}) rotate(-8)`}>
+            <rect x={-80} y={-24} width={160} height={46} rx={18} fill="#2F6FD8" {...S} strokeWidth={7} />
+            {Array.from({length: 8}, (_, i) => <line key={i} x1={-66 + i * 19} y1={22} x2={-66 + i * 19} y2={50} stroke="#FFFFFF" strokeWidth={6} />)}
           </g>
         );
       case 'towel':

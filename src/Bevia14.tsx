@@ -318,27 +318,23 @@ const SC: Sc[] = [
     cam: (u, t) => ({s: 1.06 + 0.05 * u, x: Math.sin(t * 23) * 7, y: Math.cos(t * 19) * 6, r: Math.sin(t * 11) * 0.8}),
     render: (t) => (
       <>
+        <A x={200} y={380} w={700} {...ZAK} expr="shout" turn={-0.55} tilt={-10} lean={16} poses={[{t: 0, h: 'scrub'}]} prop="brush" sweat={1} hot={0.5} />
         {/* basin */}
         <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-          <path d="M140 1360 L 940 1360 L 860 1620 L 220 1620 Z" fill="#4FA0E0" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
-          <ellipse cx={540} cy={1360} rx={400} ry={46} fill="#9FD3F0" stroke={INK} strokeWidth={10} />
-          {Array.from({length: 8}, (_, i) => <circle key={i} cx={240 + i * 85} cy={1340 - Math.abs(Math.sin(t * 3 + i)) * 40} r={18 + (i % 3) * 8} fill="#FFFFFF" stroke={INK} strokeWidth={4} opacity={0.9} />)}
-        </svg>
-        <A x={230} y={380} w={700} {...ZAK} expr="shout" turn={-0.55} tilt={-10} lean={14} poses={[{t: 0, h: 'rub'}]} sweat={1} hot={0.5} />
-        {/* blue brush scrubbing */}
-        <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
-          <g transform={`translate(${560 + Math.sin(t * 24) * 60} 1300) rotate(-20)`}>
-            <rect x={-90} y={-30} width={180} height={50} rx={18} fill="#2F6FD8" stroke={INK} strokeWidth={8} />
-            {Array.from({length: 9}, (_, i) => <line key={i} x1={-80 + i * 20} y1={20} x2={-80 + i * 20} y2={50} stroke="#FFFFFF" strokeWidth={6} />)}
-          </g>
+          <path d="M120 1330 L 960 1330 L 880 1640 L 200 1640 Z" fill="#4FA0E0" stroke={INK} strokeWidth={10} strokeLinejoin="round" />
+          <ellipse cx={540} cy={1330} rx={420} ry={40} fill="#9FD3F0" stroke={INK} strokeWidth={10} />
+          {/* white shirt soaking */}
+          <path d="M300 1320 q 120 -40 240 -6 q 60 30 160 8 l -20 40 q -200 30 -390 -10 Z" fill="#F4F6F8" stroke={INK} strokeWidth={6} />
+          <path d="M420 1322 q 40 10 80 2" stroke={'#E2C24A'} strokeWidth={14} strokeLinecap="round" />
+          {Array.from({length: 8}, (_, i) => <circle key={i} cx={180 + i * 100} cy={1300 - Math.abs(Math.sin(t * 3 + i)) * 40} r={18 + (i % 3) * 8} fill="#FFFFFF" stroke={INK} strokeWidth={4} opacity={0.9} />)}
         </svg>
       </>
     ),
     hud: (t) => (
       <>
-        <Pow t={t} at={wt(5, 'sental')} x={230} y={620} r={-6} text="SRAK!" c="#FFFFFF" />
-        <Pow t={t} at={wt(5, 'berus')} x={860} y={700} r={6} text="SRAK!" c="#FFFFFF" />
-        <Tag at={wt(5, 'hilang')} text="TAK HILANG" x={540} y={560} bg={RED} color="#FFFFFF" rot={-3} size={50} />
+        <Pow t={t} at={wt(5, 'sental')} x={190} y={980} r={-6} text="SRAK!" c="#FFFFFF" />
+        <Pow t={t} at={wt(5, 'berus')} x={880} y={1160} r={6} text="SRAK!" c="#FFFFFF" />
+        <Tag at={wt(5, 'hilang')} text="TAK HILANG" x={230} y={560} bg={RED} color="#FFFFFF" rot={-3} size={50} />
       </>
     ),
   },
