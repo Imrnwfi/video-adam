@@ -528,7 +528,7 @@ const End: React.FC<{t: number}> = ({t}) => {
         <Ribbon t={t} t0={T.end + 0.2} dur={1.2} color="#E4E8F6" width={120} d={(w) => `M 1780 -100 C ${1600 - w * 50} 400, ${2100 + w * 50} 600, 1900 1200`} />
         <Ribbon t={t} t0={T.end + 0.1} dur={1.2} color="#FDE3CC" width={100} d={(w) => `M -100 900 C ${200 + w * 40} 700, ${250 - w * 40} 1100, 500 1200`} />
         <div style={{position: 'absolute', left: 390, top: 370 + Math.sin(t * 2) * 10, transform: `scale(${lg * (1 + 0.02 * beat(t)) * (1 - squash)}, ${lg * (1 + 0.02 * beat(t)) * (1 + squash)}) rotate(${(1 - Math.min(1, lg)) * -25 + Math.sin(t * 1.4) * 2.5}deg)`}}>
-          <div style={{position: 'relative', width: 340, height: 340, borderRadius: 80, overflow: 'hidden', boxShadow: '0 30px 60px rgba(31,43,92,0.3)'}}>
+          <div style={{position: 'relative', width: 340, height: 340, borderRadius: 96, overflow: 'hidden', boxShadow: '0 30px 60px rgba(31,43,92,0.3)'}}>
             <Img src={staticFile('bitehaus/logo.jpg')} style={{width: '100%', height: '100%'}} />
             {/* bite taken out of the top-right corner on the crunch */}
             {bt > 0 &&
