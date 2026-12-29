@@ -155,7 +155,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="GoSmell12" component={GoSmell12Video} durationInFrames={Math.round(GOSMELL12_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="GoSmell13" component={GoSmell13Video} durationInFrames={Math.round(GOSMELL13_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Bevia14" component={Bevia14Video} durationInFrames={Math.round(BEVIA14_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
-    <Composition id="Xray15" component={Xray15Video} durationInFrames={Math.round(XRAY15_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Xray15" component={Xray15Video} durationInFrames={Math.round(XRAY15_S * 30)} {...common} defaultProps={{watermark: '_adamfitri_', watermarkOpacity: 0.92}} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Sleep5" component={Sleep5Video} durationInFrames={Math.round(SLEEP5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium5" component={Magnesium5Video} durationInFrames={Math.round(MAG5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
