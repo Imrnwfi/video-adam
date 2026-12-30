@@ -835,17 +835,17 @@ const BV: Shot[] = [
       <OpenBook spread="solatv2/b_s1.jpg" next="solatv2/b_s2.jpg" turn={lin(t, T_FLIP, T_FLIP + 0.8)} w={0.72} tilt={0.55} />
     </group>
   ), 0.25),
-  bookShot(58.2, 60.3, camPath([[58.2, [-0.25, 0.2, 0.9], [-0.06, 0.15, 0], 30], [60.3, [-0.15, 0.18, 0.75], [-0.06, 0.15, 0], 30]]), () => <ClosedBook which={BK} backCol="#2F7D3A" h={0.5} p={[0, 0, 0]} rot={[-0.06, 0.1, 0]} />),
+  bookShot(58.2, 60.3, camPath([[58.2, [-0.35, 0.3, 1.7], [0, 0.22, 0], 30], [60.3, [-0.2, 0.28, 1.5], [0, 0.22, 0], 30]]), () => <ClosedBook which={BK} backCol="#2F7D3A" h={0.5} p={[0, 0, 0]} rot={[-0.06, 0.1, 0]} />),
   bookShot(65.4, 999, camPath([[65.4, [0.0, 0.5, 2.2], [0.0, 0.26, 0], 32], [71.1, [0.0, 0.45, 1.85], [0.0, 0.26, 0], 32]]), () => (
     <>
       <ClosedBook which={BK} backCol="#2F7D3A" h={0.5} p={[0, 0, 0]} rot={[-0.07, -0.1, 0]} />
-      <Bookmark p={[0.36, 0.11, 0.1]} rot={[0, -0.3, -0.05]} color="#2F7D3A" accent="#F2D08A" />
     </>
   ), 0.3),
 ];
 const fix = (C: React.FC<S2.SP>, extra: Partial<S2.SP> = {}): Scene2 => (p) => <C {...p} {...extra} />;
 const PLAN: [number, number, Shot | Scene2][] = [
-  [0, 4.8, V.V1Wudu],
+  [0, 3.0, ((p) => <V.V0Hook {...p} crack={2.45} />) as Scene2],
+  [3.0, 4.8, V.V1Wudu],
   [4.8, 9.5, ((p) => <V.V2Cards {...p} cues={[2.74, 3.38, 3.92]} />) as Scene2],
   [9.5, 13.5, V.V3Kolah],
   [13.5, 17.2, V.V4Kitab],
@@ -856,8 +856,53 @@ const PLAN: [number, number, Shot | Scene2][] = [
   [36.5, 42.4, V.V9Doors],
   [42.4, 46.0, BV[0]],
   [46.0, 50.0, BV[1]],
-  [50.0, 55.2, BV[2]],
-  [55.2, 58.2, BV[3]],
+  [
+    50.0,
+    55.2,
+    ((p) => (
+      <V.PageZoom
+        {...p}
+        img="solatv2/p1.jpg"
+        keys={[[0, 527, 745, 0.72], [0.9, 527, 700, 0.8], [2.0, 527, 1140, 1.16], [5.2, 527, 1140, 1.24]]}
+        hls={[
+          {at: 0.5, x0: 335, y0: 322, x1: 608, y1: 366},
+          {at: 2.5, x0: 118, y0: 1068, x1: 315, y1: 1215, dur: 0.3},
+          {at: 3.45, x0: 326, y0: 1068, x1: 523, y1: 1215, dur: 0.3},
+          {at: 4.0, x0: 535, y0: 1068, x1: 732, y1: 1215, dur: 0.3},
+          {at: 4.5, x0: 744, y0: 1068, x1: 940, y1: 1215, dur: 0.3},
+        ]}
+      />
+    )) as Scene2,
+  ],
+  [
+    55.2,
+    57.0,
+    ((p) => (
+      <V.PageZoom
+        {...p}
+        img="solatv2/p3.jpg"
+        keys={[[0, 527, 600, 0.95], [0.6, 690, 556, 1.6], [1.8, 700, 560, 1.7]]}
+        hls={[{at: 0.75, x0: 520, y0: 535, x1: 935, y1: 558, dur: 0.4}]}
+        tag={{at: 1.05, x: 760, y: 640, text: '≈ 270 LITER'}}
+      />
+    )) as Scene2,
+  ],
+  [
+    57.0,
+    58.2,
+    ((p) => (
+      <V.PageZoom
+        {...p}
+        img="solatv2/p7.jpg"
+        keys={[[0, 527, 360, 1.02], [1.2, 527, 330, 1.14]]}
+        hls={[
+          {at: 0.3, x0: 112, y0: 172, x1: 940, y1: 265, dur: 0.25},
+          {at: 0.55, x0: 112, y0: 278, x1: 940, y1: 372, dur: 0.25},
+          {at: 0.8, x0: 112, y0: 388, x1: 940, y1: 508, dur: 0.25},
+        ]}
+      />
+    )) as Scene2,
+  ],
   [58.2, 60.3, BV[4]],
   [60.3, 63.0, fix(S2.S12Relief, {hood: V.AIMAN, neat: true})],
   [63.0, 65.4, fix(S2.S13Unroll, {hood: V.AIMAN})],
@@ -941,12 +986,12 @@ const UI: React.FC<{t: number; c: Cam}> = ({t}) => (
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={55.2} until={wt(5, 'mutlak') - 0.05} t={t}>
+      <Pop at={55.2} until={57.0} t={t}>
         <Pill ms="M/S 3" text="Ukuran 2 Qullah · Sifat Air" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(5, 'mutlak')} until={58.2} t={t}>
+      <Pop at={57.0} until={58.2} t={t}>
         <Pill ms="M/S 7" text="Contoh Air Mutlak" />
       </Pop>
     </At>
