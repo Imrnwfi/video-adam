@@ -9,8 +9,19 @@ import {Burst, Cat, Doktor, MakLina, Mandor, Mascot, OL, Plate, Rayyan, Selera, 
 import {Handle3} from './s3/ui3';
 import {BeliBag} from './s3/art-mg';
 
-export const LYSHINEO2_S = 65.5;
-const LYSHINEO_S = LYSHINEO2_S;
+// All scene/caption times below are on the original 65.5s VO timeline. Abah, Zafri and Doktor Hani lines
+// were later sped up; WARP maps output time -> original time (piecewise linear) so everything stays in sync.
+const LYSHINEO_S = 65.5;
+const WARP: [number, number][] = [[0.0000, 0.0000], [4.9900, 4.9900], [8.6838, 8.1204], [8.7600, 8.1965], [11.0036, 10.0979], [20.8700, 19.9643], [32.4667, 30.0484], [59.3200, 56.9017], [64.8710, 61.6059], [65.5000, 62.2349]];
+export const LYSHINEO2_S = 62.25;
+const unwarp = (tn: number) => {
+  for (let i = 1; i < WARP.length; i++) {
+    const [o0, n0] = WARP[i - 1];
+    const [o1, n1] = WARP[i];
+    if (tn <= n1) return o0 + ((tn - n0) / (n1 - n0)) * (o1 - o0);
+  }
+  return LYSHINEO_S;
+};
 const W = 1080;
 const H = 1920;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -1082,8 +1093,8 @@ const V13: React.FC<SP> = ({t, T}) => {
       <Cam z={1.05 + ease(t / 6.3) * 0.08} cy={1300}>
         <Field t={t} />
         <Runners t={t} s={0.6} />
-        <Ball x={zx - 170} y={1500} r={44} t={t} />
-        <Zafri x={zx} y={1560} s={0.8} t={t} pose="run" flip />
+        <Ball x={zx - 150} y={1350} r={38} t={t} />
+        <Zafri x={zx} y={1400} s={0.7} t={t} pose="run" flip />
         <Abah x={300} y={1800} s={0.85} t={t} pose="sit" expr="pant" talk={talking('A', T)} />
       </Cam>
       {T > 63.2 && (
@@ -1207,7 +1218,7 @@ const Captions: React.FC<{t: number}> = ({t}) => {
 export const Lyshineo2Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const t = f / fps;
+  const t = unwarp(f / fps);
   const idx = PLAN.findIndex(([a, b]) => t >= a && t < b);
   const [a, b, Scene] = PLAN[Math.max(0, idx)];
   const cut = Math.max(0, 1 - (t - a) / 0.12);
