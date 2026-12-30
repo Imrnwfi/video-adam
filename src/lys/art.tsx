@@ -352,7 +352,7 @@ export const Mascot: React.FC<{x: number; y: number; s?: number; t: number; col:
 };
 
 /* ---------------- props ---------------- */
-export const Plate: React.FC<{x: number; y: number; s?: number; kind: 'three' | 'full' | 'empty' | 'fish'; t?: number; drop?: number}> = ({x, y, s = 1, kind, t = 0, drop = 1}) => (
+export const Plate: React.FC<{x: number; y: number; s?: number; kind: 'three' | 'full' | 'empty' | 'fish'; t?: number; drop?: number; fish?: boolean}> = ({x, y, s = 1, kind, t = 0, drop = 1, fish}) => (
   <g transform={`translate(${x},${y}) scale(${s})`}>
     <ellipse cx={0} cy={10} rx={230} ry={70} fill="#000" opacity={0.15} />
     <ellipse cx={0} cy={0} rx={220} ry={70} fill="#fff" stroke={OL} strokeWidth={SW} />
@@ -374,8 +374,18 @@ export const Plate: React.FC<{x: number; y: number; s?: number; kind: 'three' | 
           ))}
         </g>
         <g opacity={clamp(drop * 4 - 1)} transform={`translate(0,${-(1 - clamp(drop * 4 - 1)) * 80})`}>
-          <path d="M40,-60 Q120,-90 150,-30 Q140,10 70,0 Q30,-20 40,-60 Z" fill="#C9702A" stroke={OL} strokeWidth={6} />
-          <path d="M60,-48 Q100,-60 120,-34" stroke="#E8A050" strokeWidth={8} fill="none" />
+          {fish ? (
+            <>
+              <path d="M30,-40 Q90,-80 150,-44 L190,-70 L184,-20 L150,-36 Q90,0 30,-40 Z" fill="#D98A3A" stroke={OL} strokeWidth={6} strokeLinejoin="round" />
+              <circle cx={60} cy={-46} r={6} fill={OL} />
+              <path d="M90,-60 L100,-30 M118,-60 L126,-32" stroke="#A85A20" strokeWidth={5} />
+            </>
+          ) : (
+            <>
+              <path d="M40,-60 Q120,-90 150,-30 Q140,10 70,0 Q30,-20 40,-60 Z" fill="#C9702A" stroke={OL} strokeWidth={6} />
+              <path d="M60,-48 Q100,-60 120,-34" stroke="#E8A050" strokeWidth={8} fill="none" />
+            </>
+          )}
         </g>
         <g opacity={clamp(drop * 4 - 2)} transform={`translate(0,${-(1 - clamp(drop * 4 - 2)) * 80})`}>
           <ellipse cx={20} cy={30} rx={60} ry={26} fill="#fff" stroke={OL} strokeWidth={6} />

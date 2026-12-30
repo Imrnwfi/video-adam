@@ -74,6 +74,7 @@ import {KitSolatVideo, KITSOLAT_S} from './KitSolat';
 import {KitSolat2Video, KITSOLAT2_S} from './KitSolat2';
 import {SolatV2Video, SOLATV2_S} from './SolatV2';
 import {LyshineoVideo, LYSHINEO_S} from './Lyshineo';
+import {Lyshineo2Video, LYSHINEO2_S} from './Lyshineo2';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
 import {NYAMUK_S, NyamukVideo} from './Nyamuk';
@@ -172,6 +173,7 @@ export const RemotionRoot: React.FC = () => (
       <Composition id="KitSolat2" component={KitSolat2Video} durationInFrames={Math.round(KITSOLAT2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
       <Composition id="SolatV2" component={SolatV2Video} durationInFrames={Math.round(SOLATV2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
       <Composition id="Lyshineo" component={LyshineoVideo} durationInFrames={Math.round(LYSHINEO_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+      <Composition id="Lyshineo2" component={Lyshineo2Video} durationInFrames={Math.round(LYSHINEO2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="HanaCool" component={HanaCoolVideo} durationInFrames={Math.round(HANACOOL_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="BiteHaus" component={BiteHausVideo} durationInFrames={BITEHAUS_S * 30} fps={30} width={1920} height={1080} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
