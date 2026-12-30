@@ -69,6 +69,7 @@ import '@fontsource/amiri/arabic-700.css';
 import '@fontsource/amiri/700.css';
 import '@fontsource/pixelify-sans/700.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
+import {KitSolatVideo, KITSOLAT_S} from './KitSolat';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
 import {NYAMUK_S, NyamukVideo} from './Nyamuk';
@@ -162,6 +163,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Bevia14" component={Bevia14Video} durationInFrames={Math.round(BEVIA14_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Xray15" component={Xray15Video} durationInFrames={Math.round(XRAY15_S * 30)} {...common} defaultProps={{watermark: '_adamfitri_', watermarkOpacity: 0.92}} />
     <Composition id="Puting16" component={Puting16Video} durationInFrames={Math.round(PUTING16_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="KitSolat" component={KitSolatVideo} durationInFrames={Math.round(KITSOLAT_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="HanaCool" component={HanaCoolVideo} durationInFrames={Math.round(HANACOOL_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="BiteHaus" component={BiteHausVideo} durationInFrames={BITEHAUS_S * 30} fps={30} width={1920} height={1080} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
