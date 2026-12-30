@@ -19,7 +19,7 @@ const blink = (t: number, seed = 0) => {
 };
 
 /* simple cartoon eye */
-const Eye: React.FC<{x: number; y: number; rx?: number; ry?: number; px?: number; py?: number; lid?: number; t: number; seed?: number; pr?: number}> = ({x, y, rx = 26, ry = 32, px = 0, py = 0, lid = 1, t, seed = 0, pr}) => {
+export const Eye: React.FC<{x: number; y: number; rx?: number; ry?: number; px?: number; py?: number; lid?: number; t: number; seed?: number; pr?: number}> = ({x, y, rx = 26, ry = 32, px = 0, py = 0, lid = 1, t, seed = 0, pr}) => {
   const k = Math.min(lid, blink(t, seed));
   return (
     <g transform={`translate(${x},${y}) scale(1,${k})`}>
@@ -30,7 +30,7 @@ const Eye: React.FC<{x: number; y: number; rx?: number; ry?: number; px?: number
   );
 };
 
-const Mouth: React.FC<{x: number; y: number; open: number; w?: number; smile?: number}> = ({x, y, open, w = 40, smile = 0}) =>
+export const Mouth: React.FC<{x: number; y: number; open: number; w?: number; smile?: number}> = ({x, y, open, w = 40, smile = 0}) =>
   open > 0.08 ? (
     <g transform={`translate(${x},${y})`}>
       <path d={`M${-w},0 Q0,${-smile * 10} ${w},0 Q${w * 0.8},${open * 60} 0,${open * 70} Q${-w * 0.8},${open * 60} ${-w},0 Z`} fill="#7A1E26" stroke={OL} strokeWidth={6} strokeLinejoin="round" />
@@ -40,7 +40,7 @@ const Mouth: React.FC<{x: number; y: number; open: number; w?: number; smile?: n
     <path d={`M${x - w},${y} Q${x},${y + smile * 26} ${x + w},${y}`} stroke={OL} strokeWidth={7} fill="none" strokeLinecap="round" />
   );
 
-const talkOpen = (t: number, talk: boolean, base = 0) => (talk ? 0.25 + Math.abs(Math.sin(t * 17)) * 0.6 : base);
+export const talkOpen = (t: number, talk: boolean, base = 0) => (talk ? 0.25 + Math.abs(Math.sin(t * 17)) * 0.6 : base);
 
 /* ---------------- Mandor Tulang: a bone foreman with a hard hat ---------------- */
 export const Mandor: React.FC<{x: number; y: number; s?: number; t: number; expr?: 'cry' | 'shout' | 'happy'; talk?: boolean; arms?: 'up' | 'down' | 'walkie' | 'thumb'; flip?: boolean}> = ({x, y, s = 1, t, expr = 'shout', talk = false, arms = 'down', flip}) => {
