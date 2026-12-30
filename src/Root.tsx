@@ -41,6 +41,7 @@ import {ACNE_S, AcneVideo} from './Acne';
 import {TOKEK_S, TokekVideo} from './Tokek';
 import {MAGNESIUM2_S, Magnesium2Video} from './Magnesium2';
 import {MAGNESIUM_S, MagnesiumVideo} from './Magnesium';
+import {MAGNESIUM6_S, Magnesium6Video} from './Magnesium6';
 import {SERUM_S, SerumVideo} from './Serum';
 import {UDANG_S, UdangVideo} from './Udang';
 import {LOTION_S, LotionVideo} from './Lotion';
@@ -179,6 +180,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Sleep5" component={Sleep5Video} durationInFrames={Math.round(SLEEP5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Magnesium5" component={Magnesium5Video} durationInFrames={Math.round(MAG5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Magnesium6" component={Magnesium6Video} durationInFrames={Math.round(MAGNESIUM6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Aina1" component={Aina1Video} durationInFrames={Math.round(AINA1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
