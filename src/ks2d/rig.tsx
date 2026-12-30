@@ -90,7 +90,7 @@ const smoothPath = (pts: P[]) => {
 };
 
 export type Expr2 = 'calm' | 'sad' | 'worried' | 'smile' | 'shock';
-const HeadSide: React.FC<{who: 'farhan' | 'tok'; expr: Expr2; talk: boolean; t: number; tear?: number; dark?: boolean}> = ({who, expr, talk, t, tear = 0, dark}) => {
+const HeadSide: React.FC<{who: 'farhan' | 'tok'; expr: Expr2; talk: boolean; t: number; tear?: number; dark?: boolean; neat?: boolean}> = ({who, expr, talk, t, tear = 0, dark, neat}) => {
   const skin = dark ? '#2A2440' : SKIN[who];
   const sh = dark ? '#1E1A30' : SKIN_SH[who];
   const blink = (t * 0.7) % 3.3 < 0.12;
@@ -134,7 +134,9 @@ const HeadSide: React.FC<{who: 'farhan' | 'tok'; expr: Expr2; talk: boolean; t: 
         </>
       )}
       {/* hair / kopiah / beard */}
-      {who === 'farhan' ? (
+      {who === 'farhan' && neat ? (
+        <path d="M-58,8 Q-70,-50 -30,-70 Q20,-88 54,-50 Q64,-34 58,-22 Q30,-40 0,-34 Q-14,-18 -26,0 Q-42,12 -58,8 Z" fill={dark ? '#141020' : '#241812'} />
+      ) : who === 'farhan' ? (
         <path
           d="M-58,6 Q-66,-40 -40,-62 L-50,-86 L-20,-70 L-14,-98 L6,-72 L20,-100 L30,-70 L52,-88 L48,-56 Q62,-44 54,-28 Q30,-44 4,-40 Q-8,-20 -24,-2 Q-40,10 -58,6 Z"
           fill={dark ? '#141020' : '#1B1412'}
@@ -165,10 +167,12 @@ export const Char2D: React.FC<{
   tear?: number;
   dark?: boolean; // silhouette crowd member
   phone?: boolean;
-}> = ({who, j, x, y, s = 1, flip, t, expr = 'calm', talk = false, tear = 0, dark, phone}) => {
+  hood?: [string, string];
+  neat?: boolean;
+}> = ({who, j, x, y, s = 1, flip, t, expr = 'calm', talk = false, tear = 0, dark, phone, hood, neat}) => {
   const tok = who === 'tok';
-  const top = dark ? '#4A3A5E' : tok ? '#F1EBDD' : '#55678F';
-  const topSh = dark ? '#3A2E4C' : tok ? '#D4CBB6' : '#435478';
+  const top = dark ? '#4A3A5E' : tok ? '#F1EBDD' : hood?.[0] ?? '#55678F';
+  const topSh = dark ? '#3A2E4C' : tok ? '#D4CBB6' : hood?.[1] ?? '#435478';
   const leg = dark ? '#2E2440' : tok ? '#6A2A30' : '#2B3348';
   const legSh = dark ? '#18162A' : tok ? '#521E24' : '#212839';
   const skin = dark ? '#2A2440' : SKIN[who];
@@ -226,7 +230,7 @@ export const Char2D: React.FC<{
       )}
       {/* head */}
       <g transform={`translate(${j.head[0]},${j.head[1] + breathe}) rotate(${j.tilt})`}>
-        <HeadSide who={who} expr={expr} talk={talk} t={t} tear={tear} dark={dark} />
+        <HeadSide who={who} expr={expr} talk={talk} t={t} tear={tear} dark={dark} neat={neat} />
       </g>
       {/* near arm */}
       <Limb a={pt(N, 4, 24)} b={j.eb} c={j.wb} w0={44} w1={38} col={top} />
@@ -242,7 +246,7 @@ export const Char2D: React.FC<{
 };
 
 /* ---------- front-view emotional close-ups ---------- */
-export const FaceFront: React.FC<{who: 'farhan' | 'tok'; expr: 'anxious' | 'relief' | 'gentle'; t: number; talk?: boolean; light?: string}> = ({who, expr, t, talk = false, light = '#FFB070'}) => {
+export const FaceFront: React.FC<{who: 'farhan' | 'tok'; expr: 'anxious' | 'relief' | 'gentle'; t: number; talk?: boolean; light?: string; hood?: [string, string]; neat?: boolean}> = ({who, expr, t, talk = false, light = '#FFB070', hood, neat}) => {
   const tok = who === 'tok';
   const skin = SKIN[who];
   const sh = SKIN_SH[who];
@@ -257,8 +261,8 @@ export const FaceFront: React.FC<{who: 'farhan' | 'tok'; expr: 'anxious' | 'reli
         <path d="M-330,620 Q-300,300 -120,250 L120,250 Q300,300 330,620 Z" fill="#F1EBDD" />
       ) : (
         <>
-          <path d="M-340,620 Q-320,290 -130,240 L130,240 Q320,290 340,620 Z" fill="#55678F" />
-          <path d="M-150,250 Q-200,170 -120,140 L-80,240 Z M150,250 Q200,170 120,140 L80,240 Z" fill="#435478" />
+          <path d="M-340,620 Q-320,290 -130,240 L130,240 Q320,290 340,620 Z" fill={hood?.[0] ?? '#55678F'} />
+          <path d="M-150,250 Q-200,170 -120,140 L-80,240 Z M150,250 Q200,170 120,140 L80,240 Z" fill={hood?.[1] ?? '#435478'} />
           <path d="M-40,250 L-46,420 M40,250 L46,420" stroke="#E8E2D6" strokeWidth={8} strokeLinecap="round" />
         </>
       )}
@@ -320,6 +324,8 @@ export const FaceFront: React.FC<{who: 'farhan' | 'tok'; expr: 'anxious' | 'reli
           <path d="M-168,-90 Q-160,-250 0,-258 Q160,-250 168,-90 Z" fill="#F7F4EC" />
           <path d="M-168,-90 L168,-90" stroke="#DCD6C8" strokeWidth={12} />
         </>
+      ) : neat ? (
+        <path d="M-182,-10 Q-196,-200 -60,-250 Q60,-280 160,-200 Q196,-140 182,-10 Q170,-120 110,-150 Q40,-200 -40,-150 Q-110,-170 -150,-120 Q-176,-80 -182,-10 Z" fill="#241812" />
       ) : (
         <path
           d="M-180,-20 Q-200,-170 -120,-230 L-140,-300 L-70,-262 L-60,-330 L-10,-270 L30,-336 L50,-268 L110,-310 L104,-236 Q190,-190 180,-20 Q160,-110 90,-150 Q40,-120 -20,-150 Q-80,-120 -130,-150 Q-170,-110 -180,-20 Z"

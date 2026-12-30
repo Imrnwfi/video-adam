@@ -635,18 +635,19 @@ const pageEdge = () =>
   );
 export const COVER_AR = 817 / 1206;
 // closed hardcover book standing on its bottom edge, cover facing +z
-export const ClosedBook: React.FC<{which: 1 | 2; h?: number; p?: [number, number, number]; rot?: [number, number, number]}> = ({which, h = 0.5, p = [0, 0, 0], rot = [0, 0, 0]}) => {
-  const cover = tex(`kitsolat/b${which}_cover.jpg`);
-  const spine = tex(`kitsolat/b${which}_spine.jpg`);
+export const ClosedBook: React.FC<{which: 1 | 2 | string; h?: number; p?: [number, number, number]; rot?: [number, number, number]; backCol?: string}> = ({which, h = 0.5, p = [0, 0, 0], rot = [0, 0, 0], backCol}) => {
+  const base = typeof which === 'string' ? which : `kitsolat/b${which}`;
+  const cover = tex(`${base}_cover.jpg`);
+  const spine = tex(`${base}_spine.jpg`);
   const w = h * COVER_AR;
   const d = h * 0.075;
   const mats = useMemo(() => {
     const pg = new THREE.MeshStandardMaterial({map: pageEdge(), roughness: 0.9});
-    const back = new THREE.MeshStandardMaterial({color: which === 1 ? '#8A6416' : '#7A0E18', roughness: 0.5});
+    const back = new THREE.MeshStandardMaterial({color: backCol ?? (which === 1 ? '#8A6416' : '#7A0E18'), roughness: 0.5});
     const sp = new THREE.MeshPhysicalMaterial({map: spine ?? undefined, roughness: 0.4, clearcoat: 0.5});
     const front = new THREE.MeshPhysicalMaterial({map: cover ?? undefined, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25});
     return [pg, sp, pg, pg, front, back];
-  }, [cover, spine, which]);
+  }, [cover, spine, which, backCol]);
   return (
     <group position={p} rotation={rot}>
       <mesh material={mats} castShadow receiveShadow position={[0, h / 2, 0]}>

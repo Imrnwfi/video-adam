@@ -3,19 +3,19 @@ import React from 'react';
 import {AbsoluteFill} from 'remotion';
 import {Char2D, FaceFront, P2D, PlaidDefs, mix2} from './rig';
 
-export type SP = {t: number; d: number; talkF?: boolean; talkT?: boolean};
+export type SP = {t: number; d: number; talkF?: boolean; talkT?: boolean; hood?: [string, string]; neat?: boolean};
 const W = 1080;
 const H = 1920;
-const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
-const rnd = (i: number) => {
+export const clamp = (x: number) => Math.max(0, Math.min(1, x));
+export const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+export const rnd = (i: number) => {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-const Cam: React.FC<{z?: number; x?: number; y?: number; cx?: number; cy?: number; children: React.ReactNode}> = ({z = 1, x = 0, y = 0, cx = 540, cy = 960, children}) => (
+export const Cam: React.FC<{z?: number; x?: number; y?: number; cx?: number; cy?: number; children: React.ReactNode}> = ({z = 1, x = 0, y = 0, cx = 540, cy = 960, children}) => (
   <g transform={`translate(${cx + x},${cy + y}) scale(${z}) translate(${-cx},${-cy})`}>{children}</g>
 );
-const Svg: React.FC<{children: React.ReactNode}> = ({children}) => (
+export const Svg: React.FC<{children: React.ReactNode}> = ({children}) => (
   <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{position: 'absolute', inset: 0}}>
     <PlaidDefs />
     <defs>
@@ -77,7 +77,7 @@ const Svg: React.FC<{children: React.ReactNode}> = ({children}) => (
     {children}
   </svg>
 );
-const Rain: React.FC<{t: number; n?: number; op?: number; col?: string}> = ({t, n = 90, op = 0.35, col = '#C8D4FF'}) => (
+export const Rain: React.FC<{t: number; n?: number; op?: number; col?: string}> = ({t, n = 90, op = 0.35, col = '#C8D4FF'}) => (
   <g stroke={col} strokeWidth={2.5} opacity={op} strokeLinecap="round">
     {Array.from({length: n}, (_, i) => {
       const x = rnd(i) * 1200 - 60;
@@ -87,7 +87,7 @@ const Rain: React.FC<{t: number; n?: number; op?: number; col?: string}> = ({t, 
     })}
   </g>
 );
-const Motes: React.FC<{t: number; n?: number; col?: string; rise?: number}> = ({t, n = 40, col = '#FFD9A0', rise = 30}) => (
+export const Motes: React.FC<{t: number; n?: number; col?: string; rise?: number}> = ({t, n = 40, col = '#FFD9A0', rise = 30}) => (
   <g>
     {Array.from({length: n}, (_, i) => {
       const x = (rnd(i) * W + Math.sin(t * 0.6 + i) * 30) % W;
@@ -96,14 +96,14 @@ const Motes: React.FC<{t: number; n?: number; col?: string; rise?: number}> = ({
     })}
   </g>
 );
-const Clouds: React.FC<{t: number; col?: string; y?: number; op?: number}> = ({t, col = '#5A1A22', y = 500, op = 0.7}) => (
+export const Clouds: React.FC<{t: number; col?: string; y?: number; op?: number}> = ({t, col = '#5A1A22', y = 500, op = 0.7}) => (
   <g filter="url(#blur30)" opacity={op}>
     {Array.from({length: 7}, (_, i) => (
       <ellipse key={i} cx={((i * 260 + t * 12) % 1500) - 200} cy={y + (i % 3) * 120} rx={260} ry={90} fill={col} />
     ))}
   </g>
 );
-const Palm: React.FC<{x: number; y: number; s?: number; col?: string}> = ({x, y, s = 1, col = '#0E0610'}) => (
+export const Palm: React.FC<{x: number; y: number; s?: number; col?: string}> = ({x, y, s = 1, col = '#0E0610'}) => (
   <g transform={`translate(${x},${y}) scale(${s})`} fill={col}>
     <path d="M-8,0 Q-20,-200 10,-420 L22,-418 Q0,-200 10,0 Z" />
     {[-150, -110, -60, -20, 30, 80, 130].map((a, i) => (
@@ -122,7 +122,7 @@ const Grain: React.FC<{t: number}> = ({t}) => (
     <rect width={W} height={H} filter="url(#gr)" />
   </svg>
 );
-const Frame: React.FC<{t: number; children: React.ReactNode; vig?: number}> = ({t, children, vig}) => (
+export const Frame: React.FC<{t: number; children: React.ReactNode; vig?: number}> = ({t, children, vig}) => (
   <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
     {children}
     <Vignette op={vig} />
@@ -450,7 +450,7 @@ export const S7Plead: React.FC<SP> = ({t, d, talkF}) => {
 };
 
 /* 8 — mosque steps by candlelight, Tok explains */
-const ArchWindow: React.FC<{x: number; y: number; w: number; h: number; t: number}> = ({x, y, w, h, t}) => (
+export const ArchWindow: React.FC<{x: number; y: number; w: number; h: number; t: number}> = ({x, y, w, h, t}) => (
   <g transform={`translate(${x},${y})`}>
     <path d={`M${-w / 2},0 L${-w / 2},${-h + w / 2} Q0,${-h - w * 0.35} ${w / 2},${-h + w / 2} L${w / 2},0 Z`} fill="#FFB24A" />
     <path d={`M${-w / 2},0 L${-w / 2},${-h + w / 2} Q0,${-h - w * 0.35} ${w / 2},${-h + w / 2} L${w / 2},0 Z`} fill="url(#glowW)" opacity={0.6 + Math.sin(t * 2) * 0.05} />
@@ -599,7 +599,7 @@ export const S11Rack: React.FC<SP> = ({t, d}) => {
 };
 
 /* 12 — relief: Farhan breathes out in the dawn light */
-export const S12Relief: React.FC<SP> = ({t, d}) => {
+export const S12Relief: React.FC<SP> = ({t, d, hood, neat}) => {
   const k = t / d;
   return (
     <Frame t={t} vig={0.55}>
@@ -613,7 +613,7 @@ export const S12Relief: React.FC<SP> = ({t, d}) => {
         </g>
         <Cam z={1.1 + k * 0.06} cy={950}>
           <g transform="translate(540,1000) scale(1.2)">
-            <FaceFront who="farhan" expr="relief" t={t} light="#FFE0A0" />
+            <FaceFront who="farhan" expr="relief" t={t} light="#FFE0A0" hood={hood} neat={neat} />
           </g>
         </Cam>
         <Motes t={t} n={40} col="#FFF0C8" />
@@ -623,7 +623,7 @@ export const S12Relief: React.FC<SP> = ({t, d}) => {
 };
 
 /* 13 — a sejadah unrolls toward the light, hands at the bottom */
-export const S13Unroll: React.FC<SP> = ({t, d}) => {
+export const S13Unroll: React.FC<SP> = ({t, d, hood}) => {
   const k = ease(clamp(t / (d * 0.8)));
   const farY = 1500 - k * 620;
   const farW = 300 - k * 60;
@@ -645,7 +645,7 @@ export const S13Unroll: React.FC<SP> = ({t, d}) => {
         {/* hands */}
         {[-1, 1].map((sx) => (
           <g key={sx} transform={`translate(${540 + sx * 230},${1820 - k * 60})`}>
-            <path d={`M${sx * 40},200 L${sx * 10},0`} stroke="#55678F" strokeWidth={120} strokeLinecap="round" />
+            <path d={`M${sx * 40},200 L${sx * 10},0`} stroke={hood?.[0] ?? '#55678F'} strokeWidth={120} strokeLinecap="round" />
             <ellipse cx={0} cy={-40} rx={58} ry={70} fill="#E2A981" />
           </g>
         ))}
