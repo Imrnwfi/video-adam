@@ -8,12 +8,12 @@ import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {camPath, Cam, Env, makeCam, Post, W, H} from './s5/world5';
 import {Person, POSES, posePath, mixPose, Joints} from './ks/folk';
-import {Anjung, Bookmark, Candle, ClosedBook, Hourglass, KS_FILES, Motes, NightRoom, NightSky, OpenBook, Palms, PrayerHall, Rehal, Sejadah, TapSet, useTexReady, woodMat} from './ks/sets';
+import {Anjung, Bookmark, Candle, ClosedBook, Hourglass, KS_FILES, Motes, NightRoom, NightSky, OpenBook, Palms, PrayerHall, RehalUnder, Sejadah, TapSet, useTexReady, woodMat} from './ks/sets';
 import {Handle3} from './s3/ui3';
 import {BeliBag} from './s3/art-mg';
 import captions from './captions-kitsolat.json';
 
-export const KITSOLAT_S = 105.6;
+export const KITSOLAT_S = 60.4;
 type Word = {text: string; start: number; end: number; seg: number; who: string};
 const words = captions as Word[];
 const lin = (t: number, a: number, b: number) => interpolate(t, [a, b], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
@@ -22,7 +22,9 @@ const AMBER = '#FFB547';
 const SERIF = '"DM Serif Display", serif';
 const SANS = 'Montserrat, sans-serif';
 const wt = (seg: number, prefix: string, nth = 0) => words.filter((w) => w.seg === seg && w.text.toLowerCase().startsWith(prefix.toLowerCase()))[nth]?.start ?? 0;
-const talking = (who: string, t: number) => words.some((w) => w.who === who && t >= w.start && t < w.end - 0.03);
+// shots are authored on their own clock; NOW is the real timeline time (for mouth sync)
+let NOW = 0;
+const talking = (who: string, _t: number) => words.some((w) => w.who === who && NOW >= w.start && NOW < w.end - 0.03);
 
 /* ---------- world setup ---------- */
 const Setup: React.FC<{bg: string; fog?: number; exp?: number}> = ({bg, fog = 0.06, exp = 1.0}) => {
@@ -145,6 +147,11 @@ const flashAt = (t: number, at: number) => Math.max(0, 1 - Math.abs(t - at) / 0.
 const T_TURN1 = 57.0;
 const T_TURN2 = 74.5;
 
+// real-time [from, to] for each shot (60 s cut); shots keep their authored clock inside
+const NEW: [number, number][] = [
+  [0, 2.9], [2.9, 5.1], [5.1, 7.5], [7.5, 9.7], [9.7, 11.0], [11.0, 14.8], [14.8, 20.0], [20.0, 23.9], [23.9, 25.4], [25.4, 27.6],
+  [27.6, 32.2], [32.2, 34.6], [34.6, 37.4], [37.4, 39.38], [39.38, 42.2], [42.2, 44.6], [44.6, 46.73], [46.73, 52.5], [52.5, 57.9], [57.9, 999],
+];
 const SHOTS: Shot[] = [
   /* 0 — rain window → Imran on the sejadah, head down */
   {
@@ -330,7 +337,7 @@ const SHOTS: Shot[] = [
       </>
     ),
   },
-  /* 8 — morning: Imran takes wudu at the tap */
+  /* 8 — morning: Imran takes wudu at the tap — cups water, washes his face */
   {
     from: 32.1,
     to: 35.2,
@@ -339,17 +346,24 @@ const SHOTS: Shot[] = [
     fog: 0.03,
     bloom: 0.25,
     cam: camPath([
-      [32.1, [1.5, 1.45, 2.8], [0, 1.0, -0.1], 34],
-      [35.2, [1.1, 1.4, 2.3], [0, 1.05, -0.1], 32],
+      [32.1, [2.9, 1.45, 0.9], [0, 1.0, -0.15], 34],
+      [35.2, [2.6, 1.4, 1.1], [0, 1.05, -0.15], 32],
     ]),
-    three: (t) => (
-      <>
-        <hemisphereLight args={['#DDE8FF', '#7A6A58', 0.9]} />
-        <Sun p={[2.5, 4, 2.5]} c="#FFE6C8" i={2.2} target={[0, 0.8, 0]} />
-        <TapSet t={t} />
-        <Person who="imran" j={POSES.wudu} p={[0, 0, 0.12]} t={t} expr="calm" />
-      </>
-    ),
+    three: (t) => {
+      const u = ((t - 32.1) / 1.5) % 1;
+      const k = u < 0.35 ? 0 : u < 0.5 ? (u - 0.35) / 0.15 : u < 0.85 ? 1 : 1 - (u - 0.85) / 0.15;
+      const j = mixPose(POSES.cup, POSES.wudu, ease(k));
+      const rub = k > 0.9 ? Math.sin(t * 13) * 0.035 : 0;
+      const jj = {...j, lw: [j.lw[0], j.lw[1] + rub, j.lw[2]] as [number, number, number], rw: [j.rw[0], j.rw[1] + rub, j.rw[2]] as [number, number, number]};
+      return (
+        <>
+          <hemisphereLight args={['#DDE8FF', '#7A6A58', 0.9]} />
+          <Sun p={[2.5, 4, 2.5]} c="#FFE6C8" i={2.2} target={[0, 0.8, 0]} />
+          <TapSet t={t} />
+          <Person who="imran" j={jj} p={[0, 0, 0.14]} ry={Math.PI} t={t} expr="calm" />
+        </>
+      );
+    },
   },
   /* 9 — prayer hall in sunbeams: takbir */
   {
@@ -431,8 +445,8 @@ const SHOTS: Shot[] = [
       <>
         <BookLights />
         <BookRoom t={t} />
-        <Rehal p={[0, 0.2, 0]} />
         <group position={[0, 0.31, 0]}>
+          <RehalUnder w={0.72} tilt={0.55} />
           <OpenBook spread="kitsolat/b1_toc.jpg" next="kitsolat/b1_niat.jpg" turn={lin(t, T_TURN1, T_TURN1 + 0.8)} w={0.72} tilt={0.55} />
         </group>
       </>
@@ -454,8 +468,8 @@ const SHOTS: Shot[] = [
       <>
         <BookLights />
         <BookRoom t={t} />
-        <Rehal p={[0, 0.2, 0]} />
         <group position={[0, 0.31, 0]}>
+          <RehalUnder w={0.72} tilt={0.55} />
           <OpenBook spread="kitsolat/b1_niat.jpg" w={0.72} tilt={0.55} />
         </group>
       </>
@@ -497,8 +511,8 @@ const SHOTS: Shot[] = [
       <>
         <BookLights />
         <BookRoom t={t} />
-        <Rehal p={[0, 0.2, 0]} />
         <group position={[0, 0.31, 0]}>
+          <RehalUnder w={0.72} tilt={0.55} />
           <OpenBook spread="kitsolat/b2_toc.jpg" next="kitsolat/b2_57.jpg" turn={lin(t, T_TURN2, T_TURN2 + 0.8)} w={0.72} tilt={0.55} />
         </group>
       </>
@@ -520,8 +534,8 @@ const SHOTS: Shot[] = [
       <>
         <BookLights />
         <BookRoom t={t} />
-        <Rehal p={[0, 0.2, 0]} />
         <group position={[0, 0.31, 0]}>
+          <RehalUnder w={0.72} tilt={0.55} />
           <OpenBook spread="kitsolat/b2_57.jpg" w={0.72} tilt={0.55} />
         </group>
       </>
@@ -616,14 +630,14 @@ const Title: React.FC<{text: string; size?: number}> = ({text, size = 76}) => (
   <div style={{fontFamily: SERIF, fontSize: size, color: '#FFE2A8', letterSpacing: 2, whiteSpace: 'nowrap', textShadow: '0 4px 22px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.8)'}}>{text}</div>
 );
 const Question: React.FC<{t: number; c: Cam}> = ({t, c}) => {
-  if (t < 10.4 || t > 14.1) return null;
+  if (t < 7.6 || t > 9.7) return null;
   const P = toScreen(c, [0, 1.1, -0.25]);
   return (
     <>
       {[0, 1, 2].map((i) => {
-        const k = lin(t, 10.4 + i * 0.5, 10.9 + i * 0.5);
+        const k = lin(t, 7.6 + i * 0.35, 8.0 + i * 0.35);
         const x = P.x + (i - 1) * 150 + Math.sin(t * 1.5 + i) * 12;
-        const y = P.y - 150 - i * 40 - (t - 10.4) * 14;
+        const y = P.y - 150 - i * 40 - (t - 7.6) * 14;
         return (
           <div key={i} style={{position: 'absolute', left: x, top: y, opacity: k * 0.85, transform: `scale(${0.6 + k * 0.4}) rotate(${(i - 1) * 12}deg)`, fontFamily: SERIF, fontSize: 110 - i * 14, color: '#C9D6FF', textShadow: '0 0 24px rgba(120,150,255,0.7)'}}>
             ?
@@ -642,80 +656,67 @@ const UI: React.FC<{t: number; c: Cam}> = ({t, c}) => (
       </Pop>
     </At>
     <At x={540} y={300}>
-      <Pop at={wt(0, 'kosong')} until={6.9} t={t}>
+      <Pop at={wt(0, 'kosong')} until={5.1} t={t}>
         <Title text="TAPI RASA KOSONG?" />
       </Pop>
     </At>
     <Question t={t} c={c} />
     {/* scene 3 */}
     <At x={540} y={300}>
-      <Pop at={wt(2, 'balik')} until={38.1} t={t}>
+      <Pop at={wt(2, 'balik')} until={27.6} t={t}>
         <Title text="BALIK HIDUP BERTUHAN" size={70} />
       </Pop>
     </At>
-    {/* scene 4: kit + book 1 pages */}
+    {/* book 1 */}
     <At x={540} y={230}>
-      <Pop at={wt(3, 'kit')} until={45.8} t={t}>
+      <Pop at={wt(3, 'dua')} until={wt(3, 'buku', 1) - 0.05} t={t}>
         <Pill text="KIT SEMPURNAKAN SOLAT · 2 BUKU" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(3, 'tulisan')} until={51.3} t={t}>
-        <Pill ms="BUKU 1" text="Ahmad Yusof" />
+      <Pop at={wt(3, 'buku', 1)} until={wt(3, 'apa') - 0.05} t={t}>
+        <Pill ms="BUKU 1" text="Jom Belajar Solat" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(3, 'satu')} until={wt(3, '59') - 0.05} t={t}>
+      <Pop at={wt(3, 'apa')} until={wt(3, 'rukun') - 0.05} t={t}>
         <Pill ms="M/S 01" text="Apa Itu Solat" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(3, '59')} until={wt(3, '63') - 0.05} t={t}>
+      <Pop at={wt(3, 'rukun')} until={wt(3, 'langkah') - 0.05} t={t}>
         <Pill ms="M/S 59" text="Rukun Solat" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(3, '63')} until={wt(3, 'musafir') - 0.05} t={t}>
+      <Pop at={wt(3, 'langkah')} until={wt(3, 'niat') - 0.05} t={t}>
         <Pill ms="M/S 63" text="Langkah Demi Langkah" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(3, 'musafir')} until={64.2} t={t}>
-        <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12}}>
-          <Pill ms="M/S 125" text="Solat bagi Musafir" />
-          <Pill ms="M/S 137" text="Solat Berjemaah" />
-        </div>
+      <Pop at={wt(3, 'niat')} until={39.38} t={t}>
+        <Pill text="CARA NIAT SOLAT" />
       </Pop>
     </At>
-    {/* scene 4b: book 2 */}
+    {/* book 2 */}
     <At x={540} y={230}>
-      <Pop at={wt(4, 'iddin')} until={70.0} t={t}>
-        <Pill ms="BUKU 2" text="Iddin Ramli" />
+      <Pop at={wt(4, 'kedua')} until={wt(4, 'taubat') - 0.05} t={t}>
+        <Pill ms="BUKU 2" text="Tutorial Qada Solat Sempurna" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(4, 'taubat')} until={wt(4, 'strategi') - 0.05} t={t}>
+      <Pop at={wt(4, 'taubat')} until={wt(4, 'tutorial', 1) - 0.05} t={t}>
         <Pill ms="M/S 01" text="Mulakan Dengan Taubat Nasuha" />
       </Pop>
     </At>
     <At x={540} y={230}>
-      <Pop at={wt(4, 'strategi')} until={wt(4, '57') - 0.05} t={t}>
-        <Pill ms="M/S 13" text="Strategi Menjaga Solat 5 Waktu" />
-      </Pop>
-    </At>
-    <At x={540} y={230}>
-      <Pop at={wt(4, '57')} until={wt(4, 'soal') - 0.05} t={t}>
+      <Pop at={wt(4, 'tutorial', 1)} until={46.73} t={t}>
         <Pill ms="M/S 57" text="Tutorial Qada Solat" />
       </Pop>
     </At>
-    <At x={540} y={230}>
-      <Pop at={wt(4, 'soal')} until={80.6} t={t}>
-        <Pill ms="M/S 107" text="Soal Jawab Qada Solat" />
-      </Pop>
-    </At>
-    {/* scene 5: credibility + bonus */}
+    {/* credibility + bonus: stacked in the top band, clear of the books */}
     <At x={540} y={250}>
-      <Pop at={wt(5, 'disemak')} until={91.5} t={t}>
+      <Pop at={wt(5, 'disemak')} until={52.5} t={t}>
         <div style={{display: 'flex', alignItems: 'center', gap: 14, background: '#FFF6E6', borderRadius: 18, padding: '14px 26px', boxShadow: '0 10px 26px rgba(0,0,0,0.4)', border: '3px solid #C99A3A'}}>
           <div style={{width: 46, height: 46, borderRadius: 23, background: '#2F7A4A', color: '#fff', fontSize: 30, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS}}>✓</div>
           <div style={{fontFamily: SANS, lineHeight: 1.15}}>
@@ -725,19 +726,19 @@ const UI: React.FC<{t: number; c: Cam}> = ({t, c}) => (
         </div>
       </Pop>
     </At>
-    <At x={300} y={1010}>
-      <Pop at={wt(5, 'bookmark')} until={91.5} t={t}>
-        <div style={{transform: 'rotate(-5deg)', background: '#9C1C28', color: '#FFE9C0', fontFamily: SANS, fontWeight: 900, fontSize: 32, padding: '12px 22px', borderRadius: 14, border: '3px solid #FFE9C0', boxShadow: '0 8px 20px rgba(0,0,0,0.4)', textAlign: 'center', lineHeight: 1.1}}>
+    <At x={330} y={410}>
+      <Pop at={wt(5, 'bookmark')} until={52.5} t={t}>
+        <div style={{transform: 'rotate(-3deg)', background: '#9C1C28', color: '#FFE9C0', fontFamily: SANS, fontWeight: 900, fontSize: 28, padding: '10px 20px', borderRadius: 14, border: '3px solid #FFE9C0', boxShadow: '0 8px 20px rgba(0,0,0,0.4)', textAlign: 'center', lineHeight: 1.1}}>
           2× BOOKMARK
           <br />
           <span style={{color: '#FFD27A'}}>PERCUMA</span>
         </div>
       </Pop>
     </At>
-    <At x={790} y={1010}>
-      <Pop at={wt(5, 'bonus')} until={91.5} t={t}>
-        <div style={{transform: 'rotate(4deg)', display: 'flex', alignItems: 'center', gap: 14, background: '#FFFFFF', padding: '12px 18px', borderRadius: 14, boxShadow: '0 8px 20px rgba(0,0,0,0.4)'}}>
-          <svg width={70} height={70} viewBox="0 0 70 70">
+    <At x={760} y={410}>
+      <Pop at={wt(5, 'bonus')} until={52.5} t={t}>
+        <div style={{transform: 'rotate(3deg)', display: 'flex', alignItems: 'center', gap: 12, background: '#FFFFFF', padding: '10px 16px', borderRadius: 14, boxShadow: '0 8px 20px rgba(0,0,0,0.4)'}}>
+          <svg width={58} height={58} viewBox="0 0 70 70">
             <rect x={2} y={2} width={22} height={22} rx={4} fill="none" stroke="#2A1A10" strokeWidth={5} />
             <rect x={46} y={2} width={22} height={22} rx={4} fill="none" stroke="#2A1A10" strokeWidth={5} />
             <rect x={2} y={46} width={22} height={22} rx={4} fill="none" stroke="#2A1A10" strokeWidth={5} />
@@ -749,28 +750,28 @@ const UI: React.FC<{t: number; c: Cam}> = ({t, c}) => (
             <rect x={32} y={30} width={8} height={8} fill="#2A1A10" />
           </svg>
           <div style={{fontFamily: SANS, lineHeight: 1.1}}>
-            <div style={{fontWeight: 900, fontSize: 28, color: '#2A1A10'}}>BONUS</div>
-            <div style={{fontWeight: 800, fontSize: 22, color: '#8A6420'}}>AUDIO & VIDEO</div>
-            <div style={{fontWeight: 700, fontSize: 18, color: '#555'}}>imbas QR</div>
+            <div style={{fontWeight: 900, fontSize: 26, color: '#2A1A10'}}>BONUS</div>
+            <div style={{fontWeight: 800, fontSize: 20, color: '#8A6420'}}>AUDIO & VIDEO</div>
+            <div style={{fontWeight: 700, fontSize: 17, color: '#555'}}>imbas QR</div>
           </div>
         </div>
       </Pop>
     </At>
-    {/* scene 6 */}
+    {/* closing */}
     <At x={540} y={300}>
-      <Pop at={wt(6, 'mulakan')} until={99.9} t={t}>
+      <Pop at={wt(6, 'mulakan')} until={57.9} t={t}>
         <Title text="MULAKAN SATU SOLAT HARI NI" size={60} />
       </Pop>
     </At>
-    <At x={800} y={520}>
-      <Pop at={99.9 + 0.3} t={t}>
-        <div style={{transform: `rotate(${10 + Math.sin(t * 3) * 3}deg)`, transformOrigin: '50% 0%', background: '#D81E2C', color: '#FFFFFF', fontFamily: SANS, fontWeight: 900, fontSize: 60, padding: '8px 30px', borderRadius: 12, border: '4px solid #FFFFFF', boxShadow: '0 10px 24px rgba(0,0,0,0.45)'}}>SALE</div>
+    <At x={800} y={480}>
+      <Pop at={57.9 + 0.2} t={t}>
+        <div style={{transform: `rotate(${10 + Math.sin(t * 3) * 3}deg)`, transformOrigin: '50% 0%', background: '#D81E2C', color: '#FFFFFF', fontFamily: SANS, fontWeight: 900, fontSize: 52, padding: '6px 26px', borderRadius: 12, border: '4px solid #FFFFFF', boxShadow: '0 10px 24px rgba(0,0,0,0.45)'}}>SALE</div>
       </Pop>
     </At>
-    <div style={{position: 'absolute', left: 70, top: 1400}}>
+    <div style={{position: 'absolute', right: 70, top: 1500}}>
       <Pop at={wt(6, 'tekan')} t={t}>
-        <div style={{transform: `translateY(${Math.sin(t * 6) * 8}px)`}}>
-          <BeliBag size={300} />
+        <div style={{transform: `translateY(${Math.sin(t * 6) * 6}px)`}}>
+          <BeliBag size={180} />
         </div>
       </Pop>
     </div>
@@ -820,13 +821,19 @@ export const KitSolatVideo: React.FC<{watermark?: string; watermarkOpacity?: num
   const f = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   const t = f / fps;
-  const si = SHOTS.findIndex((s) => t >= s.from && t < s.to);
-  const shot = SHOTS[si < 0 ? SHOTS.length - 1 : si];
-  const cam = shot.cam(t);
+  NOW = t;
+  let si = NEW.findIndex(([a, b]) => t >= a && t < b);
+  if (si < 0) si = SHOTS.length - 1;
+  const shot = SHOTS[si];
+  const [nf, nt] = NEW[si];
+  const span = (nt > 900 ? KITSOLAT_S + 0.5 : nt) - nf;
+  const ot = shot.to > 900 ? shot.from + 5.7 : shot.to;
+  const tS = shot.from + ((t - nf) / span) * (ot - shot.from);
+  const cam = shot.cam(tS);
   const texOk = useTexReady(KS_FILES);
-  const since = t - shot.from;
+  const since = t - nf;
   // golden glow wipe into the book world, soft dip between shots
-  const glow = Math.max(0, 1 - Math.abs(t - 38.1) / 0.45);
+  const glow = Math.max(0, 1 - Math.abs(t - 27.6) / 0.4);
   const dip = Math.max(0, 1 - since / 0.18) * 0.5;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
@@ -834,7 +841,7 @@ export const KitSolatVideo: React.FC<{watermark?: string; watermarkOpacity?: num
         <ThreeCanvas key={si} width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.02, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true}}>
           <Setup bg={shot.bg} fog={shot.fog} exp={shot.exp} />
           <Post cam={cam} env={shot.env} t={t} bloom={shot.bloom} />
-          {shot.three(t)}
+          {shot.three(tS)}
         </ThreeCanvas>
       )}
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.0) 22%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.5) 78%, rgba(0,0,0,0.35) 100%)'}} />

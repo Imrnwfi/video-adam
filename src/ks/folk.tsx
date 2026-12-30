@@ -39,6 +39,7 @@ export const POSES: Record<string, Joints> = {
   sila: {hip: [0, 0.16, 0], chest: [0, 0.64, 0.02], head: 0.05, lk: [-0.32, 0.12, 0.2], rk: [0.32, 0.12, 0.2], la: [0.1, 0.07, 0.3], ra: [-0.1, 0.07, 0.34], le: [-0.24, 0.38, 0.1], re: [0.24, 0.38, 0.1], lw: [-0.16, 0.2, 0.28], rw: [0.16, 0.2, 0.28]},
   silaReach: {hip: [0, 0.16, 0], chest: [0, 0.63, 0.07], head: 0.1, lk: [-0.32, 0.12, 0.2], rk: [0.32, 0.12, 0.2], la: [0.1, 0.07, 0.3], ra: [-0.1, 0.07, 0.34], le: [-0.24, 0.38, 0.1], re: [0.22, 0.45, 0.3], lw: [-0.16, 0.2, 0.28], rw: [0.12, 0.46, 0.56], open: 1},
   silaTalk: {hip: [0, 0.16, 0], chest: [0, 0.64, 0.02], head: 0, lk: [-0.32, 0.12, 0.2], rk: [0.32, 0.12, 0.2], la: [0.1, 0.07, 0.3], ra: [-0.1, 0.07, 0.34], le: [-0.24, 0.38, 0.1], re: [0.25, 0.4, 0.18], lw: [-0.16, 0.2, 0.28], rw: [0.15, 0.52, 0.34], open: 1},
+  cup: {...STAND, chest: [0, 1.33, 0.1], head: 0.45, le: [-0.2, 1.1, 0.22], re: [0.2, 1.1, 0.22], lw: [-0.05, 1.04, 0.44], rw: [0.05, 1.04, 0.44], open: 1},
   wudu: {...STAND, chest: [0, 1.34, 0.08], head: 0.3, le: [-0.2, 1.16, 0.2], re: [0.2, 1.16, 0.2], lw: [-0.05, 1.42, 0.24], rw: [0.05, 1.42, 0.24], open: 1},
 };
 const lerp3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
@@ -142,6 +143,47 @@ const Limb: React.FC<{a: THREE.Vector3; b: THREE.Vector3; r: number; r2?: number
     </group>
   );
 };
+// smooth bent limb: a tapered tube along a curve through shoulder→elbow→wrist (or hip→knee→ankle)
+const SoftLimb: React.FC<{pts: THREE.Vector3[]; r0: number; r1: number; m: THREE.Material}> = ({pts, r0, r1, m}) => {
+  const key = pts.map((v) => `${v.x.toFixed(3)},${v.y.toFixed(3)},${v.z.toFixed(3)}`).join('|') + r0 + r1;
+  const geo = useMemo(() => {
+    // pull the middle control point slightly toward the chord so the joint reads as a soft bend
+    const [a, b, c] = pts;
+    const mid = a.clone().add(c).multiplyScalar(0.5);
+    const b2 = b.clone().lerp(mid, 0.12);
+    const curve = new THREE.CatmullRomCurve3([a, a.clone().lerp(b2, 0.5), b2, b2.clone().lerp(c, 0.5), c], false, 'centripetal');
+    const seg = 28;
+    const rad = 14;
+    const g = new THREE.TubeGeometry(curve, seg, 1, rad, false);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const tmp = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) {
+      const u = i / seg;
+      const c0 = curve.getPointAt(u);
+      // taper + slight bulge at the joint (muscle / fabric fold)
+      const r = r0 + (r1 - r0) * u + Math.sin(u * Math.PI) * 0.006;
+      for (let k = 0; k <= rad; k++) {
+        const idx = i * (rad + 1) + k;
+        tmp.fromBufferAttribute(pos, idx).sub(c0).multiplyScalar(r).add(c0);
+        pos.setXYZ(idx, tmp.x, tmp.y, tmp.z);
+      }
+    }
+    g.computeVertexNormals();
+    return g;
+  }, [key]);
+  React.useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <group>
+      <mesh geometry={geo} material={m} castShadow receiveShadow />
+      <mesh position={pts[0]} material={m} castShadow>
+        <sphereGeometry args={[r0, 14, 10]} />
+      </mesh>
+      <mesh position={pts[2]} material={m} castShadow>
+        <sphereGeometry args={[r1, 14, 10]} />
+      </mesh>
+    </group>
+  );
+};
 const Hand: React.FC<{at: THREE.Vector3; dir: THREE.Vector3; m: THREE.Material; side: number; open?: number}> = ({at, dir, m, side, open = 0}) => {
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize());
   const o = open > 0.5;
@@ -241,10 +283,8 @@ export const Person: React.FC<{
   return (
     <group position={p} rotation={[0, ry, 0]} scale={s}>
       {/* legs */}
-      <Limb a={hipL} b={V(j.lk)} r={legR + 0.012} r2={legR} m={m.legs} />
-      <Limb a={V(j.lk)} b={V(j.la)} r={legR} r2={legR - 0.012} m={m.legs} />
-      <Limb a={hipR} b={V(j.rk)} r={legR + 0.012} r2={legR} m={m.legs} />
-      <Limb a={V(j.rk)} b={V(j.ra)} r={legR} r2={legR - 0.012} m={m.legs} />
+      <SoftLimb pts={[hipL, V(j.lk), V(j.la)]} r0={legR + 0.016} r1={legR - 0.016} m={m.legs} />
+      <SoftLimb pts={[hipR, V(j.rk), V(j.ra)]} r0={legR + 0.016} r1={legR - 0.016} m={m.legs} />
       <Foot a={V(j.la)} k={V(j.lk)} />
       <Foot a={V(j.ra)} k={V(j.rk)} />
       {/* kain skirt (tok): cone hip → knees */}
@@ -256,7 +296,7 @@ export const Person: React.FC<{
         </group>
       )}
       {/* pelvis */}
-      <mesh position={hip} quaternion={tq} scale={[1.15, 0.75, 0.9]} material={tok ? m.top : m.legs} castShadow>
+      <mesh position={hip.clone().add(tdir.clone().multiplyScalar(0.03))} quaternion={tq} scale={[1.12, 0.72, 0.8]} material={m.top} castShadow>
         <sphereGeometry args={[0.165, 20, 14]} />
       </mesh>
       {/* torso */}
@@ -294,10 +334,8 @@ export const Person: React.FC<{
         </group>
       )}
       {/* arms */}
-      <Limb a={LS} b={V(j.le)} r={0.06} m={m.top} />
-      <Limb a={V(j.le)} b={V(j.lw)} r={0.052} r2={0.057} m={m.top} />
-      <Limb a={RS} b={V(j.re)} r={0.06} m={m.top} />
-      <Limb a={V(j.re)} b={V(j.rw)} r={0.052} r2={0.057} m={m.top} />
+      <SoftLimb pts={[LS, V(j.le), V(j.lw).add(V(j.le).sub(V(j.lw)).normalize().multiplyScalar(0.02))]} r0={0.066} r1={0.05} m={m.top} />
+      <SoftLimb pts={[RS, V(j.re), V(j.rw).add(V(j.re).sub(V(j.rw)).normalize().multiplyScalar(0.02))]} r0={0.066} r1={0.05} m={m.top} />
       <Hand at={V(j.lw)} dir={V(j.lw).sub(V(j.le))} m={m.skin} side={-1} open={open} />
       <Hand at={V(j.rw)} dir={V(j.rw).sub(V(j.re))} m={m.skin} side={1} open={open} />
       {/* neck */}
@@ -325,32 +363,48 @@ export const Person: React.FC<{
         <mesh position={[0, -0.012, 0.128]} scale={[0.9, 1.15, 1]} material={m.skin} castShadow>
           <sphereGeometry args={[0.027, 14, 10]} />
         </mesh>
+        {/* cheeks */}
+        {[-1, 1].map((sx) => (
+          <mesh key={`ck${sx}`} position={[sx * 0.075, -0.035, 0.088]} scale={[1, 0.7, 0.4]}>
+            <sphereGeometry args={[0.026, 12, 10]} />
+            <meshStandardMaterial color="#E0786A" transparent opacity={tok ? 0.25 : 0.38} roughness={0.8} depthWrite={false} />
+          </mesh>
+        ))}
         {/* eyes */}
         {[-1, 1].map((sx) => (
-          <group key={sx} position={[sx * 0.047, 0.028, 0.098]}>
+          <group key={sx} position={[sx * 0.047, 0.028, 0.098]} rotation={[0, 0, -sx * (expr === 'sad' ? 0.2 : expr === 'worried' ? 0.12 : 0)]}>
             <mesh material={m.white} scale={[1, 1.12, 0.8]}>
               <sphereGeometry args={[0.032, 20, 16]} />
             </mesh>
             <group rotation={[-eyes[1], eyes[0], 0]}>
               <mesh position={[0, 0, 0.023]} scale={[1, 1, 0.5]} material={m.iris}>
-                <sphereGeometry args={[0.018, 16, 12]} />
+                <sphereGeometry args={[0.0205, 16, 12]} />
               </mesh>
               <mesh position={[0, 0, 0.031]} scale={[1, 1, 0.4]} material={m.dark}>
                 <sphereGeometry args={[0.0085, 10, 8]} />
               </mesh>
-              <mesh position={[0.006, 0.008, 0.035]} material={m.white}>
-                <sphereGeometry args={[0.0045, 8, 6]} />
+              <mesh position={[0.007, 0.009, 0.036]} material={m.white}>
+                <sphereGeometry args={[0.0062, 8, 6]} />
+              </mesh>
+              <mesh position={[-0.006, -0.007, 0.035]} material={m.white}>
+                <sphereGeometry args={[0.0028, 6, 5]} />
               </mesh>
             </group>
-            <mesh rotation={[-Math.PI / 2 + 0.35 + lid * 1.25, 0, 0]} scale={[1.08, 1.2, 0.9]} material={m.skin}>
-              <sphereGeometry args={[0.034, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            </mesh>
+            <group rotation={[-Math.PI / 2 + 0.35 + lid * 1.25, 0, 0]} scale={[1.08, 1.2, 0.9]}>
+              <mesh material={m.skin}>
+                <sphereGeometry args={[0.034, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              </mesh>
+              {/* lash line along the lid edge */}
+              <mesh rotation={[Math.PI / 2, 0, Math.PI]} material={m.dark}>
+                <torusGeometry args={[0.0342, 0.0034, 6, 20, Math.PI]} />
+              </mesh>
+            </group>
             <mesh position={[0, -0.03, 0.012]} rotation={[0.2, 0, 0]} material={m.skin}>
               <torusGeometry args={[0.025, 0.006, 6, 14, Math.PI]} />
             </mesh>
             {/* brows: worried = inner ends up */}
-            <mesh position={[sx * 0.004, 0.05 + brow[sx < 0 ? 0 : 1] * 0.012, 0.026]} rotation={[0, 0, Math.PI / 2 - sx * (0.1 + brow[sx < 0 ? 0 : 1] * 0.55)]} material={m.brow}>
-              <capsuleGeometry args={[tok ? 0.011 : 0.009, 0.044, 4, 8]} />
+            <mesh position={[sx * 0.004, 0.052 + brow[sx < 0 ? 0 : 1] * 0.014, 0.026]} rotation={[0, 0, Math.PI / 2 - sx * (0.1 + brow[sx < 0 ? 0 : 1] * 0.7)]} material={m.brow}>
+              <capsuleGeometry args={[tok ? 0.012 : 0.0105, 0.046, 4, 8]} />
             </mesh>
             {/* tear */}
             {tear > 0 && sx === 1 && (
@@ -371,8 +425,8 @@ export const Person: React.FC<{
             </mesh>
           </group>
         ) : expr === 'worried' || expr === 'sad' ? (
-          <mesh position={[0, -0.086, 0.11]} rotation={[0.25, 0, 0]} material={m.lip}>
-            <torusGeometry args={[0.022, 0.0055, 6, 16, Math.PI * 0.6]} />
+          <mesh position={[0, -0.094, 0.108]} rotation={[0.25, 0, Math.PI * 0.22]} material={m.lip}>
+            <torusGeometry args={[0.024, 0.0058, 6, 16, Math.PI * 0.56]} />
           </mesh>
         ) : (
           <mesh position={[0, -0.066, 0.112]} rotation={[0.25, 0, Math.PI]} material={m.lip}>

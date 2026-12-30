@@ -588,6 +588,19 @@ export const PrayerHall: React.FC<{t: number; warm?: number}> = ({t, warm = 1}) 
 };
 
 /* ---------- rehal + books ---------- */
+// rehal that sits BEHIND/UNDER an OpenBook: two carved boards in the book's own tilted frame, set back from the pages
+export const RehalUnder: React.FC<{w?: number; tilt?: number}> = ({w = 0.72, tilt = 0.55}) => {
+  const wood = woodMat('rehal', '#6E3E1E', '#2E160A', [1, 1], 0.45);
+  const ph = w * (945 / 1340);
+  return (
+    <group rotation={[-Math.PI / 2 + tilt, 0, 0]}>
+      {/* support board directly under the page block, a little narrower than the open book */}
+      <mesh position={[0, -0.02, -0.07]} material={wood} castShadow receiveShadow>
+        <boxGeometry args={[w * 0.8, ph * 0.86, 0.018]} />
+      </mesh>
+    </group>
+  );
+};
 export const Rehal: React.FC<{p?: [number, number, number]; ry?: number; s?: number}> = ({p = [0, 0, 0], ry = 0, s = 1}) => {
   const w = woodMat('rehal', '#6E3E1E', '#2E160A', [1, 1], 0.45);
   const carve = clay('#4A260F', {rough: 0.6});
