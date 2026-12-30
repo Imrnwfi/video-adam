@@ -13,6 +13,7 @@ import {Handle3} from './s3/ui3';
 import {BeliBag} from './s3/art-mg';
 import captions from './captions-kitsolat2.json';
 import {Cliff, GiantPhone, SejadahRack} from './ks/sets2';
+import * as S2 from './ks2d/scenes';
 
 export const KITSOLAT2_S = 74.2;
 const KITSOLAT_S = KITSOLAT2_S;
@@ -798,25 +799,26 @@ const EXTRA: Shot[] = [
 
 // shot order for #2: [real from, real to, shot]
 const ex = (i: number) => EXTRA[i];
-const PLAN: [number, number, Shot][] = [
-  [0, 3.2, SHOTS[0]],
-  [3.2, 5.4, SHOTS[4]],
-  [5.4, 9.7, ex(0)],
-  [9.7, 14.4, ex(1)],
-  [14.4, 19.3, ex(2)],
-  [19.3, 22.6, ex(3)],
-  [22.6, 26.0, ex(4)],
-  [26.0, 31.5, SHOTS[6]],
-  [31.5, 35.2, SHOTS[5]],
-  [35.2, 38.7, SHOTS[7]],
-  [38.7, 41.6, ex(5)],
-  [41.6, 44.6, ex(6)],
+type Scene2 = React.FC<S2.SP>;
+const PLAN: [number, number, Shot | Scene2][] = [
+  [0, 3.2, S2.S1Road],
+  [3.2, 5.4, S2.S2Nisan],
+  [5.4, 9.7, S2.S3Phone],
+  [9.7, 14.4, S2.S4Moon],
+  [14.4, 19.3, S2.S5Hadith],
+  [19.3, 22.6, S2.S6Grab],
+  [22.6, 26.0, S2.S7Plead],
+  [26.0, 31.5, S2.S8Steps],
+  [31.5, 35.2, S2.S9Tok],
+  [35.2, 38.7, S2.S10Doa],
+  [38.7, 44.6, S2.S11Rack],
   [44.6, 49.3, SHOTS[10]],
   [49.3, 53.3, SHOTS[12]],
   [53.3, 55.3, SHOTS[14]],
   [55.3, 58.95, SHOTS[15]],
   [58.95, 65.6, SHOTS[17]],
-  [65.6, 70.0, SHOTS[18]],
+  [65.6, 68.0, S2.S12Relief],
+  [68.0, 70.0, S2.S13Unroll],
   [70.0, 999, SHOTS[19]],
 ];
 
@@ -872,7 +874,6 @@ const UI: React.FC<{t: number; c: Cam}> = ({t}) => (
         <Pill ms="SAHIH MUSLIM" text="Hadis no. 82" />
       </Pop>
     </At>
-    <Hadith t={t} />
     {/* mazhab */}
     <At x={540} y={230}>
       <Pop at={wt(3, 'mazhab')} until={38.7} t={t}>
@@ -1038,7 +1039,10 @@ export const KitSolat2Video: React.FC<{watermark?: string; watermarkOpacity?: nu
   NOW = t;
   let si = PLAN.findIndex(([a, b]) => t >= a && t < b);
   if (si < 0) si = PLAN.length - 1;
-  const [nf, nt, shot] = PLAN[si];
+  const [nf, nt, entry] = PLAN[si];
+  const is2d = typeof entry === 'function';
+  const shot = (is2d ? SHOTS[10] : entry) as Shot;
+  const Scene = (is2d ? entry : null) as Scene2 | null;
   const span = (nt > 900 ? KITSOLAT_S + 0.5 : nt) - nf;
   const ot = shot.to > 900 ? shot.from + 5.7 : shot.to;
   const tS = shot.from + ((t - nf) / span) * (ot - shot.from);
@@ -1047,11 +1051,11 @@ export const KitSolat2Video: React.FC<{watermark?: string; watermarkOpacity?: nu
   const since = t - nf;
   // golden glow wipe into the book world, soft dip between shots
   const glow = Math.max(0, 1 - Math.abs(t - 44.6) / 0.4);
-  const flash = si === 5 ? flashAt(t, 19.6) * 0.5 : 0;
   const dip = Math.max(0, 1 - since / 0.18) * 0.5;
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      {texOk && (
+      {Scene && <Scene t={t - nf} d={nt - nf} talkF={talking('F', t)} talkT={talking('T', t)} />}
+      {!Scene && texOk && (
         <ThreeCanvas key={si} width={width} height={height} camera={{fov: cam.fov, position: [cam.pos.x, cam.pos.y, cam.pos.z], near: 0.02, far: 100}} gl={{antialias: true, preserveDrawingBuffer: true}}>
           <Setup bg={shot.bg} fog={shot.fog} exp={shot.exp} />
           <Post cam={cam} env={shot.env} t={t} bloom={shot.bloom} />
@@ -1061,7 +1065,6 @@ export const KitSolat2Video: React.FC<{watermark?: string; watermarkOpacity?: nu
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.0) 22%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.5) 78%, rgba(0,0,0,0.35) 100%)'}} />
       {dip > 0 && si > 0 && <AbsoluteFill style={{background: '#000', opacity: dip}} />}
       {glow > 0 && <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 45%, #FFF4D8 0%, #FFC870 45%, rgba(255,170,80,0) 80%)', opacity: glow, mixBlendMode: 'screen'}} />}
-      {flash > 0 && <AbsoluteFill style={{background: '#CFD8FF', opacity: flash, mixBlendMode: 'screen'}} />}
       <UI t={t} c={cam} />
       <Captions t={t} />
       {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
