@@ -68,10 +68,12 @@ import '@fontsource/anton/400.css';
 import '@fontsource/amiri/arabic-700.css';
 import '@fontsource/amiri/700.css';
 import '@fontsource/pixelify-sans/700.css';
+import '@fontsource/luckiest-guy/400.css';
 import {GRACEGLOW_S, GraceGlow} from './GraceGlow';
 import {KitSolatVideo, KITSOLAT_S} from './KitSolat';
 import {KitSolat2Video, KITSOLAT2_S} from './KitSolat2';
 import {SolatV2Video, SOLATV2_S} from './SolatV2';
+import {LyshineoVideo, LYSHINEO_S} from './Lyshineo';
 import {KUCING_S, Kucing} from './Kucing';
 import {LIPAS_S, LipasVideo} from './Lipas';
 import {NYAMUK_S, NyamukVideo} from './Nyamuk';
@@ -90,6 +92,7 @@ if (typeof document !== 'undefined') {
     document.fonts.load('italic 400 40px "DM Serif Display"'),
     document.fonts.load('400 40px "DM Serif Display"'),
     document.fonts.load('400 40px Anton'),
+    document.fonts.load('400 40px "Luckiest Guy"'),
     document.fonts.load('700 40px "Pixelify Sans"'),
   ]).then(() => continueRender(h));
 }
@@ -168,6 +171,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="KitSolat" component={KitSolatVideo} durationInFrames={Math.round(KITSOLAT_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
       <Composition id="KitSolat2" component={KitSolat2Video} durationInFrames={Math.round(KITSOLAT2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
       <Composition id="SolatV2" component={SolatV2Video} durationInFrames={Math.round(SOLATV2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+      <Composition id="Lyshineo" component={LyshineoVideo} durationInFrames={Math.round(LYSHINEO_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="HanaCool" component={HanaCoolVideo} durationInFrames={Math.round(HANACOOL_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="BiteHaus" component={BiteHausVideo} durationInFrames={BITEHAUS_S * 30} fps={30} width={1920} height={1080} />
     <Composition id="Pdrn5" component={Pdrn5Video} durationInFrames={Math.round(PDRN5_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
