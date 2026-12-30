@@ -10,7 +10,7 @@ export const rnd = (i: number) => {
   return v - Math.floor(v);
 };
 const CACHE = new Map<string, unknown>();
-const once = <T,>(k: string, f: () => T): T => {
+export const once = <T,>(k: string, f: () => T): T => {
   if (!CACHE.has(k)) CACHE.set(k, f());
   return CACHE.get(k) as T;
 };
