@@ -180,6 +180,7 @@ export type FieldP = {
   pus?: number;
   long?: boolean; // unshaved long hairs everywhere
   blade?: number; // new blade fly-by 0..1
+  creamCol?: string; // cream coat tint (default icy blue)
 };
 const FIELD_W = 22;
 // hair positions for one field (shared)
@@ -224,6 +225,10 @@ export const Field: React.FC<FieldP> = (P) => {
     }),
     [],
   );
+  const cc = P.creamCol ?? '#9FD4F0';
+  M.cream.color.set(cc);
+  M.cream.sheenColor.set(P.creamCol ? '#FFE08A' : '#6FC8FF');
+  M.cream.emissive.set(P.creamCol ? '#3A2400' : '#0A2A40');
   const red = P.red ?? 0;
   M.ground.uniforms.red.value = red;
   M.ground.uniforms.redC.value.set(cx, 0, 2);
