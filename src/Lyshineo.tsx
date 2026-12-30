@@ -8,7 +8,7 @@ import {Burst, Cat, Doktor, MakLina, Mandor, Mascot, OL, Plate, Rayyan, Selera, 
 import {Handle3} from './s3/ui3';
 import {BeliBag} from './s3/art-mg';
 
-export const LYSHINEO_S = 63.8;
+export const LYSHINEO_S = 62.0;
 const W = 1080;
 const H = 1920;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -353,7 +353,7 @@ const C6: React.FC<SP> = ({t, T}) => (
       <Doktor x={330} y={1720} s={0.95} t={t} talk={talking('H', T)} point={0.4 + Math.sin(t * 2) * 0.2} />
       <MakLina x={820} y={1740} s={0.85} t={t} expr="nod" flip hips={false} />
       {/* crossed-out angry bubble: jangan paksa / marah */}
-      <Pop t={T} at={21.3} until={23.0} x={800} y={760} rot={6}>
+      <Pop t={T} at={21.07} until={22.51} x={800} y={760} rot={6}>
         <circle r={130} fill="#fff" stroke={OL} strokeWidth={SW} />
         <text x={0} y={30} textAnchor="middle" fontSize={110}>
           😠
@@ -366,10 +366,10 @@ const C6: React.FC<SP> = ({t, T}) => (
 
 // 7 — whiteboard close: real food first
 const FOODS: [string, string, number][] = [
-  ['TELUR', '🥚', 25.0],
-  ['IKAN', '🐟', 25.7],
-  ['AYAM', '🍗', 26.45],
-  ['SUSU', '🥛', 27.0],
+  ['TELUR', '🥚', 24.2],
+  ['IKAN', '🐟', 24.8],
+  ['AYAM', '🍗', 25.43],
+  ['SUSU', '🥛', 25.9],
 ];
 const C7: React.FC<SP> = ({t, T}) => (
   <Svg>
@@ -405,7 +405,7 @@ const C7: React.FC<SP> = ({t, T}) => (
 
 // 8 — growth chart: semak graf setiap tahun → jumpa doktor
 const C8: React.FC<SP> = ({t, T}) => {
-  const k = ease((T - 28.2) / 1.4);
+  const k = ease((T - 26.91) / 1.4);
   const pts = [
     [-240, 160],
     [-120, 80],
@@ -438,7 +438,7 @@ const C8: React.FC<SP> = ({t, T}) => {
           <path d={`${path} L${tip[0]},${tip[1]}`} stroke="#1E9E4A" strokeWidth={12} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           <circle cx={tip[0]} cy={tip[1]} r={14} fill="#1E9E4A" stroke={OL} strokeWidth={5} />
         </Board>
-        <Pop t={T} at={31.3} x={540} y={1200} rot={-5}>
+        <Pop t={T} at={29.54} x={540} y={1200} rot={-5}>
           <Label text="TAK NAIK? JUMPA DOKTOR" bg="#E0262E" fg="#fff" size={46} />
         </Pop>
       </Cam>
@@ -484,9 +484,9 @@ const Sparkles: React.FC<{t: number; n?: number}> = ({t, n = 14}) => (
   </g>
 );
 const MASC = [
-  {col: '#2D4BC9', dose: '150mg', name: 'L-LYSINE', at: 38.1},
-  {col: '#3FB4F0', dose: '100mg', name: 'CALCIUM', at: 39.98},
-  {col: '#6B3FB8', dose: '3mg', name: 'ZINC', at: 41.38},
+  {col: '#2D4BC9', dose: '150mg', name: 'L-LYSINE', at: 36.27},
+  {col: '#3FB4F0', dose: '100mg', name: 'CALCIUM', at: 38.15},
+  {col: '#6B3FB8', dose: '3mg', name: 'ZINC', at: 39.55},
 ];
 
 // 10 — product reveal + three nutrient mascots + D3
@@ -507,7 +507,7 @@ const C10: React.FC<SP> = ({t, T}) => (
           </g>
         );
       })}
-      <Pop t={T} at={42.85} x={870} y={440} rot={10}>
+      <Pop t={T} at={41.02} x={870} y={440} rot={10}>
         <circle r={110} fill="#FF7A1A" stroke={OL} strokeWidth={SW} />
         <text x={0} y={10} textAnchor="middle" fontFamily={FONT} fontSize={44} fill="#fff">
           + VIT
@@ -516,7 +516,7 @@ const C10: React.FC<SP> = ({t, T}) => (
           D3
         </text>
       </Pop>
-      <Pop t={T} at={36.85} x={210} y={450} rot={-8}>
+      <Pop t={T} at={35.02} x={210} y={450} rot={-8}>
         <circle r={120} fill="#E0262E" stroke={OL} strokeWidth={SW} />
         <text x={0} y={6} textAnchor="middle" fontFamily={FONT} fontSize={86} fill="#fff">
           30
@@ -531,13 +531,13 @@ const C10: React.FC<SP> = ({t, T}) => (
 
 // 11 — "bebas" badges + raspberry splash
 const BADGES: [string, number][] = [
-  ['BEBAS HORMON', 43.75],
-  ['BEBAS PEWARNA TIRUAN', 44.6],
-  ['BEBAS PERISA TIRUAN', 45.15],
-  ['BEBAS FARMASEUTIKAL', 46.15],
+  ['BEBAS HORMON', 41.92],
+  ['BEBAS PEWARNA TIRUAN', 42.77],
+  ['BEBAS PERISA TIRUAN', 43.32],
+  ['BEBAS FARMASEUTIKAL', 44.32],
 ];
 const C11: React.FC<SP> = ({t, T}) => {
-  const rk = ease((T - 47.55) / 0.5);
+  const rk = ease((T - 45.72) / 0.5);
   return (
     <Svg>
       <rect width={W} height={H} fill="#FFE3EC" />
@@ -554,14 +554,14 @@ const C11: React.FC<SP> = ({t, T}) => {
             </text>
           </Pop>
         ))}
-        {T > 47.55 && (
+        {T > 45.72 && (
           <g>
             {Array.from({length: 10}, (_, i) => {
               const a = (i / 10) * Math.PI * 2;
               const r = rk * (180 + (i % 3) * 60);
-              return <circle key={i} cx={540 + Math.cos(a) * r} cy={1480 + Math.sin(a) * r * 0.6} r={22 - (i % 3) * 5} fill="#D6245A" stroke={OL} strokeWidth={5} opacity={1 - clamp((T - 48.3) * 2) * 0.5} />;
+              return <circle key={i} cx={540 + Math.cos(a) * r} cy={1480 + Math.sin(a) * r * 0.6} r={22 - (i % 3) * 5} fill="#D6245A" stroke={OL} strokeWidth={5} opacity={1 - clamp((T - 46.47) * 2) * 0.5} />;
             })}
-            <g transform={`translate(540,1480) scale(${back((T - 47.55) / 0.35)})`}>
+            <g transform={`translate(540,1480) scale(${back((T - 45.72) / 0.35)})`}>
               {/* raspberry */}
               {Array.from({length: 12}, (_, i) => (
                 <circle key={i} cx={-40 + (i % 4) * 27} cy={-40 + Math.floor(i / 4) * 30} r={20} fill="#E0306A" stroke={OL} strokeWidth={5} />
@@ -587,9 +587,9 @@ const C11: React.FC<SP> = ({t, T}) => {
 
 // 12 — three benefit icon cards beside the bottle
 const BEN: [string, string, number, string][] = [
-  ['SELERA MAKAN', '🍽️', 49.85, '#FF7A1A'],
-  ['TULANG, GIGI & TUMBESARAN', '🦴', 50.9, '#2D4BC9'],
-  ['IMUNITI', '🛡️', 53.45, '#1E9E4A'],
+  ['SELERA MAKAN', '🍽️', 48.02, '#FF7A1A'],
+  ['TULANG, GIGI & TUMBESARAN', '🦴', 49.07, '#2D4BC9'],
+  ['IMUNITI', '🛡️', 51.62, '#1E9E4A'],
 ];
 const C12: React.FC<SP> = ({t, T}) => (
   <Svg>
@@ -623,7 +623,7 @@ const C13: React.FC<SP> = ({t, T}) => (
     <Cam z={1.0 + ease(t / 4.2) * 0.05}>
       <Bottle x={540} y={820} h={760} t={t} />
       <Mandor x={880} y={1560} s={0.55} t={t} expr="happy" arms="thumb" />
-      <Pop t={T} at={57.0} x={320} y={1470} rot={-20}>
+      <Pop t={T} at={55.17} x={320} y={1470} rot={-20}>
         <path d="M60,-60 L-40,40 L-40,-10 L-110,-10 L-110,-90 L-40,-90 L-40,-140 Z" fill="#E0262E" stroke={OL} strokeWidth={SW} strokeLinejoin="round" transform={`rotate(-135) translate(${Math.sin(t * 8) * 12},0)`} />
       </Pop>
     </Cam>
@@ -632,10 +632,10 @@ const C13: React.FC<SP> = ({t, T}) => (
 
 // 14 — callback: clean plate, bone in mouth, shocked cat
 const C14: React.FC<SP> = ({t, T}) => {
-  const shock = T > 60.95;
+  const shock = T > 59.12;
   return (
     <Svg>
-      <Cam z={1.05 + ease(t / 4.9) * 0.1} x={shock ? shake(T, 60.95, 12)[0] : 0}>
+      <Cam z={1.05 + ease(t / 4.9) * 0.1} x={shock ? shake(T, 59.12, 12)[0] : 0}>
         <Kitchen t={t} />
         <MakLina x={820} y={1720} s={1.0} t={t} expr="surprised" talk={talking('L', T)} flip hips={false} />
         <Rayyan x={360} y={1320} s={1.05} t={t} expr="chew" />
@@ -648,8 +648,8 @@ const C14: React.FC<SP> = ({t, T}) => {
           </text>
         )}
       </Cam>
-      {T > 59.8 && (
-        <g transform={`translate(360,860) scale(${back((T - 59.8) / 0.3)}) rotate(-6)`}>
+      {T > 57.97 && (
+        <g transform={`translate(360,860) scale(${back((T - 57.97) / 0.3)}) rotate(-6)`}>
           <Label text="PINGGAN LICIN!" bg="#1E9E4A" fg="#fff" size={56} />
         </g>
       )}
@@ -663,26 +663,26 @@ const PLAN: [number, number, React.FC<SP>][] = [
   [10.7, 13.75, C3],
   [13.75, 17.15, C4],
   [17.15, 19.7, C5],
-  [19.7, 23.0, C6],
-  [23.0, 27.8, C7],
-  [27.8, 32.1, C8],
-  [32.1, 34.6, C9],
-  [34.6, 43.7, C10],
-  [43.7, 49.1, C11],
-  [49.1, 54.65, C12],
-  [54.65, 58.9, C13],
-  [58.9, 99, C14],
+  [19.7, 22.51, C6],
+  [22.51, 26.58, C7],
+  [26.58, 30.22, C8],
+  [30.22, 32.77, C9],
+  [32.77, 41.87, C10],
+  [41.87, 47.27, C11],
+  [47.27, 52.82, C12],
+  [52.82, 57.07, C13],
+  [57.07, 99, C14],
 ];
 
 /* ---------- top pills ---------- */
 const PILLS: [number, number, string, string][] = [
   [0.2, 10.7, 'ANAK SUSAH MAKAN?', '#E0262E'],
   [13.75, 19.7, 'STOR PERUT · STOK: KOSONG', '#E0262E'],
-  [19.7, 32.1, 'SEMAK GRAF TUMBESARAN', '#2D4BC9'],
-  [32.1, 34.6, 'MAKANAN SEBENAR DULU', '#1E9E4A'],
-  [34.6, 43.7, '30 TABLET KUNYAH · RASPBERRY', '#E0262E'],
-  [49.1, 54.65, 'SELERA · TUMBESARAN · IMUNITI', '#1E9E4A'],
-  [54.65, 58.9, 'TEKAN BEG KUNING', '#E0262E'],
+  [19.7, 30.22, 'SEMAK GRAF TUMBESARAN', '#2D4BC9'],
+  [30.22, 32.77, 'MAKANAN SEBENAR DULU', '#1E9E4A'],
+  [32.77, 41.87, '30 TABLET KUNYAH · RASPBERRY', '#E0262E'],
+  [47.27, 52.82, 'SELERA · TUMBESARAN · IMUNITI', '#1E9E4A'],
+  [52.82, 57.07, 'TEKAN BEG KUNING', '#E0262E'],
 ];
 const TopPill: React.FC<{t: number}> = ({t}) => {
   const p = PILLS.find(([a, b]) => t >= a && t < b);
@@ -780,19 +780,19 @@ export const LyshineoVideo: React.FC<{watermark?: string; watermarkOpacity?: num
       <AbsoluteFill style={{background: '#fff', opacity: a > 0 ? cut * 0.6 : 0}} />
       <TopPill t={t} />
       <Captions t={t} />
-      {t >= 34.6 && t < 58.9 && (
+      {t >= 32.77 && t < 57.07 && (
         <div style={{position: 'absolute', bottom: 70, left: 0, right: 0, textAlign: 'center', fontFamily: 'Montserrat', fontWeight: 800, fontSize: 26, color: '#fff', textShadow: `0 0 6px ${OL}, 0 2px 4px ${OL}`}}>
           Makanan tambahan. Kesan berbeza bagi setiap individu.
         </div>
       )}
-      {t >= 54.65 && t < 58.9 && (
+      {t >= 52.82 && t < 57.07 && (
         <>
           <div style={{position: 'absolute', left: 70, top: 1530}}>
-            <div style={{transform: `translateY(${Math.sin(t * 6) * 6}px) scale(${back((t - 57.0) / 0.3)})`}}>
+            <div style={{transform: `translateY(${Math.sin(t * 6) * 6}px) scale(${back((t - 55.17) / 0.3)})`}}>
               <BeliBag size={190} />
             </div>
           </div>
-          <div style={{position: 'absolute', left: 700, top: 380, transform: `rotate(${12 + Math.sin(t * 3) * 3}deg) scale(${back((t - 54.75) / 0.3)})`, background: '#E0262E', color: '#fff', fontFamily: FONT, fontSize: 70, padding: '14px 30px 4px', borderRadius: 16, border: `${SW}px solid ${OL}`, boxShadow: `8px 10px 0 ${OL}`}}>SALE</div>
+          <div style={{position: 'absolute', left: 700, top: 380, transform: `rotate(${12 + Math.sin(t * 3) * 3}deg) scale(${back((t - 52.92) / 0.3)})`, background: '#E0262E', color: '#fff', fontFamily: FONT, fontSize: 70, padding: '14px 30px 4px', borderRadius: 16, border: `${SW}px solid ${OL}`, boxShadow: `8px 10px 0 ${OL}`}}>SALE</div>
         </>
       )}
       <Audio src={staticFile('lyshineo/audio.mp3')} />
