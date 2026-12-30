@@ -61,6 +61,7 @@ export type AmirProps = {
   skinTone?: string;
   shadow?: boolean;
   seed?: number;
+  fret?: boolean; // worried/pening brows (inner ends raised)
 };
 
 const mix = (a: string, b: string, k: number) => {
@@ -69,7 +70,7 @@ const mix = (a: string, b: string, k: number) => {
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * k).toString(16).padStart(2, '0')).join('');
 };
 
-export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h: 'down'}], talk, outfit = 'singlet', prop = 'none', propSrc = 'gosmell11/original.png', look = 0, turn = 0, lean = 0, tilt = 0, walk = 0, sweat = 0, hot = 0, stink = 0, green = 0, friend, bottom = 'kain', hair, skinTone, shadow = true, seed = 0}) => {
+export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h: 'down'}], talk, outfit = 'singlet', prop = 'none', propSrc = 'gosmell11/original.png', look = 0, turn = 0, lean = 0, tilt = 0, walk = 0, sweat = 0, hot = 0, stink = 0, green = 0, friend, bottom = 'kain', hair, skinTone, shadow = true, seed = 0, fret = false}) => {
   if (expr === 'worry') expr = 'sad';
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -430,8 +431,17 @@ export const Amir: React.FC<AmirProps> = ({w, expr = 'normal', poses = [{t: 0, h
             <path d={`M196 ${hy - 120} q 30 -20 60 -10`} stroke="#4A4038" strokeWidth={6} fill="none" strokeLinecap="round" />
           </g>
           <g transform={`translate(${dx} 0)`}>
-            <path d={`M${200} ${hy - 34 + brow} L ${232} ${hy - 30 + (expr === 'shout' || expr === 'disgust' ? 8 : 0)}`} {...S} strokeWidth={10} />
-            <path d={`M${300} ${hy - 34 + (expr === 'confused' ? 6 : brow)} L ${268} ${hy - 30 + (expr === 'shout' || expr === 'disgust' ? 8 : 0)}`} {...S} strokeWidth={10} />
+            {fret ? (
+              <>
+                <path d={`M198 ${hy - 30} Q 214 ${hy - 34} 234 ${hy - 46}`} {...S} strokeWidth={10} fill="none" />
+                <path d={`M302 ${hy - 30} Q 286 ${hy - 34} 266 ${hy - 46}`} {...S} strokeWidth={10} fill="none" />
+              </>
+            ) : (
+              <>
+                <path d={`M${200} ${hy - 34 + brow} L ${232} ${hy - 30 + (expr === 'shout' || expr === 'disgust' ? 8 : 0)}`} {...S} strokeWidth={10} />
+                <path d={`M${300} ${hy - 34 + (expr === 'confused' ? 6 : brow)} L ${268} ${hy - 30 + (expr === 'shout' || expr === 'disgust' ? 8 : 0)}`} {...S} strokeWidth={10} />
+              </>
+            )}
             <Eye x={215} far={T > 0} />
             <Eye x={285} far={T < 0} />
             <path d={`M${250 + T * 6} ${hy + 6} Q ${262 + T * 14} ${hy + 30} ${246 + T * 8} ${hy + 34}`} {...S} strokeWidth={6} fill="none" />

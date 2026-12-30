@@ -108,7 +108,7 @@ const SC: Sc[] = [
           const ty = [1440, 1430, 1370, 1360, 1300, 1290, 1230, 1170][i];
           return <Formula key={i} text={f} x={lerpN(i % 2 ? 1200 : -200, tx, k)} y={lerpN(500, ty, k) - Math.sin(k * Math.PI) * 200} r={((i * 37) % 24) - 12} s={0.7} />;
         })}
-        <A x={0} y={760} w={560} {...KID} expr={t > 3 ? 'confused' : 'worry'} poses={[{t: 0, h: 'scratch'}]} />
+        <A x={0} y={760} w={560} {...KID} expr="confused" fret poses={[{t: 0, h: 'scratch'}]} />
       </>
     ),
     hud: (t) => (
@@ -349,6 +349,11 @@ const SC: Sc[] = [
           <div style={{position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, background: '#FFFFFF', padding: '24px 28px'}}>
             <div style={{fontFamily: MS, fontWeight: 900, fontSize: 32, color: INK}}>Kuasai Algebra</div>
             <div style={{fontFamily: MS, fontWeight: 600, fontSize: 24, color: '#555'}}>FastMaths · Fly High</div>
+            <div style={{marginTop: 18, display: 'flex', flexWrap: 'wrap', gap: 10}}>
+              {['100+ soalan', 'Video tutorial', 'Kelas online'].map((x) => (
+                <div key={x} style={{fontFamily: MS, fontWeight: 800, fontSize: 22, color: INK, background: '#FFE9A8', border: `3px solid ${INK}`, borderRadius: 20, padding: '4px 14px'}}>✓ {x}</div>
+              ))}
+            </div>
           </div>
         </Phone>
       </>
