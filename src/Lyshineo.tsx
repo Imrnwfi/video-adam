@@ -596,9 +596,9 @@ const C12: React.FC<SP> = ({t, T}) => (
     <rect width={W} height={H} fill="#BDE7FF" />
     <Burst cx={760} cy={980} t={t} cols={['#BDE7FF', '#A6DCFA']} />
     <Cam z={1.0 + ease(t / 5.5) * 0.05}>
-      <Bottle x={780} y={1000} h={600} t={t} />
+      <Bottle x={730} y={880} h={600} t={t} />
       {BEN.map(([s, e, at, c], i) => (
-        <Pop key={s} t={T} at={at} x={300} y={560 + i * 330} rot={i % 2 ? 4 : -4}>
+        <Pop key={s} t={T} at={at} x={300} y={470 + i * 300} rot={i % 2 ? 4 : -4}>
           <rect x={-240} y={-140} width={480} height={280} rx={36} fill="#fff" stroke={OL} strokeWidth={SW} />
           <circle cx={0} cy={-46} r={72} fill={c} stroke={OL} strokeWidth={7} />
           <text x={0} y={-14} textAnchor="middle" fontSize={84}>
@@ -609,7 +609,7 @@ const C12: React.FC<SP> = ({t, T}) => (
           </text>
         </Pop>
       ))}
-      <Mascot x={780} y={1580} s={0.6} t={t} col="#2D4BC9" dose="150mg" name="L-LYSINE" seed={0.5} />
+      <Mascot x={930} y={1190} s={0.45} t={t} col="#2D4BC9" dose="150mg" name="L-LYSINE" seed={0.5} />
     </Cam>
   </Svg>
 );
