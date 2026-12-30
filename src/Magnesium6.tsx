@@ -6,7 +6,19 @@ import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from '
 import captions from './captions-magnesium6.json';
 import {Handle3} from './s3/ui3';
 
-export const MAGNESIUM6_S = 66.0;
+// Scene/caption times are on the original 66s VO timeline; the narrator was later sped up 1.12x.
+// WARP maps output time -> original time (piecewise linear) so everything stays in sync.
+const ORIG_S = 66.0;
+const WARP: [number, number][] = [[0.0000, 0.0000], [0.1000, 0.1000], [4.9637, 4.4426], [5.1100, 4.5889], [9.6623, 8.6534], [9.8200, 8.8111], [15.2150, 13.6281], [15.3600, 13.7731], [22.1862, 19.8679], [22.3900, 20.0717], [27.1488, 24.3207], [28.7800, 25.9519], [34.2362, 30.8235], [34.4300, 31.0173], [41.7161, 37.5227], [41.9200, 37.7266], [45.8287, 41.2166], [45.9300, 41.3178], [47.5877, 42.7979], [47.8400, 43.0502], [54.2075, 48.7355], [54.4000, 48.9280], [59.8319, 53.7779], [60.0400, 53.9860], [65.4079, 58.7788], [66.0000, 59.3709]];
+export const MAGNESIUM6_S = 59.4;
+const unwarp = (tn: number) => {
+  for (let i = 1; i < WARP.length; i++) {
+    const [o0, n0] = WARP[i - 1];
+    const [o1, n1] = WARP[i];
+    if (tn <= n1) return o0 + ((tn - n0) / (n1 - n0)) * (o1 - o0);
+  }
+  return ORIG_S;
+};
 const W = 1080;
 const H = 1920;
 const SANS = 'Poppins';
@@ -272,8 +284,6 @@ const Afiq: React.FC<{x: number; y: number; s?: number; t: number; outfit?: 'sin
         <path d="M-180,-150 Q0,-60 180,-150" stroke="rgba(0,0,0,0.14)" strokeWidth={8} fill="none" />
       </g>
       {/* shoulder joints (detached look) */}
-      <Joint p={[-178, -488]} r={50} fill={outfit === 'shirt' ? 'url(#shirt)' : 'url(#skinHead)'} />
-      <Joint p={[178, -488]} r={50} fill={outfit === 'shirt' ? 'url(#shirt)' : 'url(#skinHead)'} />
       <Joint p={aL.e} r={32} />
       <Joint p={aR.e} r={32} />
       <Joint p={aL.h} r={36} />
@@ -762,8 +772,13 @@ const S5: React.FC<SP> = ({t, T}) => {
               return <ellipse key={`s${i}`} cx={i ? 640 : 450} cy={880 + u * 120} rx={9} ry={14} fill="#9AD7FF" opacity={stress * (1 - u)} />;
             })}
         </Cam>
-        {hand > 0 && <Hand x={lerp(1250, 900, hand)} y={1180} s={1.1} r={-90} point tone="#E8B590" />}
-        <Pop t={T} at={27.15} x={820} y={980}>
+        {hand > 0 && (
+          <g>
+            <Limb a={[1400, 1120]} b={[lerp(1330, 1010, hand), 1070]} w={84} fill="#E9A6B8" />
+            <Hand x={lerp(1250, 930, hand)} y={1060} s={1.0} r={-90} tone="#E8B590" />
+          </g>
+        )}
+        <Pop t={T} at={27.15} x={800} y={880}>
           <rect x={-170} y={-60} width={340} height={120} rx={28} fill="#fff" />
           <path d="M-40,58 L-80,110 L10,58 Z" fill="#fff" />
           <text x={0} y={16} textAnchor="middle" fontFamily={SANS} fontWeight={700} fontSize={46} fill="#111">
@@ -850,7 +865,7 @@ const S7: React.FC<SP> = ({T}) => {
         <rect width={W} height={H} fill="url(#amberBg)" />
         <Bokeh t={T} col="#FFE2A8" n={16} />
         <Cam z={1.0 + ease(k) * 0.12} cy={1000}>
-          <Bottle x={540} y={1020} h={1050} r={Math.sin(T * 1.2) * 1.5} />
+          <Bottle x={540} y={1130} h={960} r={Math.sin(T * 1.2) * 1.5} />
         </Cam>
       </Svg>
     );
@@ -1074,7 +1089,7 @@ const S10: React.FC<SP> = ({T}) => {
   const k = T - 57.5;
   const z = k < 1.2 ? 1 + ease(k / 1.2) * 0.12 : lerp(1.12, 2.3, eio((k - 1.2) / 0.6));
   // halal logo approx at bottle-local (281-298, 372-598) of 597x1197 -> centre offset
-  const h = 1000;
+  const h = 900;
   const hx = ((281 - BW / 2) * h) / BH;
   const hy = ((372 - BH / 2) * h) / BH;
   const zk = eio((k - 1.2) / 0.6);
@@ -1083,9 +1098,9 @@ const S10: React.FC<SP> = ({T}) => {
       <Espresso />
       <Bokeh t={T} />
       <rect x={0} y={1500} width={W} height={420} fill="url(#wood)" />
-      <Cam z={z} cx={540 + hx * zk} cy={1000 + hy * zk}>
-        <Bottle x={540} y={1000} h={h} />
-        {k > 1.5 && <circle cx={540 + hx} cy={1000 + hy} r={46} fill="none" stroke={MINT} strokeWidth={5} filter="url(#glow)" opacity={clamp((k - 1.5) * 4)} />}
+      <Cam z={z} cx={540 + hx * zk} cy={1130 + hy * zk}>
+        <Bottle x={540} y={1130} h={h} />
+        {k > 1.5 && <circle cx={540 + hx} cy={1130 + hy} r={46} fill="none" stroke={MINT} strokeWidth={5} filter="url(#glow)" opacity={clamp((k - 1.5) * 4)} />}
       </Cam>
       <Pop t={T} at={58.05} x={540} y={1640}>
         <Chip text="Lulus KKM" w={290} />
@@ -1239,7 +1254,7 @@ const Captions: React.FC<{t: number}> = ({t}) => {
         const on = t >= w.start - 0.04;
         const boxed = k === boxIdx && t >= w.start - 0.06;
         return (
-          <span key={k} style={{position: 'relative', fontFamily: SANS, fontWeight: 600, fontSize: 64, fontStyle: whisper ? 'italic' : 'normal', color: '#fff', opacity: on ? 1 : 0.55, textShadow: '0 3px 14px rgba(0,0,0,0.75), 0 0 3px rgba(0,0,0,0.9)', padding: '2px 10px', lineHeight: 1.25}}>
+          <span key={k} style={{position: 'relative', fontFamily: SANS, fontWeight: 600, fontSize: 64, fontStyle: whisper ? 'italic' : 'normal', color: '#fff', opacity: on ? 1 : 0.55, textShadow: '0 3px 14px rgba(0,0,0,0.85), 0 0 4px rgba(0,0,0,0.95)', WebkitTextStroke: '2px rgba(0,0,0,0.55)', paintOrder: 'stroke fill', padding: '2px 10px', lineHeight: 1.25}}>
             {w.text}
             {boxed && (
               <span style={{position: 'absolute', inset: 0, border: `3px solid ${BLUE}`, background: 'rgba(59,130,246,0.18)'}}>
@@ -1263,11 +1278,11 @@ const Captions: React.FC<{t: number}> = ({t}) => {
 export const Magnesium6Video: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const t = f / fps;
+  const t = unwarp(f / fps);
   return (
     <AbsoluteFill style={{background: '#000'}}>
       {PLAN.map(([a, b, Scene], i) =>
-        t >= a && t < b ? <Scene key={i} t={t - a} d={Math.min(b, MAGNESIUM6_S) - a} T={t} /> : null,
+        t >= a && t < b ? <Scene key={i} t={t - a} d={Math.min(b, ORIG_S) - a} T={t} /> : null,
       )}
       <Captions t={t} />
       <div style={{position: 'absolute', bottom: 40, width: '100%', textAlign: 'center', fontFamily: SANS, fontWeight: 500, fontSize: 22, color: '#fff', opacity: 0.6, letterSpacing: 1}}>
