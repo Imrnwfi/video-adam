@@ -42,18 +42,18 @@ export const Title8: React.FC<{text: string; key2?: string}> = ({text}) => {
 };
 
 // 1 — 2 — 3 — 4 — 5 — 6 — 7 with the active one inside a glowing burgundy diamond
-export const Diamonds: React.FC<{active: number; t: number; changedAt: number; all?: boolean}> = ({active, t, changedAt, all}) => {
+export const Diamonds: React.FC<{active: number; t: number; changedAt: number; all?: boolean; n?: number}> = ({active, t, changedAt, all, n: count = 7}) => {
   const k = Math.min(1, Math.max(0, (t - changedAt) / 0.3));
   const pop = 1 + Math.sin(k * Math.PI) * 0.25;
   return (
     <div style={{position: 'absolute', top: 232, left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-      {Array.from({length: 7}, (_, i) => {
+      {Array.from({length: count}, (_, i) => {
         const n = i + 1;
-        const on = n === active || (all && n <= 7);
+        const on = n === active || (all && n <= count);
         const done = n < active;
         return (
           <React.Fragment key={n}>
-            {i > 0 && <div style={{width: 46, height: 4, background: done || on ? GOLD : 'rgba(255,244,220,0.45)', borderRadius: 2, boxShadow: '0 2px 4px rgba(0,0,0,0.4)'}} />}
+            {i > 0 && <div style={{width: count < 5 ? 120 : 46, height: 4, background: done || on ? GOLD : 'rgba(255,244,220,0.45)', borderRadius: 2, boxShadow: '0 2px 4px rgba(0,0,0,0.4)'}} />}
             <div style={{width: 86, height: 86, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
               {on && (
                 <div
