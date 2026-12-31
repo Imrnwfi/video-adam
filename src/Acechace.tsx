@@ -6,7 +6,7 @@ import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from '
 import captions from './captions-acechace.json';
 import {Handle3} from './s3/ui3';
 
-export const ACECHACE_S = 63.0;
+export const ACECHACE_S = 63.4;
 const W = 1080;
 const H = 1920;
 const SANS = 'Poppins';
