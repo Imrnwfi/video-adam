@@ -49,6 +49,7 @@ import {LOUVETTE_S, LouvetteVideo} from './Louvette';
 import {LOUVETTE8_S, Louvette8Video} from './Louvette8';
 import {LOUVETTE9_S, Louvette9Video} from './Louvette9';
 import {SZINDORE_S, SzindoreVideo} from './Szindore';
+import {SZINDORE2_S, Szindore2Video} from './Szindore2';
 import {SERUM_S, SerumVideo} from './Serum';
 import {UDANG_S, UdangVideo} from './Udang';
 import {LOTION_S, LotionVideo} from './Lotion';
@@ -195,6 +196,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Louvette8" component={Louvette8Video} durationInFrames={Math.round(LOUVETTE8_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Louvette9" component={Louvette9Video} durationInFrames={Math.round(LOUVETTE9_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Szindore" component={SzindoreVideo} durationInFrames={Math.round(SZINDORE_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Szindore2" component={Szindore2Video} durationInFrames={Math.round(SZINDORE2_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Aina1" component={Aina1Video} durationInFrames={Math.round(AINA1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>
