@@ -43,8 +43,8 @@ const K = {
   vibes: ss(6) - 0.1,
   vanilla: c('sugary', 6),
   gingham: c('gingham', 6),
-  poppi: c('happy', 6),
-  bag: ss(7) - 0.1,
+  poppi: c('floral', 6),
+  bag: ss(7) + 1.0,
   tekan: c('tekan', 7),
 };
 
