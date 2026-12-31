@@ -6,7 +6,7 @@ import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from '
 import captions from './captions-szindore.json';
 import {Handle3} from './s3/ui3';
 
-export const SZINDORE_S = 56.0;
+export const SZINDORE_S = 55.4;
 const W = 1080;
 const H = 1920;
 const SANS = 'Montserrat';
@@ -259,13 +259,13 @@ const Studio: React.FC<{t: number}> = ({t}) => (
 /* ---------------- HUD ---------------- */
 const HEADS: [number, string, string, string][] = [
   [0, 'DERIA BAU', 'KAU TAK BAU PERFUME?', 'ORANG LAIN BOLEH.'],
-  [K.hana, 'HANA', '08:00 SEMBUR.', '12:30 “DAH HILANG?”'],
-  [K.nose, 'DALAM HIDUNG', 'RESEPTOR PENAT.', 'ISYARAT MAKIN LEMAH.'],
-  [K.fan, 'BUNYI LATAR', 'MACAM KIPAS.', 'KAU TAK PERASAN.'],
-  [K.nisa, 'NISA', 'BARU NAIK TREN.', 'TERUS BAU WANGI.'],
+  [K.hana, 'HANA', 'SEMBUR PAGI.', 'HILANG TENGAH HARI?'],
+  [K.nose, 'DALAM HIDUNG', 'BAU YANG SAMA.', 'ISYARAT MAKIN LEMAH.'],
+  [K.fan, 'BUNYI LATAR', 'MACAM KIPAS.', 'TAK PERASAN.'],
+  [K.nisa, 'NISA', 'NISA BARU NAIK.', 'TERUS BAU WANGI.'],
   [K.warn, 'JANGAN OVERSPRAY', 'KAU RASA SIKIT.', 'ORANG RASA KUAT.'],
-  [K.pocket, 'SAIZ POKET', '15ML SZINDORE.', 'HIDUNG TAK “KEBAS”.'],
-  [K.moods, 'PILIH MOOD', 'MANIS · CERIA · GELAP.', 'BANYAK LAGI PILIHAN.'],
+  [K.pocket, 'SAIZ POKET', 'SAIZ POKET 15ML.', 'TUKAR IKUT MOOD.'],
+  [K.moods, 'PILIH MOOD', 'PILIH MOOD KAU.', 'BANYAK LAGI PILIHAN.'],
   [K.bag, 'SAIZ POKET', 'MASUK BEG TANGAN.', 'KERJA ATAU MALAM.'],
 ];
 const Headline: React.FC<{t: number}> = ({t}) => {
@@ -274,13 +274,13 @@ const Headline: React.FC<{t: number}> = ({t}) => {
   const [at, eb, hl, pl] = HEADS[i];
   const k = ease((t - at) / 0.35);
   return (
-    <div key={i} style={{position: 'absolute', left: 64, top: 190, right: 60, transform: `translateX(${(1 - k) * -40}px)`, opacity: k, textShadow: '0 4px 18px rgba(0,0,0,0.7)'}}>
-      <div style={{display: 'flex', alignItems: 'center', gap: 14, fontFamily: SANS, fontWeight: 800, fontSize: 30, letterSpacing: 4, color: AMB}}>
-        <div style={{width: 18, height: 18, background: AMB}} />
+    <div key={i} style={{position: 'absolute', left: 70, top: 230, right: 60, transform: `translateX(${(1 - k) * -40}px)`, opacity: k, textShadow: '0 4px 18px rgba(0,0,0,0.7)'}}>
+      <div style={{display: 'flex', alignItems: 'center', gap: 14, fontFamily: 'monospace', fontWeight: 700, fontSize: 28, letterSpacing: 5, color: '#C9D2DA'}}>
+        <div style={{width: 16, height: 16, background: AMB}} />
         {eb}
       </div>
-      <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 70, color: '#fff', lineHeight: 1.05, marginTop: 10}}>{hl}</div>
-      <div style={{fontFamily: SANS, fontWeight: 900, fontSize: 56, color: AMB, lineHeight: 1.1, marginTop: 6, opacity: ease((t - at - 0.25) / 0.3)}}>{pl}</div>
+      <div style={{fontFamily: 'Anton', fontSize: 92, color: '#fff', lineHeight: 1.02, marginTop: 10, textTransform: 'uppercase'}}>{hl}</div>
+      <div style={{fontFamily: 'Anton', fontSize: 92, color: AMB, lineHeight: 1.02, opacity: ease((t - at - 0.25) / 0.3)}}>{pl}</div>
     </div>
   );
 };
@@ -305,9 +305,9 @@ const Captions: React.FC<{t: number}> = ({t}) => {
   if (i < 0) return null;
   const p = PHRASES[i];
   return (
-    <div style={{position: 'absolute', left: 70, right: 70, top: 1440, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 16px'}}>
+    <div style={{position: 'absolute', left: 70, right: 70, top: 1470, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 16px'}}>
       {p.words.map((w, k) => (
-        <span key={k} style={{fontFamily: SANS, fontWeight: w.key ? 900 : 600, fontSize: 60, color: w.key ? AMB : '#fff', opacity: t >= w.start - 0.04 ? 1 : 0.45, textShadow: '0 3px 14px rgba(0,0,0,0.9)', lineHeight: 1.2}}>
+        <span key={k} style={{fontFamily: 'Poppins', fontWeight: 700, fontSize: 54, color: w.key ? AMB : '#fff', opacity: t >= w.start - 0.04 ? 1 : 0.4, textShadow: '0 3px 14px rgba(0,0,0,0.9)', lineHeight: 1.2}}>
           {w.text}
         </span>
       ))}
@@ -384,47 +384,53 @@ const S2: React.FC<SP> = ({t, T}) => {
   );
 };
 // inside the nose: receptors light up, signal decays
+const Neuron: React.FC<{x: number; y: number; lit: number}> = ({x, y, lit}) => (
+  <g transform={`translate(${x},${y})`}>
+    {/* dendrite fan */}
+    {Array.from({length: 9}, (_, j) => {
+      const a = -70 + j * 17.5;
+      const r = (a * Math.PI) / 180;
+      return <path key={j} d={`M0,-150 Q${Math.sin(r) * 20},-180 ${Math.sin(r) * 62},${-150 - Math.cos(r) * 62}`} stroke={lit > 0.3 ? AMB : '#E6EEF2'} strokeWidth={3} fill="none" opacity={0.9} />;
+    })}
+    <circle cx={0} cy={-148} r={9} fill={lit > 0.3 ? AMB : '#E6EEF2'} />
+    <path d="M-7,-140 L-7,-70 Q-52,-20 -48,50 Q-40,120 0,150 Q40,120 48,50 Q52,-20 7,-70 L7,-140 Z" fill={lit > 0.3 ? '#E9A92A' : '#C9D3DA'} stroke="#8FA0AC" strokeWidth={2} />
+    <path d="M-7,-140 L-7,-70 Q-52,-20 -48,50 Q-40,120 0,150 Q40,120 48,50 Q52,-20 7,-70 L7,-140 Z" fill={AMB} opacity={lit * 0.6} filter="url(#glow)" />
+    <circle cx={0} cy={40} r={18} fill="#7A8794" opacity={0.7} />
+    <line x1={0} y1={150} x2={0} y2={220} stroke="#C9D3DA" strokeWidth={6} />
+  </g>
+);
 const S3: React.FC<SP> = ({t, d, T}) => {
   const zin = eio(t / 0.9);
-  const decay = lerp(1, 0.12, (T - K.isyarat) / (K.fan - K.isyarat));
+  const decay = lerp(1, 0.1, (T - K.isyarat) / (K.fan - K.isyarat - 0.3));
+  const hot = Math.floor(T * 2.2) % 9;
   return (
     <Svg blur={(1 - zin) * 12}>
-      <rect width={W} height={H} fill="#0A0F14" />
-      <Cam z={lerp(2.2, 1, zin)} cy={1000}>
-        {/* nasal cavity walls */}
-        <path d="M0,700 Q300,640 540,760 Q780,880 1080,780 L1080,1300 Q780,1200 540,1320 Q300,1440 0,1300 Z" fill="#2A1A20" stroke="#5A3040" strokeWidth={4} />
-        {/* receptor cells */}
-        {Array.from({length: 11}, (_, i) => {
-          const x = 60 + i * 96;
-          const yy = 760 + Math.sin(i * 0.9) * 50;
-          const lit = decay * (0.6 + 0.4 * Math.sin(T * 6 + i));
-          return (
-            <g key={i}>
-              <path d={`M${x},${yy + 40} Q${x - 10},${yy - 20} ${x},${yy - 60}`} stroke="#E8A0B0" strokeWidth={4} fill="none" />
-              <circle cx={x} cy={yy + 50} r={26} fill="#3A2028" stroke="#E8A0B0" strokeWidth={3} />
-              <circle cx={x} cy={yy + 50} r={22} fill={AMB} opacity={lit} filter="url(#glow)" />
-            </g>
-          );
+      <rect width={W} height={H} fill="url(#night)" />
+      <Cam z={lerp(1.9, 1, zin)} cy={960}>
+        {/* mucus layer + support cells */}
+        <path d="M0,760 Q270,730 540,760 Q810,790 1080,760 L1080,1230 L0,1230 Z" fill="#1A2630" />
+        <path d="M0,760 Q270,730 540,760 Q810,790 1080,760" stroke="#5A7080" strokeWidth={3} fill="none" />
+        {Array.from({length: 10}, (_, i) => (
+          <rect key={i} x={i * 118 - 10} y={880} width={96} height={330} rx={40} fill="#22313C" />
+        ))}
+        {Array.from({length: 9}, (_, i) => {
+          const lit = i === hot ? decay : 0.0;
+          return <Neuron key={i} x={i * 128 + 28} y={1000} lit={lit} />;
         })}
-        {/* molecules streaming in */}
-        {Array.from({length: 30}, (_, i) => {
-          const u = (T * 0.4 + i / 30) % 1;
-          return (
-            <g key={i} transform={`translate(${-60 + u * 1200},${1000 + Math.sin(u * 8 + i) * 120})`} opacity={0.9}>
-              <circle r={9} fill="#F9D27A" />
-              <circle cx={14} cy={-6} r={6} fill="#F5A97A" />
-              <line x1={0} y1={0} x2={14} y2={-6} stroke="#fff" strokeWidth={2} />
-            </g>
-          );
+        {/* molecules drifting in */}
+        {Array.from({length: 26}, (_, i) => {
+          const u = (T * 0.35 + i / 26) % 1;
+          return <circle key={i} cx={(i * 173) % 1080} cy={560 + u * 260} r={4 + (i % 3) * 2} fill={AMB} opacity={0.8 * Math.sin(u * Math.PI)} filter="url(#glow)" />;
         })}
+        <circle cx={hot * 128 + 28} cy={900} r={130} fill="none" stroke={AMB} strokeWidth={3} opacity={0.5 * decay} />
       </Cam>
-      <Pop t={T} at={c('reseptor', 2) - 0.1} x={540} y={680}>
-        <rect x={-150} y={-36} width={300} height={72} rx={10} fill={INK} stroke={AMB} strokeWidth={3} />
-        <text x={0} y={13} textAnchor="middle" fontFamily={SANS} fontWeight={800} fontSize={36} fill={AMB} letterSpacing={4}>
+      <Pop t={T} at={c('reseptor', 2) - 0.1} x={300} y={640}>
+        <rect x={-130} y={-30} width={260} height={60} rx={8} fill={INK} stroke="#C9D3DA" strokeWidth={2} />
+        <text x={0} y={11} textAnchor="middle" fontFamily="monospace" fontWeight={700} fontSize={30} fill="#fff" letterSpacing={4}>
           RESEPTOR
         </text>
       </Pop>
-      {T > K.isyarat - 0.2 && <Scope x={90} y={1180} w={900} h={220} t={T} amp={(u) => lerp(1, decay, u)} label="ISYARAT" tag={decay < 0.4 ? 'LEMAH ↓' : undefined} />}
+      {T > K.isyarat - 0.2 && <Scope x={560} y={560} w={460} h={190} t={T} amp={(u) => lerp(1, decay, u)} label="ISYARAT" tag={decay < 0.4 ? 'LEMAH ↓' : undefined} />}
     </Svg>
   );
 };
@@ -545,28 +551,19 @@ const S8: React.FC<SP> = ({t, T}) => {
     ['INTO DARKNESS', 'GELAP · ELEGAN', '#8A7AC8'],
   ];
   if (step === 3) {
-    const names = ['STARHILL', 'CASHMERE', 'HAPPY POPPI', 'CACTUS BLOSSOM'];
+    const names = ['STAR HILL', 'CASHMERE', 'HAPPY POPPI', 'CACTUS BLOSSOM'];
     return (
       <Svg>
         <Studio t={T} />
         <g transform="translate(0,0)">
           {names.map((n, i) => {
             const kk = back((T - K.lain + 0.1 - i * 0.12) / 0.3);
-            const x = 290 + (i % 2) * 500, y = 640 + Math.floor(i / 2) * 470;
+            const x = 290 + (i % 2) * 500, y = 705 + Math.floor(i / 2) * 410;
             return (
               <g key={n} transform={`translate(${x},${y}) scale(${clamp(kk, 0, 1.2)})`}>
-                <rect x={-220} y={-200} width={440} height={400} rx={26} fill="rgba(20,24,30,0.85)" stroke="rgba(251,191,36,0.5)" strokeWidth={3} />
-                {n === 'HAPPY POPPI' ? (
-                  <Bottle x={0} y={-30} h={300} src="poppi" />
-                ) : (
-                  <g>
-                    <circle cx={0} cy={-40} r={90} fill="none" stroke={AMB} strokeWidth={3} opacity={0.6} />
-                    <text x={0} y={-24} textAnchor="middle" fontFamily={SANS} fontWeight={900} fontSize={48} fill={AMB} opacity={0.8}>
-                      ✦
-                    </text>
-                  </g>
-                )}
-                <text x={0} y={160} textAnchor="middle" fontFamily={SANS} fontWeight={800} fontSize={34} fill="#fff" letterSpacing={2}>
+                <rect x={-220} y={-195} width={440} height={390} rx={26} fill="rgba(20,24,30,0.85)" stroke="rgba(251,191,36,0.5)" strokeWidth={3} />
+                <Bottle x={0} y={-15} h={330} src={['starhill', 'cashmere', 'poppi', 'cactus'][i]} />
+                <text x={0} y={168} textAnchor="middle" fontFamily={SANS} fontWeight={800} fontSize={32} fill="#fff" letterSpacing={2}>
                   {n}
                 </text>
               </g>
@@ -583,19 +580,7 @@ const S8: React.FC<SP> = ({t, T}) => {
         {notes.map(([name, mood, col], i) => (
           <g key={name} transform={`translate(${540 + i * 1080},0)`}>
             <ellipse cx={0} cy={850} rx={360} ry={420} fill={col} opacity={0.18} filter="url(#bigglow)" />
-            {i < 2 ? (
-              <Bottle x={0} y={850} h={700} src={i === 0 ? 'vanilla' : 'gingham'} glow={0.4} reflect />
-            ) : (
-              <g>
-                <rect x={-200} y={560} width={400} height={540} rx={30} fill="#0E0C18" stroke="#8A7AC8" strokeWidth={4} />
-                <text x={0} y={820} textAnchor="middle" fontFamily={SANS} fontWeight={900} fontSize={54} fill="#E8E0FF" letterSpacing={3}>
-                  INTO
-                </text>
-                <text x={0} y={884} textAnchor="middle" fontFamily={SANS} fontWeight={900} fontSize={54} fill="#E8E0FF" letterSpacing={3}>
-                  DARKNESS
-                </text>
-              </g>
-            )}
+            <Bottle x={0} y={850} h={700} src={['vanilla', 'gingham', 'darkness'][i]} glow={0.4} reflect />
             {/* floating notes */}
             {Array.from({length: 10}, (_, j) => {
               const u = (T * 0.15 + j / 10) % 1;
@@ -626,7 +611,7 @@ const S9: React.FC<SP> = ({t, T}) => {
     <Svg>
       <Studio t={T} />
       <Cam z={lerp(1.1, 0.95, ease((T - (K.tekan - 0.8)) / 0.8))} cy={1000}>
-        <Bottle x={540} y={lerp(300, 820, drop)} h={420} src="vanilla" />
+        <Bottle x={540} y={lerp(560, 820, drop)}  h={420} src="vanilla" />
         {/* handbag */}
         <path d="M300,760 Q300,560 540,560 Q780,560 780,760" stroke="#2A1A10" strokeWidth={26} fill="none" />
         <path d="M220,800 L860,800 L820,1220 Q810,1260 770,1260 L310,1260 Q270,1260 260,1220 Z" fill="#7A4A2E" stroke="#3A2010" strokeWidth={6} />
