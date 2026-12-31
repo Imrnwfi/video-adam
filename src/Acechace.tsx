@@ -83,6 +83,12 @@ const Defs: React.FC = () => (
     <filter id="big">
       <feGaussianBlur stdDeviation="28" />
     </filter>
+    <clipPath id="rearwin">
+      <path d="M150,420 Q540,370 930,420 L980,830 Q540,800 100,830 Z" />
+    </clipPath>
+    <filter id="sharp">
+      <feConvolveMatrix order="3" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0" />
+    </filter>
     <clipPath id="inset">
       <circle cx={0} cy={0} r={210} />
     </clipPath>
@@ -280,13 +286,21 @@ const Razak: React.FC<{x: number; y: number; s?: number; t: number; face?: 'smug
     <path d="M-150,200 L120,400" stroke="#334155" strokeWidth={22} />
     {arm === 'spray' && (
       <g>
-        <path d="M150,230 Q260,140 230,10" stroke="#F97316" strokeWidth={56} fill="none" strokeLinecap="round" />
-        <circle cx={230} cy={0} r={36} fill={SKIN} stroke={INK} strokeWidth={5} />
+        <path d="M150,230 L215,140 L235,20" stroke={INK} strokeWidth={58} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M215,140 L235,20" stroke={SKIN} strokeWidth={46} fill="none" strokeLinecap="round" />
+        <path d="M150,230 L215,140" stroke="#F97316" strokeWidth={50} fill="none" strokeLinecap="round" />
+        <path d="M188,198 L240,150" stroke={INK} strokeWidth={5} />
+        <rect x={212} y={-80} width={44} height={74} rx={10} fill="#F472B6" stroke={INK} strokeWidth={4} />
+        <rect x={224} y={-100} width={20} height={22} rx={4} fill="#E5E7EB" stroke={INK} strokeWidth={4} />
+        <ellipse cx={234} cy={0} rx={34} ry={30} fill={SKIN} stroke={INK} strokeWidth={5} />
+        <path d="M206,-14 q28,-8 56,0 M208,4 q26,-6 52,0" stroke={INK} strokeWidth={3} fill="none" />
       </g>
     )}
     {arm === 'thumb' && (
       <g>
-        <path d="M150,230 Q250,200 240,90" stroke="#F97316" strokeWidth={56} fill="none" strokeLinecap="round" />
+        <path d="M150,230 L230,190 L240,90" stroke={INK} strokeWidth={58} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M230,190 L240,90" stroke={SKIN} strokeWidth={46} fill="none" strokeLinecap="round" />
+        <path d="M150,230 L230,190" stroke="#F97316" strokeWidth={50} fill="none" strokeLinecap="round" />
         <circle cx={240} cy={80} r={36} fill={SKIN} stroke={INK} strokeWidth={5} />
         <rect x={228} y={20} width={22} height={46} rx={10} fill={SKIN} stroke={INK} strokeWidth={4} />
       </g>
@@ -337,8 +351,11 @@ const KakNina: React.FC<{x: number; y: number; s?: number; t: number; face?: 'sh
     </g>
     {pinch && (
       <g>
-        <path d="M-150,320 Q-80,160 -10,50" stroke="#0E9F8E" strokeWidth={54} fill="none" strokeLinecap="round" />
-        <circle cx={0} cy={36} r={34} fill={SKIN} stroke={INK} strokeWidth={5} />
+        <path d="M120,230 L175,345 L62,92" stroke={INK} strokeWidth={60} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M120,230 L175,345 L62,92" stroke="#0E9F8E" strokeWidth={48} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M44,112 L84,96" stroke={INK} strokeWidth={5} />
+        <path d="M48,100 Q66,62 42,40 Q24,24 8,34 L-2,30 Q-14,36 -6,46 L8,50 Q4,58 10,64 Q14,96 48,100 Z" fill={SKIN} stroke={INK} strokeWidth={5} strokeLinejoin="round" />
+        <path d="M10,48 Q24,44 30,52 M12,62 Q26,58 34,66" stroke={INK} strokeWidth={3} fill="none" />
       </g>
     )}
   </g>
@@ -440,12 +457,48 @@ const S1: React.FC<SP> = ({t, T}) => {
 // interior: Razak sprays cheap perfume; pink + green mix into grey cloud, shake
 const Interior: React.FC<{t: number}> = ({t}) => (
   <g>
-    <rect width={W} height={H} fill="#F97316" />
-    <rect x={120} y={420} width={840} height={420} rx={40} fill="#BAE6FD" stroke={INK} strokeWidth={8} />
-    <rect x={120} y={700} width={840} height={140} fill="#FDE68A" opacity={0.5} />
-    <Palm x={260} y={840} s={0.6} t={t} />
-    <Palm x={860} y={840} s={0.5} t={t + 2} />
-    <rect x={0} y={1300} width={W} height={620} fill="#FDE6CC" stroke={INK} strokeWidth={6} />
+    {/* roof lining + pillars */}
+    <rect width={W} height={H} fill="#CBC3B5" />
+    <path d="M0,0 L1080,0 L1080,330 Q540,290 0,330 Z" fill="#E7E1D6" stroke={INK} strokeWidth={6} />
+    <rect x={480} y={150} width={120} height={50} rx={18} fill="#F8FAFC" stroke={INK} strokeWidth={5} />
+    <rect x={500} y={162} width={80} height={26} rx={10} fill="#FEF9C3" />
+    {/* rear windshield */}
+    <path d="M150,420 Q540,370 930,420 L980,830 Q540,800 100,830 Z" fill="#7DD3FC" stroke={INK} strokeWidth={8} />
+    <g clipPath="url(#rearwin)">
+      <rect x={100} y={600} width={880} height={240} fill="#FDE68A" opacity={0.6} />
+      {[160, 300, 640, 780].map((x, i) => (
+        <rect key={i} x={x} y={560 - (i % 2) * 60} width={90} height={300} fill="#E0F2FE" opacity={0.8} />
+      ))}
+      <Palm x={260} y={840} s={0.6} t={t} />
+      <Palm x={860} y={840} s={0.5} t={t + 2} />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <line key={i} x1={140} y1={480 + i * 70} x2={940} y2={470 + i * 70} stroke="#B45309" strokeWidth={3} opacity={0.5} />
+      ))}
+      <path d="M200,450 L320,440 L180,620 Z" fill="#fff" opacity={0.35} />
+    </g>
+    {/* C pillars + side glass */}
+    <path d="M0,330 L150,420 L100,830 L0,880 Z" fill="#9C9384" stroke={INK} strokeWidth={6} />
+    <path d="M1080,330 L930,420 L980,830 L1080,880 Z" fill="#9C9384" stroke={INK} strokeWidth={6} />
+    <rect x={20} y={470} width={50} height={18} rx={9} fill="#57534E" />
+    <rect x={1010} y={470} width={50} height={18} rx={9} fill="#57534E" />
+    {/* rear bench seat */}
+    <path d="M40,1000 Q40,840 140,830 L940,830 Q1040,840 1040,1000 L1040,1400 L40,1400 Z" fill="#6B7280" stroke={INK} strokeWidth={6} />
+    {[300, 540, 780].map((x) => (
+      <path key={x} d={`M${x},850 L${x},1380`} stroke="#4B5563" strokeWidth={5} strokeDasharray="14 10" />
+    ))}
+    {[200, 540, 880].map((x) => (
+      <rect key={x} x={x - 80} y={760} width={160} height={90} rx={30} fill="#4B5563" stroke={INK} strokeWidth={5} />
+    ))}
+    {/* front seat headrests behind the two front passengers */}
+    {[300, 790].map((x) => (
+      <g key={x}>
+        <rect x={x - 30} y={980} width={14} height={90} fill="#9CA3AF" stroke={INK} strokeWidth={3} />
+        <rect x={x + 16} y={980} width={14} height={90} fill="#9CA3AF" stroke={INK} strokeWidth={3} />
+        <path d={`M${x - 210},1500 L${x - 200},1080 Q${x - 190},1020 ${x - 120},1020 L${x + 120},1020 Q${x + 190},1020 ${x + 200},1080 L${x + 210},1500 Z`} fill="#374151" stroke={INK} strokeWidth={6} />
+      </g>
+    ))}
+    <rect x={0} y={1400} width={W} height={520} fill="#78716C" />
+    <path d="M380,1920 L420,1520 Q540,1480 660,1520 L700,1920 Z" fill="#57534E" stroke={INK} strokeWidth={6} />
   </g>
 );
 const S2: React.FC<SP> = ({t, T}) => {
@@ -456,11 +509,10 @@ const S2: React.FC<SP> = ({t, T}) => {
       <g transform={`translate(${sh},0)`}>
         <Interior t={T} />
         <Razak x={420} y={1000} s={1.4} t={T} face={mix > 0.5 ? 'sweat' : 'smug'} arm={T > K.sembur - 0.2 && mix < 0.5 ? 'spray' : 'down'} />
-        {T > K.sembur - 0.2 && mix < 0.5 && <rect x={720} y={920} width={50} height={86} rx={10} fill="#F472B6" stroke={INK} strokeWidth={4} />}
         {T > K.sembur &&
           Array.from({length: 18}, (_, i) => {
             const u = ((T - K.sembur) * 0.8 + i / 18) % 1;
-            return <circle key={i} cx={760 + Math.cos(i) * u * 200} cy={900 - u * 260} r={14 + u * 20} fill={mix > 0.5 ? '#9CA3AF' : '#F9A8D4'} opacity={0.8 * (1 - u)} />;
+            return <circle key={i} cx={750 + Math.cos(i) * u * 200} cy={850 - u * 260} r={14 + u * 20} fill={mix > 0.5 ? '#9CA3AF' : '#F9A8D4'} opacity={0.8 * (1 - u)} />;
           })}
         <Stink x={830} y={600} s={0.8} t={T} mood={mix > 0.5 ? 'shock' : 'grin'} />
         {mix > 0 && (
@@ -600,15 +652,23 @@ const S7: React.FC<SP> = ({t, T}) => {
         return <path key={i} d={`M${520 + Math.sin(i) * 30},${760 - u * 300} q20,-20 0,-40 q-20,-20 0,-40`} stroke="#FDA4AF" strokeWidth={5} fill="none" opacity={Math.sin(u * Math.PI) * 0.8} />;
       })}
       <g transform={`translate(800,640) scale(${clamp(inset, 0, 1.2)})`}>
-        <circle r={220} fill="#fff" stroke={INK} strokeWidth={8} />
+        <circle r={228} fill="#fff" stroke={INK} strokeWidth={8} />
         <g clipPath="url(#inset)">
-          <rect x={-220} y={-220} width={440} height={440} fill="#FFE4E6" />
-          {Array.from({length: 9}, (_, i) => (
-            <polygon key={i} points="0,-60 52,-20 32,50 -32,50 -52,-20" fill={i % 3 ? '#FB7185' : '#FECDD3'} stroke="#BE123C" strokeWidth={4} transform={`translate(${-140 + (i % 3) * 140},${-80 + Math.floor(i / 3) * 100}) rotate(${i * 23})`} opacity={0.9} />
-          ))}
+          <rect x={-220} y={-220} width={440} height={440} fill="#FCE7EA" />
+          {(() => {
+            const z = lerp(1.75, 1.95, t / 7);
+            const fx = 220, fy = lerp(285, 270, t / 7);
+            return <image href={staticFile('acechace/bottle.png')} x={-fx * z} y={-fy * z} width={489 * z} height={827 * z} filter="url(#sharp)" />;
+          })()}
+          <path d={`M${-260 + ((t * 160) % 700)},-240 l90,0 l-200,480 l-90,0 Z`} fill="#fff" opacity={0.28} />
+          {Array.from({length: 7}, (_, i) => {
+            const ph = (T * 1.3 + i * 0.37) % 1;
+            const sc = Math.sin(ph * Math.PI);
+            return <path key={i} d="M0,-18 L4,-4 L18,0 L4,4 L0,18 L-4,4 L-18,0 L-4,-4 Z" fill="#fff" opacity={sc} transform={`translate(${-150 + ((i * 97) % 300)},${-140 + ((i * 131) % 280)}) scale(${0.6 + sc * 0.7})`} />;
+          })}
           {Array.from({length: 10}, (_, i) => {
-            const u = (T * 0.6 + i / 10) % 1;
-            return <circle key={i} cx={-160 + ((i * 71) % 320)} cy={120 - u * 300} r={8} fill="#fff" opacity={1 - u} />;
+            const u = (T * 0.5 + i / 10) % 1;
+            return <path key={i} d={`M${-150 + ((i * 71) % 300)},${160 - u * 340} q12,-12 0,-24 q-12,-12 0,-24`} stroke="#fff" strokeWidth={5} fill="none" opacity={Math.sin(u * Math.PI) * 0.8} />;
           })}
         </g>
         <path d="M-150,250 L-300,340" stroke={INK} strokeWidth={6} />
@@ -669,7 +729,28 @@ const S8: React.FC<SP> = ({t, T}) => {
   const at = [ss(7), c('ruang', 7), c('bilik', 7), c('rak', 7)];
   return (
     <Svg>
-      <rect width={W} height={H} fill="#FEF3C7" />
+      <rect width={W} height={H} fill="#FDE68A" />
+      <g transform={`translate(540,900) rotate(${T * 6})`}>
+        {Array.from({length: 16}, (_, i) => (
+          <path key={i} d="M0,0 L-90,-1300 L90,-1300 Z" fill="#FEF3C7" opacity={0.6} transform={`rotate(${i * 22.5})`} />
+        ))}
+      </g>
+      {/* home + street silhouettes */}
+      <g opacity={0.9}>
+        {[[0, 1500, 260, '#FBBF24'], [230, 1440, 300, '#F59E0B'], [500, 1520, 240, '#FBBF24'], [720, 1460, 360, '#F59E0B']].map(([x, y, w, col], i) => (
+          <g key={i}>
+            <path d={`M${x},${y} L${(x as number) + (w as number) / 2},${(y as number) - 130} L${(x as number) + (w as number)},${y} Z`} fill={col as string} />
+            <rect x={x as number} y={y as number} width={w as number} height={500} fill={col as string} />
+            <rect x={(x as number) + 40} y={(y as number) + 40} width={60} height={60} fill="#FEF3C7" opacity={0.7} />
+          </g>
+        ))}
+      </g>
+      <Petals t={T} n={10} />
+      {at.slice(1).map((a, i) =>
+        T > a ? (
+          <path key={i} d={`M540,${820 + 210} Q${[200, 540, 880][i]},${1060} ${[200, 540, 880][i]},${1230 - 150}`} stroke={INK} strokeWidth={6} strokeDasharray="16 12" fill="none" opacity={clamp((T - a) / 0.3)} />
+        ) : null,
+      )}
       {cards.map(([name, x, y, s], i) => {
         const k = back((T - at[i] + 0.1) / 0.3);
         return (
