@@ -315,12 +315,12 @@ const proj = (cam: THREE.PerspectiveCamera, p: THREE.Vector3) => {
   const q = p.clone().project(cam);
   return {x: ((q.x + 1) / 2) * W, y: ((1 - q.y) / 2) * H, behind: p.clone().applyMatrix4(cam.matrixWorldInverse).z > 0};
 };
-const Tag: React.FC<{t: number; at: number; until: number; p: THREE.Vector3; cam: THREE.PerspectiveCamera; text: string; dx: number; dy: number; color?: string; warn?: boolean}> = ({t, at, until, p, cam, text, dx, dy, color = '#FFFFFF', warn}) => {
+const Tag: React.FC<{t: number; at: number; until: number; p: THREE.Vector3; cam: THREE.PerspectiveCamera; text: string; dx: number; dy: number; color?: string; warn?: boolean; minY?: number}> = ({t, at, until, p, cam, text, dx, dy, color = '#FFFFFF', warn, minY = 330}) => {
   if (t < at || t > until) return null;
   const s = proj(cam, p);
   if (s.behind) return null;
   const k = lin(t, at, at + 0.3) * (1 - lin(t, until - 0.25, until));
-  const lx = Math.max(220, Math.min(860, s.x + dx)), ly = Math.max(330, Math.min(1230, s.y + dy));
+  const lx = Math.max(220, Math.min(860, s.x + dx)), ly = Math.max(minY, Math.min(1230, s.y + dy));
   return (
     <>
       <svg width={W} height={H} style={{position: 'absolute', inset: 0, opacity: k}}>
@@ -617,7 +617,7 @@ export const LouvetteVideo: React.FC<{watermark?: string; watermarkOpacity?: num
       ))}
       <Tag t={t} cam={pc} at={wt(4, 'akar') - 0.2} until={T.castor} p={V(SEC_X + 0.75, -2.4, 3.1)} text="AKAR LEBIH KUAT" dx={-160} dy={-360} color="#FFE08A" />
       <Tag t={t} cam={pc} at={wt(4, 'panjangkan') - 0.2} until={T.shield} p={V(FB + 0.5, 1.6, 1.5)} text="NAMPAK LEBIH PENUH" dx={-140} dy={-120} color="#FFE08A" />
-      <Tag t={t} cam={pc} at={wt(5, 'perisai') - 0.2} until={T.almond} p={V(FB + 1.5, 2.6, 2.0)} text="PERISAI ANTIOKSIDAN" dx={-60} dy={-330} color="#FFE08A" />
+      <Tag t={t} cam={pc} at={wt(5, 'perisai') - 0.2} until={T.almond} p={V(FB + 1.5, 2.6, 2.0)} text="PERISAI ANTIOKSIDAN" dx={-60} dy={-330} minY={470} color="#FFE08A" />
       <Tag t={t} cam={pc} at={wt(5, 'aliran') - 0.2} until={T.aloe} p={V(SEC_X + 0.7, -1.8, 3.1)} text="ALIRAN DARAH KE FOLIKEL" dx={-80} dy={-380} color="#FFB0A0" />
       <Pill t={t} at={wt(5, 'aloe') - 0.1} until={T.steps} x={540} y={420} text="✓ ALOE VERA · KULIT SENSITIF" bg="#3FAE5A" fg="#FFFFFF" size={44} />
       <Steps t={t} />
