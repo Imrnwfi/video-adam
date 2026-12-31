@@ -6,7 +6,7 @@ import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from '
 import captions from './captions-louvette9.json';
 import {Handle3} from './s3/ui3';
 
-export const LOUVETTE9_S = 53.4;
+export const LOUVETTE9_S = 44.8;
 const W = 1080;
 const H = 1920;
 const SANS = 'Poppins';
