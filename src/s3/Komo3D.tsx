@@ -257,6 +257,12 @@ export type Scene3 = {
   red?: number;
   gel?: number;
   pimple?: number; // 0 none, >0 inflamed bump over the main pore
+  hideCast?: boolean;
+  dry?: number; // flaky dull surface
+  lines?: number; // fine-line grooves depth 0..1
+  evap?: number; // water drops leaving the skin
+  flood?: number; // gel filling the main pore 0..1
+  children?: React.ReactNode;
   squeeze?: number; // 0..1 fingers pressing the bump
 
   komoArms?: 'grip' | 'up';
@@ -392,6 +398,219 @@ export const Figurine3D: React.FC<{T: number; w: number; h: number; mood: Mood3}
     </group>
   </ThreeCanvas>
 );
+// ---------- Bos Kusam world: dry surface, fine lines, evaporation, gel flood ----------
+const LINE_X = [-5.0, -4.4, -3.05, -1.45, 1.45, 3.05, 4.4, 5.0];
+const DrySurface: React.FC<{dry: number; lines: number}> = ({dry, lines}) => {
+  const flakes = useMemo(() => Array.from({length: 46}, (_, i) => {
+    let x = -5.8 + hash(i, 3, 1) * 11.6;
+    if (PORES.some(([px, w]) => Math.abs(x - px) < w / 2 + 0.12)) x = LINE_X[i % LINE_X.length] + 0.25;
+    return [x, -1.4 + hash(i, 3, 2) * 1.5, 0.18 + hash(i, 3, 3) * 0.22, hash(i, 3, 4) * 1.2 - 0.6] as const;
+  }), []);
+  return (
+    <group>
+      {/* grey dull film on top of the epidermis */}
+      {SEGS.map(([a, b], i) => (
+        <mesh key={i} position={[(a + b) / 2, 2.31, -0.72]}>
+          <boxGeometry args={[b - a, 0.04, 1.56]} />
+          <meshStandardMaterial color="#B7ADA4" roughness={1} transparent opacity={0.75 * dry} />
+        </mesh>
+      ))}
+      {/* curled flakes lifting off */}
+      {flakes.map(([x, z, r, tilt], i) => (
+        <mesh key={i} position={[x, 2.36 + tilt * 0.06, z]} rotation={[-Math.PI / 2 + tilt * 0.5 * dry, 0, tilt]} castShadow>
+          <circleGeometry args={[r, 7]} />
+          <meshStandardMaterial color="#D8CFC4" roughness={1} side={THREE.DoubleSide} transparent opacity={dry} />
+        </mesh>
+      ))}
+      {/* fine-line grooves: dark wedges cut into the surface */}
+      {lines > 0 &&
+        LINE_X.map((x, i) => {
+          const d = (0.15 + (i % 3) * 0.08) + lines * 0.55;
+          return (
+            <mesh key={i} position={[x, 2.32 - d / 2, 0.07]} rotation={[0, 0, Math.PI]}>
+              <coneGeometry args={[0.13 + lines * 0.06, d, 3]} />
+              <meshStandardMaterial color="#5A2A2E" roughness={0.9} />
+            </mesh>
+          );
+        })}
+    </group>
+  );
+};
+const Evap: React.FC<{T: number; k: number}> = ({T, k}) => (
+  <group>
+    {Array.from({length: 14}, (_, i) => {
+      const u = (T * 0.45 + i / 14) % 1;
+      const x = -5 + (i * 0.77) % 10;
+      return (
+        <group key={i} position={[x, 2.4 + u * 3.2, 0.2 + (i % 3) * 0.2]} scale={0.18 * (1 - u * 0.5)}>
+          <mesh>
+            <sphereGeometry args={[1, 20, 14]} />
+            <meshPhysicalMaterial color="#8FD3FF" roughness={0.05} transmission={0.5} thickness={1} clearcoat={1} transparent opacity={k * Math.sin(u * Math.PI) * 0.95} emissive="#3A9BE0" emissiveIntensity={0.25} />
+          </mesh>
+          <mesh position={[0, 1.15, 0]}>
+            <coneGeometry args={[0.72, 1.3, 20]} />
+            <meshPhysicalMaterial color="#8FD3FF" roughness={0.05} transparent opacity={k * Math.sin(u * Math.PI) * 0.95} emissive="#3A9BE0" emissiveIntensity={0.25} />
+          </mesh>
+        </group>
+      );
+    })}
+  </group>
+);
+const Flood: React.FC<{T: number; k: number}> = ({T, k}) => {
+  const top = -2.7 + k * 5.2;
+  return (
+    <group>
+      <mesh position={[0, (-2.7 + top) / 2, -0.4]}>
+        <boxGeometry args={[2.4, Math.max(0.01, top + 2.7), 0.9]} />
+        <meshPhysicalMaterial color="#7FD0FF" roughness={0.05} clearcoat={1} transparent opacity={0.42} emissive="#3BA6F0" emissiveIntensity={0.45} />
+      </mesh>
+      {/* wave crest */}
+      {Array.from({length: 6}, (_, i) => (
+        <mesh key={i} position={[-1 + i * 0.4, top + Math.sin(T * 6 + i) * 0.08, 0.05]}>
+          <sphereGeometry args={[0.24, 16, 10]} />
+          <meshPhysicalMaterial color="#CFEFFF" roughness={0.05} clearcoat={1} transparent opacity={0.6} emissive="#6CC4F5" emissiveIntensity={0.4} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+// limb from a to b (capsule)
+const Limb: React.FC<{a: [number, number, number]; b: [number, number, number]; r?: number; color?: string}> = ({a, b, r = 0.09, color = '#A29C93'}) => {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = B.clone().sub(A);
+  const len = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  const m = A.clone().add(B).multiplyScalar(0.5);
+  return (
+    <group>
+      <mesh position={m} quaternion={q} castShadow>
+        <capsuleGeometry args={[r, Math.max(0.01, len), 6, 12]} />
+        <meshStandardMaterial color={color} roughness={0.85} />
+      </mesh>
+      <mesh position={B} castShadow>
+        <sphereGeometry args={[r * 1.7, 14, 10]} />
+        <meshStandardMaterial color={color} roughness={0.85} />
+      </mesh>
+    </group>
+  );
+};
+export type KPose = 'lean' | 'clap' | 'point' | 'flail' | 'bag' | 'idle';
+// Bos Kusam: dull grey, matte, flaky, cocky little boss with tiny sunglasses
+export const Kusam3D: React.FC<{x?: number; y?: number; s?: number; mood: Mood3; talk: number; T: number; pose?: KPose; shades?: number; shadesOff?: number; sofa?: boolean; spin?: number}> = ({x = 0, y = 0.9, s = 0.78, mood, talk, T, pose = 'idle', shades = 1, shadesOff = 0, sofa, spin = 0}) => {
+  const body = useMemo(() => {
+    const g = new THREE.SphereGeometry(1, 64, 40);
+    const p = g.attributes.position as THREE.BufferAttribute;
+    const n = g.attributes.normal as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i);
+      const b = (fbm(X * 2.6 + 7, Y * 2.6, Z * 2.6) - 0.5) * 0.16 + (fbm(X * 9, Y * 9, Z * 9) - 0.5) * 0.05;
+      p.setXYZ(i, (X + n.getX(i) * b) * 1.12, (Y + n.getY(i) * b) * 1.22, (Z + n.getZ(i) * b) * 0.95);
+    }
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const scales = useMemo(() => Array.from({length: 70}, (_, i) => {
+    const th = hash(i, 9, 1) * Math.PI * 2, ph = Math.acos(1 - 2 * hash(i, 9, 2));
+    const v = new THREE.Vector3(Math.sin(ph) * Math.cos(th) * 1.12, Math.cos(ph) * 1.22, Math.sin(ph) * Math.sin(th) * 0.95);
+    if (v.z > 0.45 && v.y > -0.35 && v.y < 1.0) return null; // keep face clear
+    return [v, 0.12 + hash(i, 9, 3) * 0.1] as const;
+  }).filter(Boolean) as (readonly [THREE.Vector3, number])[], []);
+  const bob = Math.sin(T * 2.4) * 0.04 + talk * 0.05;
+  const sw = Math.sin(T * 14);
+  // arm targets in local space (shoulders at ±1.0, 0.1)
+  const L: [number, number, number] = [-1.02, 0.05, 0.2], Rt: [number, number, number] = [1.02, 0.05, 0.2];
+  let hl: [number, number, number] = [-1.45, -0.7, 0.3], hr: [number, number, number] = [1.45, -0.7, 0.3];
+  if (pose === 'lean') { hl = [-0.55, 1.25, -0.45]; hr = [0.55, 1.25, -0.45]; }
+  if (pose === 'clap') { const g = 0.12 + Math.abs(sw) * 0.35; hl = [-g, -0.15, 1.25]; hr = [g, -0.15, 1.25]; }
+  if (pose === 'point') { hr = [2.0, 0.75, 0.5]; hl = [-1.35, -0.6, 0.35]; }
+  if (pose === 'flail') { hl = [-1.7, 1.2 + sw * 0.3, 0.3]; hr = [1.7, 1.2 - sw * 0.3, 0.3]; }
+  if (pose === 'bag') { hr = [1.4, -0.9, 0.4]; hl = [-1.3, -0.4 + Math.sin(T * 8) * 0.1, 0.5]; }
+  const so = shadesOff;
+  return (
+    <group position={[x, y + bob, 0]} scale={s} rotation={[0, spin, 0]}>
+      {sofa && (
+        <group position={[0, -0.9, -0.75]}>
+          <mesh position={[0, -0.25, 0.35]} castShadow receiveShadow>
+            <boxGeometry args={[3.1, 0.55, 1.6]} />
+            <meshStandardMaterial color="#C9B8A6" roughness={1} />
+          </mesh>
+          <mesh position={[0, 0.65, -0.35]} rotation={[-0.18, 0, 0]} castShadow receiveShadow>
+            <boxGeometry args={[3.1, 1.6, 0.45]} />
+            <meshStandardMaterial color="#BEAC99" roughness={1} />
+          </mesh>
+          {[-1, 1].map((d) => (
+            <mesh key={d} position={[d * 1.55, 0.2, 0.35]} castShadow>
+              <capsuleGeometry args={[0.28, 1.1, 6, 12]} />
+              <meshStandardMaterial color="#B5A28F" roughness={1} />
+            </mesh>
+          ))}
+          {/* sofa upholstered with dry skin flakes */}
+          {Array.from({length: 40}, (_, i) => (
+            <mesh key={i} position={[-1.4 + hash(i, 4, 1) * 2.8, -0.2 + hash(i, 4, 2) * 1.5, -0.1 + hash(i, 4, 3) * 0.2 + (hash(i, 4, 2) < 0.3 ? 0.9 : 0)]} rotation={[hash(i, 4, 4) * 2, hash(i, 4, 5) * 2, 0]}>
+              <circleGeometry args={[0.16 + hash(i, 4, 6) * 0.12, 6]} />
+              <meshStandardMaterial color="#E2D6C8" roughness={1} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+        </group>
+      )}
+      <mesh geometry={body} castShadow receiveShadow>
+        <meshStandardMaterial color="#B2ACA3" roughness={0.95} emissive="#4A4640" emissiveIntensity={0.35} />
+      </mesh>
+      {scales.map(([v, r], i) => (
+        <mesh key={i} position={v.clone().multiplyScalar(1.01)} quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.clone().normalize())} castShadow>
+          <circleGeometry args={[r, 6]} />
+          <meshStandardMaterial color="#D3CDC3" roughness={1} side={THREE.DoubleSide} emissive="#4A4640" emissiveIntensity={0.25} />
+        </mesh>
+      ))}
+      <group position={[0, -0.45, -0.15]}>
+        <Face3 mood={mood} talk={talk} T={T} />
+      </group>
+      {/* tiny black sunglasses */}
+      {shades > 0 && (
+        <group position={[so * 1.2, 0.12 + so * 2.4, 1.05 + so * 0.4]} rotation={[so * 1.2, 0, so * 2.4]} scale={shades}>
+          {[-1, 1].map((d) => (
+            <mesh key={d} position={[d * 0.34, 0, 0]}>
+              <boxGeometry args={[0.5, 0.3, 0.08]} />
+              <meshPhysicalMaterial color="#0B0B0F" roughness={0.08} clearcoat={1} metalness={0.3} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.06, 0]}>
+            <boxGeometry args={[0.22, 0.05, 0.05]} />
+            <meshStandardMaterial color="#111" />
+          </mesh>
+        </group>
+      )}
+      <Limb a={L} b={hl} />
+      <Limb a={Rt} b={hr} />
+      {/* stubby legs */}
+      <Limb a={[-0.45, -1.1, 0.3]} b={[-0.55, -1.45, 0.85]} r={0.13} />
+      <Limb a={[0.45, -1.1, 0.3]} b={[0.55, -1.45, 0.85]} r={0.13} />
+      {pose === 'bag' && (
+        <group position={[1.45, -1.25, 0.45]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.8, 0.55, 0.4]} />
+            <meshStandardMaterial color="#8B2E2E" roughness={0.7} />
+          </mesh>
+          <mesh position={[0, 0.38, 0]}>
+            <torusGeometry args={[0.2, 0.04, 8, 16, Math.PI]} />
+            <meshStandardMaterial color="#3B1A12" />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+};
+// standalone Kusam (transparent canvas) for photo overlays
+export const KusamSolo: React.FC<{T: number; w: number; h: number; mood: Mood3; talk: number; pose?: KPose; night?: boolean}> = ({T, w, h, mood, talk, pose, night}) => (
+  <ThreeCanvas width={w} height={h} style={{position: 'absolute', inset: 0}} gl={{antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping}} camera={{position: [0, 0, 7], fov: 40}}>
+    <CamSet pos={[0, 0, 7]} fov={40} />
+    <hemisphereLight args={[night ? '#8FA8E8' : '#FFF1D6', '#3A2418', 0.8]} />
+    <directionalLight position={[-5, 4, 6]} intensity={2.0} color={night ? '#CFE0FF' : '#FFE0B0'} />
+    <directionalLight position={[5, 3, -5]} intensity={1.2} color="#9CC0FF" />
+    <Kusam3D y={-0.2} s={1} mood={mood} talk={talk} T={T} pose={pose} />
+  </ThreeCanvas>
+);
 export const PoreWorld3D: React.FC<Scene3> = (p) => {
   const vc = useVideoConfig();
   const width = p.w ?? vc.width;
@@ -418,9 +637,16 @@ export const PoreWorld3D: React.FC<Scene3> = (p) => {
       {night > 0 && <pointLight position={[-6, 3, 4]} intensity={18 * night} distance={16} color="#FFB45E" />}
       <Slab red={p.red ?? 0} frost={p.frost ?? 0} gel={p.gel ?? 0} T={T} />
       {(p.pimple ?? 0) > 0 && <Pimple size={p.pimple ?? 0} squeeze={p.squeeze ?? 0} T={T} />}
+      {p.hideCast && <pointLight position={[0, 1.5, 6]} intensity={14} distance={14} color={night ? '#DCE6FF' : '#FFF0DC'} />}
+      {(p.dry ?? 0) > 0 && <DrySurface dry={p.dry ?? 0} lines={p.lines ?? 0} />}
+      {(p.evap ?? 0) > 0 && <Evap T={T} k={p.evap ?? 0} />}
+      {(p.flood ?? 0) > 0 && <Flood T={T} k={p.flood ?? 0} />}
+      {p.children}
+      {!p.hideCast && <>
       <Plug3 x={0} y={-0.25} s={0.92} mood={p.komo} talk={p.talkK} T={T} seed={1} cap={p.cap} frost={(p.frost ?? 0) * 0.4} arms={p.komoArms} />
       <Plug3 x={-2.25} y={0.55} s={0.44} mood={p.konco} talk={p.talkC} T={T + 0.7} seed={5} cap={p.cap} shake={p.shake} frost={p.frost} />
       <Plug3 x={2.25} y={0.55} s={0.44} mood={p.konco} talk={p.talkC} T={T + 1.3} seed={9} cap={p.cap} shake={p.shake} frost={p.frost} />
+      </>}
     </ThreeCanvas>
   );
 };
