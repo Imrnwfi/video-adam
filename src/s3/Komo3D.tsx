@@ -256,6 +256,9 @@ export type Scene3 = {
   frost?: number;
   red?: number;
   gel?: number;
+  pimple?: number; // 0 none, >0 inflamed bump over the main pore
+  squeeze?: number; // 0..1 fingers pressing the bump
+
   komoArms?: 'grip' | 'up';
   camZ?: number;
   camX?: number;
@@ -283,6 +286,47 @@ const SEGS: [number, number][] = (() => {
   out.push([cur, 6]);
   return out;
 })();
+// raised, inflamed pimple: smooth gaussian mound blending into the skin, red centre, pus head; squeeze narrows it and pushes it up
+const Pimple: React.FC<{size: number; squeeze: number; T: number}> = ({size, squeeze, T}) => {
+  const geo = useMemo(() => {
+    const pts: THREE.Vector2[] = [];
+    for (let k = 0; k <= 40; k++) {
+      const r = (1 - k / 40) * 1.75;
+      // round dome (radius 1.35) with a soft flared base into the skin
+      const dome = r < 1.35 ? Math.pow(1 - (r / 1.35) ** 2, 0.6) : 0;
+      const flare = 0.12 * Math.exp(-((r - 1.35) ** 2) / 0.05);
+      pts.push(new THREE.Vector2(Math.max(0.0001, r), Math.max(dome, flare)));
+    }
+    const g = new THREE.LatheGeometry(pts, 72);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const cols: number[] = [];
+    const skin = new THREE.Color('#F2BFAE');
+    const hot = new THREE.Color('#D8323C');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const r = Math.sqrt(x * x + z * z);
+      const c = skin.clone().lerp(hot, Math.min(1, 1.15 * Math.exp(-0.9 * r * r)));
+      cols.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const wx = 1 - squeeze * 0.25;
+  const h = (0.85 + squeeze * 0.4) * size * (1 + Math.sin(T * 6) * 0.015 * (1 - squeeze));
+  return (
+    <group position={[0, 2.29, -0.72]}>
+      <mesh geometry={geo} scale={[wx, h, 0.46]} castShadow receiveShadow>
+        <meshPhysicalMaterial vertexColors roughness={0.42} clearcoat={0.45} clearcoatRoughness={0.35} sheen={0.5} sheenColor="#FFD8CC" emissive="#9A1A22" emissiveIntensity={0.06 + squeeze * 0.12} />
+      </mesh>
+      {/* whitish pus head */}
+      <mesh position={[0, h - 0.05, 0.05]} scale={[0.34 * wx, 0.15 + squeeze * 0.12, 0.3]}>
+        <sphereGeometry args={[1, 32, 16]} />
+        <meshPhysicalMaterial color="#FBF0CC" roughness={0.22} clearcoat={1} emissive="#C8A050" emissiveIntensity={0.06} />
+      </mesh>
+    </group>
+  );
+};
 const Slab: React.FC<{red: number; frost: number; gel: number; T: number}> = ({red, frost, gel, T}) => {
   const top = new THREE.Color('#F6C9B8').lerp(new THREE.Color('#E8505B'), red * 0.6).lerp(new THREE.Color('#DCEBFF'), frost * 0.7);
   return (
@@ -373,6 +417,7 @@ export const PoreWorld3D: React.FC<Scene3> = (p) => {
       <directionalLight position={[6, 4, -6]} intensity={night ? 1.4 : 1.0} color={night ? '#9CC0FF' : '#FFF6E0'} />
       {night > 0 && <pointLight position={[-6, 3, 4]} intensity={18 * night} distance={16} color="#FFB45E" />}
       <Slab red={p.red ?? 0} frost={p.frost ?? 0} gel={p.gel ?? 0} T={T} />
+      {(p.pimple ?? 0) > 0 && <Pimple size={p.pimple ?? 0} squeeze={p.squeeze ?? 0} T={T} />}
       <Plug3 x={0} y={-0.25} s={0.92} mood={p.komo} talk={p.talkK} T={T} seed={1} cap={p.cap} frost={(p.frost ?? 0) * 0.4} arms={p.komoArms} />
       <Plug3 x={-2.25} y={0.55} s={0.44} mood={p.konco} talk={p.talkC} T={T + 0.7} seed={5} cap={p.cap} shake={p.shake} frost={p.frost} />
       <Plug3 x={2.25} y={0.55} s={0.44} mood={p.konco} talk={p.talkC} T={T + 1.3} seed={9} cap={p.cap} shake={p.shake} frost={p.frost} />

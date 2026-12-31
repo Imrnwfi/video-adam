@@ -477,12 +477,12 @@ type SP = {t: number; T: number};
 const SURF3 = 633; // screen y of the 3D skin surface
 const mouth = (T: number, spk: string) => (talking(T, spk) ? 0.25 + 0.75 * Math.abs(Math.sin(T * 15)) : 0);
 // wrapper: SVG room behind, 3D pore world, SVG overlay on top; CSS zoom keeps overlays aligned
-const P3: React.FC<{T: number; night: number; zoom?: number; ox?: number; oy?: number; komo: Mood3; konco: Mood3; cap?: boolean; shake?: number; frost?: number; red?: number; gel?: number; komoArms?: 'grip' | 'up'; children?: React.ReactNode; under?: React.ReactNode}> = (p) => (
+const P3: React.FC<{T: number; night: number; zoom?: number; ox?: number; oy?: number; komo: Mood3; konco: Mood3; cap?: boolean; shake?: number; frost?: number; red?: number; gel?: number; komoArms?: 'grip' | 'up'; pimple?: number; squeeze?: number; children?: React.ReactNode; under?: React.ReactNode}> = (p) => (
   <AbsoluteFill style={{transform: `scale(${p.zoom ?? 1})`, transformOrigin: `${p.ox ?? 540}px ${p.oy ?? 900}px`}}>
     <Svg>
       <Room night={p.night} t={p.T} />
     </Svg>
-    <PoreWorld3D T={p.T} night={p.night} komo={p.komo} konco={p.konco} talkK={mouth(p.T, 'K')} talkC={mouth(p.T, 'C')} cap={p.cap} shake={p.shake} frost={p.frost} red={p.red} gel={p.gel} komoArms={p.komoArms} />
+    <PoreWorld3D T={p.T} night={p.night} komo={p.komo} konco={p.konco} talkK={mouth(p.T, 'K')} talkC={mouth(p.T, 'C')} cap={p.cap} shake={p.shake} frost={p.frost} red={p.red} gel={p.gel} komoArms={p.komoArms} pimple={p.pimple} squeeze={p.squeeze} />
     <Svg>{p.children}</Svg>
   </AbsoluteFill>
 );
@@ -492,7 +492,7 @@ const PAR = 1178 / 438;
 const FingerImg: React.FC<{x: number; y: number; r?: number; w?: number; flip?: boolean}> = ({x, y, r = 0, w = 300, flip}) => (
   <g transform={`translate(${x},${y}) rotate(${r}) scale(${flip ? -1 : 1},1)`}>
     <ellipse cx={0} cy={6} rx={w * 0.18} ry={10} fill="#000" opacity={0.35} filter="url(#blur8)" />
-    <image href={staticFile('wm/finger.png')} x={-w * 0.14} y={-w * FAR + 8} width={w} height={w * FAR} />
+    <image href={staticFile('wm/finger.png')} x={-w * 0.25} y={-w * FAR + 8} width={w} height={w * FAR} />
   </g>
 );
 const PalmImg: React.FC<{x: number; y: number; r?: number; w?: number}> = ({x, y, r = 0, w = 460}) => (
@@ -507,14 +507,23 @@ const Photo: React.FC<{file: string; t: number; z0?: number; z1?: number; dur?: 
   </AbsoluteFill>
 );
 const Picit: React.FC<SP> = ({t, T}) => {
-  const press = Math.max(0, Math.sin(Math.max(0, t - 0.4) * 5));
-  const gap = 300 - press * 40;
+  // fingers come in (0–0.5s), then squeeze the pimple in pulses
+  const enter = ease(t / 0.5);
+  const press = t > 0.5 ? Math.max(0, Math.sin((t - 0.5) * 5)) : 0;
+  const half = 260 * (1 - press * 0.25); // visible half-width of the bump on screen
+  const gap = lerp(half + 200, half - 50, enter);
+  const bumpTop = SURF3 - (0.85 + press * 0.4) * 192;
   return (
-    <P3 T={T} night={0} zoom={lerp(1.1, 1, ease(t / 1.2))} komo={T > c('tekan', 0) ? 'laugh' : 'cocky'} konco="laugh" red={press * 0.35}>
-      <FingerImg x={540 - gap} y={SURF3 + press * 10} r={-18 + press * 6} flip />
-      <FingerImg x={540 + gap} y={SURF3 + press * 10} r={18 - press * 6} />
+    <P3 T={T} night={0} zoom={lerp(1.12, 1.04, ease(t / 1.2))} oy={640} komo={T > c('tekan', 0) ? 'laugh' : 'cocky'} konco="laugh" red={0.1 + press * 0.25} pimple={1} squeeze={press}>
+      <FingerImg x={540 - gap} y={SURF3 - 6} r={-28 + press * 8} flip />
+      <FingerImg x={540 + gap} y={SURF3 - 6} r={28 - press * 8} />
+      {press > 0.6 &&
+        [-1, 1].map((d) => <path key={d} d={`M${540 + d * 70},${bumpTop - 20} l${d * 30},-40 M${540 + d * 110},${bumpTop + 10} l${d * 45},-20`} stroke="#fff" strokeWidth={8} strokeLinecap="round" opacity={(press - 0.6) / 0.4} />)}
       <Pop t={T} at={0.6} x={540} y={1330}>
         <Pill text="KOMEDO" bg={YEL} />
+      </Pop>
+      <Pop t={T} at={0.9} x={850} y={470}>
+        <Pill text="BENJOLAN" bg="#FCA5A5" size={26} />
       </Pop>
     </P3>
   );
