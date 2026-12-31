@@ -68,6 +68,8 @@ const serumFinger = (u: number, inK: number): FingerSpec => {
 };
 
 /* ---------------- per-time 3D state ---------------- */
+const SPLIT1 = 4.25;
+const SPLIT2 = 9.55;
 const S1CAM = (t: number): LipCam => ({pos: [0.35, -0.15, lerp(7.3, 6.9, t / 1.7)], at: [0.1, -0.4, 0], fov: 40});
 const state = (T: number): LipState & {scene: number; t: number} => {
   let s = sceneOf(T);
@@ -78,14 +80,25 @@ const state = (T: number): LipState & {scene: number; t: number} => {
     return {scene: 0, t, T, cam: S1CAM(t), lift, raw: 0.5, fingers: pinch(lipTipWorld(lift, 0))};
   }
   if (s === 1) {
-    const k = t / (B[2] - B[1]);
-    return {scene: 1, t, T, cam: {pos: lerp3([2.5, -1.9, 3.7], [2.2, -1.7, 3.3], k), at: [0.02, -0.42, 1.2], fov: 38}, lift: 0.7 + 0.04 * Math.sin(T * 7), raw: 0.8, fingers: pinchL(lipTipWorld(0.7 + 0.04 * Math.sin(T * 7), 0))};
+    const L = 0.7 + 0.04 * Math.sin(T * 7);
+    if (T < SPLIT1) {
+      const k = (T - B[1]) / (SPLIT1 - B[1]);
+      return {scene: 1, t, T, cam: {pos: lerp3([2.3, -1.7, 2.9], [2.0, -1.5, 2.55], k), at: [0.02, -0.42, 1.2], fov: 38}, aperture: 0.004, lift: L, raw: 0.8, fingers: pinchL(lipTipWorld(L, 0))};
+    }
+    const k = (T - SPLIT1) / (B[2] - SPLIT1);
+    return {scene: 1, t, T, cam: {pos: lerp3([-1.5, 0.5, 3.3], [-1.25, 0.35, 2.85], k), at: [0.02, -0.4, 1.25], fov: 38}, aperture: 0.004, lift: L, raw: 0.8, fingers: pinch(lipTipWorld(L, 0))};
   }
   if (s === 2) {
     const p = eio((T - K.tarik + 0.2) / (K.koyak + 0.5 - K.tarik));
-    const away = ease((T - K.koyak - 0.9) / 1.4);
-    const k = t / (B[3] - B[2]);
-    return {scene: 2, t, T, cam: {pos: lerp3([2.5, -1.7, 4.0], [1.3, -0.8, 5.6], k), at: lerp3([0.02, -0.4, 1.2], [0, -0.2, 0.9], k), fov: 38}, lift: lerp(0.7, 1.6, p), snap: clamp((p - 0.3) / 0.6), raw: lerp(0.8, 1, p), flakeAway: away, fingers: away < 0.98 ? pinchL(lipTipWorld(lerp(0.7, 1.6, p), away)) : []};
+    const away = ease((T - K.koyak - 0.6) / 1.3);
+    const L = lerp(0.7, 1.6, p);
+    const base = {scene: 2, t, T, lift: L, snap: clamp((p - 0.3) / 0.6), raw: lerp(0.8, 1, p), flakeAway: away};
+    if (T < SPLIT2) {
+      const k = (T - B[2]) / (SPLIT2 - B[2]);
+      return {...base, cam: {pos: lerp3([0.35, -0.45, 4.7], [0.3, -0.25, 4.2], k), at: [0, -0.3, 0.9], fov: 38}, aperture: 0.002, fingers: pinch(lipTipWorld(L, 0))};
+    }
+    const k = (T - SPLIT2) / (B[3] - SPLIT2);
+    return {...base, cam: {pos: lerp3([1.7, -1.25, 2.6], [1.3, -0.8, 3.5], k), at: lerp3([0.02, -0.42, 1.15], [0, -0.3, 1.0], k), fov: 38}, aperture: 0.0035, fingers: away < 0.98 ? pinchL(lipTipWorld(L, away)) : []};
   }
   if (s === 3) {
     const k = eio(t / (B[4] - B[3]));
@@ -95,16 +108,16 @@ const state = (T: number): LipState & {scene: number; t: number} => {
     const k = t / (B[5] - B[4]);
     const sw = eio((T - K.sapu - 0.1) / 2.4);
     const fin = ease((T - (K.sapu - 0.7)) / 0.6) * (1 - ease((T - K.sapu - 2.6) / 0.6));
-    return {scene: 4, t, T, cam: {pos: [lerp(-0.3, 0.3, k), -0.1, 7.2], at: [0, -0.25, 0], fov: 40}, raw: lerp(1, 0.55, sw), deep: 1, serum: fin > 0.02 ? lerp(0.27, 0.73, sw) : sw > 0.5 ? 1 : 0, serumGlow: 0.5, fingers: fin > 0.001 ? [serumFinger(-0.45 + 0.9 * sw, fin)] : []};
+    return {scene: 4, t, T, bg: 'blue', bottle: T > K.mery - 0.1 ? {pos: [0.9, -1.45, 1.3], h: 0.9, rotY: lerp(-0.5, 0.25, (T - K.mery) / 1.5), tilt: -0.15, k: back((T - K.mery + 0.1) / 0.4)} : undefined, cam: {pos: [lerp(-0.3, 0.3, k), -0.1, 7.2], at: [0, -0.25, 0], fov: 40}, raw: lerp(1, 0.55, sw), deep: 1, serum: fin > 0.02 ? lerp(0.27, 0.73, sw) : sw > 0.5 ? 1 : 0, serumGlow: 0.5, fingers: fin > 0.001 ? [serumFinger(-0.45 + 0.9 * sw, fin)] : []};
   }
   if (s === 5) {
     const k = t / (B[6] - B[5]);
     const heal = eio((T - K.kunci + 0.3) / (K.pagi - K.kunci + 0.8));
-    return {scene: 5, t, T, cam: {pos: [0, 0, lerp(7.2, 6.3, k)], at: [0, -0.2, 0], fov: 40}, raw: 0.55 * (1 - heal), deep: 1 - heal, dry: 1 - heal, serum: 1, serumGlow: 0.6 + 0.4 * Math.sin(T * 3)};
+    return {scene: 5, t, T, bg: 'pink', cam: {pos: [0, 0, lerp(7.2, 6.3, k)], at: [0, -0.2, 0], fov: 40}, raw: 0.55 * (1 - heal), deep: 1 - heal, dry: 1 - heal, serum: 1, serumGlow: 0.6 + 0.4 * Math.sin(T * 3)};
   }
   // scene 6: healthy payoff
   const k = t / (B[7] - B[6]);
-  return {scene: 6, t, T, cam: {pos: [1.15, 0.05, lerp(8.6, 8.0, k)], at: [1.15, -0.15, 0], fov: 40}, dry: 0};
+  return {scene: 6, t, T, cam: {pos: [1.15, 0.05, lerp(8.6, 8.0, k)], at: [1.15, -0.15, 0], fov: 40}, dry: 0, focus: 7.6, aperture: 0.0012, bottle: {pos: [1.95, -0.3, 1.5], h: 1.75, rotY: lerp(-0.35, 0.2, k), k: back(t / 0.45)}};
 };
 
 /* ---------------- 2D overlays ---------------- */
@@ -233,7 +246,6 @@ export const MeryVideo: React.FC<{watermark?: string; watermarkOpacity?: number}
   const T = f / fps;
   const st = state(T);
   const {scene, t, cam} = st;
-  const bg = scene === 4 ? BG.blue : scene === 5 ? BG.pink : BG.red;
   // screen anchors
   const tip = project(cam, flakeTip(Math.max(0, st.lift ?? 0)));
   const fib = project(cam, lipPoint(false, -0.02, 0.4, 0, 0.1));
@@ -246,8 +258,6 @@ export const MeryVideo: React.FC<{watermark?: string; watermarkOpacity?: number}
   const pullOff = scene === 2 ? ease((T - K.koyak - 0.9) / 1.4) : 0;
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      <AbsoluteFill style={{background: bg}} />
-      {scene === 5 && <Moon t={t} />}
       <AbsoluteFill style={{transform: scene === 3 && T > K.merekah - 0.1 && T < K.merekah + 0.25 ? `translate(${Math.sin(T * 90) * 6}px,0)` : undefined}}>
         <Lips3D {...st} />
       </AbsoluteFill>
@@ -260,9 +270,7 @@ export const MeryVideo: React.FC<{watermark?: string; watermarkOpacity?: number}
       <Callout T={T} at={K.koyak - 0.05} until={B[3]} x={560} y={430} text="LAPISAN KOYAK" target={rawEdge} />
       <Callout T={T} at={K.pedih - 0.1} until={B[4]} x={540} y={470} text="PEDIH" fade />
       <Callout T={T} at={K.mery - 0.1} until={B[5]} x={540} y={430} text="MERYCODE 10ML" />
-      {scene === 4 && T > K.mery - 0.1 && <Bottle x={880} y={1330} h={lerp(0, 360, back((T - K.mery + 0.1) / 0.4))} r={10} />}
       <Callout T={T} at={B[5] + 0.25} until={B[6]} x={650} y={380} text="SETIAP MALAM" />
-      {scene === 6 && <Bottle x={860} y={1020} h={lerp(640, 680, t / 6)} r={lerp(-3, 2, t / 6)} k={back((T - B[6]) / 0.45)} />}
       <Callout T={T} at={K.lembut - 0.1} until={B[7]} x={540} y={440} text="BIBIR LEMBUT" green />
 
       <Footer />
