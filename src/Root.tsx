@@ -27,6 +27,7 @@ import {GOSMELL13_S, GoSmell13Video} from './GoSmell13';
 import {BEVIA14_S, Bevia14Video} from './Bevia14';
 import {BEVIA15_S, Bevia15Video} from './Bevia15';
 import {BEVIA16_S, Bevia16Video} from './Bevia16';
+import {BEVIA17_S, Bevia17Video} from './Bevia17';
 import {XRAY15_S, Xray15Video} from './Xray15';
 import {PUTING16_S, Puting16Video} from './Puting16';
 import {HANACOOL_S, HanaCoolVideo} from './HanaCool';
@@ -212,6 +213,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Kusam" component={KusamVideo} durationInFrames={Math.round(KUS_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Bevia15" component={Bevia15Video} durationInFrames={Math.round(BEVIA15_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Bevia16" component={Bevia16Video} durationInFrames={Math.round(BEVIA16_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="Bevia17" component={Bevia17Video} durationInFrames={Math.round(BEVIA17_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Mery" component={MeryVideo} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="MeryBG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'bg' as const}} />
     <Composition id="MeryFG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'fg' as const, watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
