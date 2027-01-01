@@ -57,7 +57,7 @@ import {BLANCO_S, BlancoVideo} from './Blanco';
 import {ACECHACE_S, AcechaceVideo} from './Acechace';
 import {WM_S, WmVideo} from './Wm';
 import {KUS_S, KusamVideo} from './Kusam';
-import {MERY_S, MeryVideo} from './Mery';
+import {MERY_S, MeryLayer, MeryVideo} from './Mery';
 import {SERUM_S, SerumVideo} from './Serum';
 import {UDANG_S, UdangVideo} from './Udang';
 import {LOTION_S, LotionVideo} from './Lotion';
@@ -213,6 +213,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Bevia15" component={Bevia15Video} durationInFrames={Math.round(BEVIA15_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Bevia16" component={Bevia16Video} durationInFrames={Math.round(BEVIA16_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Mery" component={MeryVideo} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="MeryBG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'bg' as const}} />
+    <Composition id="MeryFG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'fg' as const, watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Aina1" component={Aina1Video} durationInFrames={Math.round(AINA1_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Tadabbur6" component={Tadabbur6Video} durationInFrames={Math.round(TADABBUR6_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
   </>

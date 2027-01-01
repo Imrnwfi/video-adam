@@ -241,6 +241,45 @@ const Footer: React.FC = () => (
 );
 
 /* ---------------- composition ---------------- */
+// Blender version: layer 'bg' = background gradient only, 'fg' = transparent text/caption layer (3D comes from Blender frames)
+const BGB: Record<string, string> = {
+  red: 'radial-gradient(circle at 50% 40%, #EC1E35 0%, #A6081C 50%, #4E020D 100%)',
+  blue: 'radial-gradient(circle at 50% 40%, #3A68FF 0%, #1834C0 50%, #08125A 100%)',
+  pink: 'radial-gradient(circle at 50% 31%, #F45DA9 0%, #C21A73 50%, #62063F 100%)',
+};
+export const MeryLayer: React.FC<{layer: 'bg' | 'fg'; watermark?: string; watermarkOpacity?: number}> = ({layer, watermark, watermarkOpacity}) => {
+  const f = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const T = f / fps;
+  const st = state(T);
+  const {scene, cam} = st;
+  if (layer === 'bg') {
+    const bg = st.bg ?? 'red';
+    return (
+      <AbsoluteFill style={{background: BGB[bg]}}>
+        {bg === 'pink' && <div style={{position: 'absolute', left: 168, top: 268, width: 224, height: 224, borderRadius: '50%', background: 'radial-gradient(circle at 40% 38%, #FFFFFF 0%, #FCEAF4 80%, #F6CFE4 100%)', boxShadow: '0 0 120px 60px rgba(255,235,245,0.45)'}} />}
+      </AbsoluteFill>
+    );
+  }
+  const fib = project(cam, lipPoint(false, -0.02, 0.4, 0, 0.1));
+  const rawEdge = project(cam, lipPoint(false, FLAKE.u1 - 0.04, 0.32, 0, 0.01));
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(20,0,8,0.42) 100%)'}} />
+      {scene === 0 && <Title t={T > B[7] ? 1 : T} />}
+      <Callout T={T} at={K.melekat - 0.15} until={B[2]} x={340} y={430} text="MASIH MELEKAT" target={fib} />
+      <Callout T={T} at={K.koyak - 0.05} until={B[3]} x={560} y={430} text="LAPISAN KOYAK" target={rawEdge} />
+      <Callout T={T} at={K.pedih - 0.1} until={B[4]} x={540} y={470} text="PEDIH" fade />
+      <Callout T={T} at={K.mery - 0.1} until={B[5]} x={540} y={430} text="MERYCODE 10ML" />
+      <Callout T={T} at={B[5] + 0.25} until={B[6]} x={650} y={380} text="SETIAP MALAM" />
+      <Callout T={T} at={K.lembut - 0.1} until={B[7]} x={540} y={440} text="BIBIR LEMBUT" green />
+      <Footer />
+      {scene !== 0 && <Captions t={T} />}
+      {watermark && <Handle3 text={watermark} opacity={watermarkOpacity} />}
+    </AbsoluteFill>
+  );
+};
+
 export const MeryVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
