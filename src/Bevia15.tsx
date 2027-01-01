@@ -29,7 +29,7 @@ const BB: React.FC<{k?: string; x: number; y: number; h: number; t: number; floa
   return (
     <div style={{position: 'absolute', left: x - h / BAR / 2, top: y - h / 2 + fy, opacity: o}}>
       <div style={{position: 'absolute', left: '6%', right: '6%', bottom: -22 - fy, height: 30, borderRadius: '50%', background: 'rgba(5,15,40,0.5)', filter: 'blur(6px)'}} />
-      <Img src={staticFile(`bevia14/${k}.png`)} style={{height: h, width: h / BAR, filter: glow ? 'drop-shadow(0 0 24px rgba(255,255,255,0.35))' : undefined}} />
+      <Img src={staticFile(`bevia14/${k}.png`)} style={{height: h, width: h / BAR, filter: glow ? `drop-shadow(5px 0 0 ${INK}) drop-shadow(-5px 0 0 ${INK}) drop-shadow(0 5px 0 ${INK}) drop-shadow(0 -5px 0 ${INK}) drop-shadow(10px 12px 0 rgba(20,22,28,0.85))` : undefined}} />
     </div>
   );
 };
@@ -115,6 +115,50 @@ const Skin: React.FC<{t: number}> = ({t}) => {
         <text x={60} y={1385}>KERATAN RENTAS KULIT · ILUSTRASI</text>
       </g>
     </svg>
+  );
+};
+
+/* full-width first beat: daily harsh spray → armpit turns red & sore, calendar flips */
+const Harsh: React.FC<{t: number}> = ({t}) => {
+  const k = eo(lin(t, ls(3), ls(3) + 0.3));
+  const sore = lin(t, wt(3, 'pedih') - 0.3, wt(3, 'kering'));
+  const day = Math.min(7, 1 + Math.floor(Math.max(0, t - wt(3, 'setiap')) * 3.2));
+  const sprays = [0, 0.8, 1.6, 2.4, 3.2].map((d) => wt(3, 'sembur') + d);
+  return (
+    <div style={{position: 'absolute', left: 35, top: 470, width: 1010, height: 860, transform: `translateY(${(1 - k) * 1200}px)`, borderRadius: 28, border: `8px solid ${INK}`, boxShadow: `10px 10px 0 ${INK}`, overflow: 'hidden'}}>
+      <div style={{position: 'absolute', left: -35, top: -470, width: 1080, height: 1920}}>
+        <Blueprint set="none" t={t} />
+        <A x={200} y={640} w={680} {...ZAK} outfit="singlet" expr={sore > 0.3 ? 'disgust' : 'worry'} turn={0.2} tilt={4} poses={[{t: 0, h: 'armUp'}, {t: wt(3, 'sembur') - 0.1, h: 'spray'}]} prop="deo" shadow={false} />
+        <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+          {sore > 0 && (
+            <g opacity={sore}>
+              <ellipse cx={412} cy={990} rx={62} ry={72} fill={RED} opacity={0.55} />
+              {[[330, 950], [400, 900], [470, 960], [360, 1050]].map(([x, y], i) => <path key={i} d={`M${x - 30} ${y} l 15 -14 l 15 14 l 15 -14 l 15 14`} stroke={RED} strokeWidth={8} fill="none" strokeLinecap="round" />)}
+            </g>
+          )}
+        </svg>
+        {sprays.map((a, i) => (t < wt(3, 'tapi') ? <Mist key={i} t={t} at={a} x={470} y={1000} dir={-1} dur={0.45} n={16} color="#E8F1FF" /> : null))}
+      </div>
+      {/* calendar */}
+      <div style={{position: 'absolute', right: 30, top: 30}}>
+        <Pop at={wt(3, 'setiap')}>
+          <div style={{width: 190, background: '#FFFFFF', border: `7px solid ${INK}`, borderRadius: 18, boxShadow: `7px 7px 0 ${INK}`, overflow: 'hidden', textAlign: 'center', fontFamily: 'Montserrat', fontWeight: 900}}>
+            <div style={{background: RED, color: '#FFFFFF', fontSize: 30, padding: '4px 0'}}>HARI</div>
+            <div style={{fontSize: 110, color: INK, lineHeight: 1.1}}>{day}</div>
+          </div>
+        </Pop>
+      </div>
+      <div style={{position: 'absolute', left: 30, top: 30}}>
+        <Pop at={wt(3, 'formula')}>
+          <div style={{background: RED, color: '#FFFFFF', border: `6px solid ${INK}`, borderRadius: 12, padding: '6px 16px', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 44, boxShadow: `6px 6px 0 ${INK}`}}>ALKOHOL KERAS</div>
+        </Pop>
+      </div>
+      <div style={{position: 'absolute', right: 40, bottom: 40}}>
+        <Pop at={wt(3, 'pedih')}>
+          <div style={{background: '#FFFFFF', color: RED, border: `6px solid ${INK}`, borderRadius: 12, padding: '6px 16px', fontFamily: 'Montserrat', fontWeight: 900, fontSize: 48, boxShadow: `6px 6px 0 ${INK}`}}>PEDIH + KERING</div>
+        </Pop>
+      </div>
+    </div>
   );
 };
 
@@ -252,11 +296,19 @@ const SC: Sc[] = [
       const sh = t - L.salah < 0.35 ? (1 - (t - L.salah) / 0.35) * 12 : 0;
       return {s: 1.08 - 0.12 * eo(u), x: Math.sin(t * 70) * sh, y: Math.cos(t * 60) * sh};
     },
-    render: (t) => <A x={190} y={560} w={700} {...ZAK} outfit="singlet" expr={t > wt(1, 'tak') ? 'shock' : 'confused'} turn={0.2} poses={[{t: 0, h: 'shrug'}]} sweat={1} hot={0.6} />,
+    render: (t) => <A x={240} y={760} w={600} {...ZAK} outfit="singlet" expr={t > wt(1, 'tak') ? 'shock' : 'confused'} turn={0.2} poses={[{t: 0, h: 'shrug'}]} sweat={1} hot={0.6} />,
     hud: (t) => (
       <>
-        <Title t={t} at={0} text={'PELUH = BAU BADAN?'} />
-        <Stamp t={t} at={L.salah} text="MITOS" color={RED} x={540} y={400} size={150} rot={-12} />
+        <div style={{opacity: 0.55}}>
+          <Title t={t} at={0} text={'PELUH = BAU BADAN?'} />
+        </div>
+        <svg width={1080} height={1920} style={{position: 'absolute', inset: 0}}>
+          {[[150, 390, 930, 372], [250, 485, 830, 467]].map(([x1, y1, x2, y2], i) => {
+            const k = eo(lin(t, L.salah + 0.1 + i * 0.08, L.salah + 0.3 + i * 0.08));
+            return <line key={i} x1={x1} y1={y1} x2={x1 + (x2 - x1) * k} y2={y1 + (y2 - y1) * k} stroke={RED} strokeWidth={16} strokeLinecap="round" opacity={k > 0 ? 1 : 0} />;
+          })}
+        </svg>
+        <Stamp t={t} at={L.salah} text="MITOS" color={RED} x={540} y={650} size={140} rot={-8} />
         <Stamp t={t} at={wt(1, 'tak') + 0.1} text={'FAKTA: PELUH\nTAK BERBAU'} color={GRN} x={540} y={1330} size={66} rot={4} />
       </>
     ),
@@ -284,7 +336,7 @@ const SC: Sc[] = [
     from: L.split,
     env: 'none',
     set: 'none',
-    render: (t) => <Split t={t} />,
+    render: (t) => (t < wt(3, 'tapi') - 0.25 ? <Harsh t={t} /> : <Split t={t} />),
     hud: (t) => <Title t={t} at={L.split} text="FORMULA KERAS?" size={76} y={320} color="#FFFFFF" />,
   },
   /* 4 — SOLUSI KEMAS stamp → bottle reveal with spec callouts */
@@ -303,11 +355,11 @@ const SC: Sc[] = [
         <>
           <Stamp t={t} at={L.sol} text={'SOLUSI KEMAS'} color={GRN} x={540} y={960 - 580 * up} size={110 - 30 * up} rot={-8 + 4 * up} />
           <Tag at={wt(4, 'kawal')} until={L.bev - 0.3} text="KAWAL BAU · TAK SEKSA KULIT" x={540} y={1180} bg="#FFFFFF" rot={2} size={40} />
-          <Spec t={t} at={wt(4, 'swiss')} x1={520} y1={690} x2={330} y2={600} text="SWISS BASED" side={-1} />
-          <Spec t={t} at={wt(4, 'natural', 1)} x1={470} y1={930} x2={300} y2={860} text="NATURAL EXTRACT" side={-1} />
-          <Spec t={t} at={wt(4, 'alcohol')} x1={600} y1={760} x2={760} y2={680} text="ALCOHOL FREE" />
-          <Spec t={t} at={wt(4, 'gentle')} x1={610} y1={1050} x2={760} y2={980} text={'GENTLE\nON SKIN'} />
-          <Tag at={L.bev + 0.3} text="100ML" x={820} y={1300} bg={YEL} rot={5} size={40} />
+          <Spec t={t} at={wt(4, 'swiss')} x1={462} y1={1051} x2={370} y2={960} text="SWISS BASED" side={-1} />
+          <Spec t={t} at={wt(4, 'natural', 1)} x1={600} y1={1142} x2={770} y2={1050} text="NATURAL EXTRACT" />
+          <Spec t={t} at={wt(4, 'alcohol')} x1={600} y1={1160} x2={770} y2={1180} text="ALCOHOL FREE" />
+          <Spec t={t} at={wt(4, 'gentle')} x1={600} y1={1176} x2={770} y2={1310} text="GENTLE ON SKIN" />
+          <Tag at={L.bev + 0.3} text="100ML" x={290} y={1260} bg={YEL} rot={5} size={40} />
         </>
       );
     },
@@ -319,15 +371,15 @@ const SC: Sc[] = [
     cam: (u) => ({s: 1.04 + 0.05 * u}),
     render: (t) => (
       <>
-        <APit cx={460} cy={1000} w={1150} {...ZAK} outfit="singlet" bottom="kain" expr="smile" turn={-0.4} tilt={-6} poses={[{t: 0, h: 'armUp'}, {t: wt(5, 'sembur') - 0.15, h: 'spray'}]} prop="gosmell" propSrc="bevia14/original.png" shadow={false} />
-        <Mist t={t} at={wt(5, 'sembur')} x={430} y={970} dir={-1} dur={1.0} n={26} color="#E9F6FF" />
+        <APit cx={430} cy={980} w={860} {...ZAK} outfit="singlet" bottom="kain" expr="smile" turn={-0.4} tilt={-6} poses={[{t: 0, h: 'armUp'}, {t: wt(5, 'sembur') - 0.15, h: 'spray'}]} prop="gosmell" propSrc="bevia14/original.png" shadow={false} />
+        <Mist t={t} at={wt(5, 'sembur')} x={410} y={955} dir={-1} dur={1.0} n={26} color="#E9F6FF" />
       </>
     ),
     hud: (t) => (
       <>
-        <CheckRow t={t} at={wt(5, 'kesegaran')} text="TAHAN LAMA" x={80} y={1240} />
-        <CheckRow t={t} at={wt(5, 'pedih')} text="TAK PEDIH" x={80} y={1360} />
-        <Tag at={wt(5, 'mandi')} text="LEPAS MANDI" x={800} y={1300} bg={GRN} color="#FFFFFF" rot={5} size={44} />
+        <CheckRow t={t} at={wt(5, 'kesegaran')} text="TAHAN LAMA" x={50} y={300} />
+        <CheckRow t={t} at={wt(5, 'pedih')} text="TAK PEDIH" x={50} y={420} />
+        <Tag at={wt(5, 'mandi')} text="LEPAS MANDI" x={830} y={560} bg={GRN} color="#FFFFFF" rot={5} size={44} />
       </>
     ),
   },
