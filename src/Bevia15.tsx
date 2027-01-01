@@ -184,7 +184,7 @@ const Split: React.FC<{t: number}> = ({t}) => {
 };
 
 /* ---------------- timeline ---------------- */
-const L = {hook: 0, salah: ls(1), skin: ls(2), split: ls(3), sol: ls(4), bev: wt(4, 'bevia'), fresh: ls(5), lima: wt(5, 'dan', 1), end: ls(6)};
+const L = {hook: 0, salah: ls(1), skin: ls(2), split: ls(3), sol: ls(4), bev: wt(4, 'bevia'), fresh: ls(5), lima: wt(5, 'dan', 0), end: ls(6)};
 const VAR: [string, string, number][] = [
   ['original', 'ORIGINAL', wt(5, 'original')],
   ['gentlemen', 'GENTLEMEN', wt(5, 'gentlemen')],
