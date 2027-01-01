@@ -1,10 +1,9 @@
 // BosSembap — talking-micro-villain-explainer for CHARMIX Eye Mask.
 // Own 3D villain "Bos Sembap" (three.js, textured puffy blob with a cocky gold crown) over the user's own
 // realistic macro stills/clips (charmix/). Voices: villain, Farah, narrator. Claims only from the user's script.
-import React, {useMemo} from 'react';
+import React from 'react';
 import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
-import {ThreeCanvas} from '@remotion/three';
-import * as THREE from 'three';
+import {World, surfY, type WorldProps} from './bossembap-world';
 import captions from './captions-bossembap.json';
 import {Handle3} from './s3/ui3';
 
@@ -61,236 +60,6 @@ const T = {
   l9: ls(9),
 };
 const KEYS = CAPS.filter((c) => c.key).map((c) => c.start);
-
-/* ---------------- 3D villain ---------------- */
-type Mood = 'smug' | 'laugh' | 'panic' | 'whisper';
-type Pose = 'idle' | 'lounge' | 'clap' | 'thumb' | 'slip' | 'peek';
-let BUMP: THREE.DataTexture | null = null;
-const bump = () => {
-  if (BUMP) return BUMP;
-  const n = 256;
-  const g = 24;
-  let seed = 11;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  const grid = Array.from({length: g * g}, rnd);
-  const at = (x: number, y: number) => grid[((y % g) + g) % g * g + (((x % g) + g) % g)];
-  const data = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      const fx = (x / n) * g;
-      const fy = (y / n) * g;
-      const x0 = Math.floor(fx);
-      const y0 = Math.floor(fy);
-      const sx = fx - x0;
-      const sy = fy - y0;
-      const a = at(x0, y0) * (1 - sx) + at(x0 + 1, y0) * sx;
-      const b = at(x0, y0 + 1) * (1 - sx) + at(x0 + 1, y0 + 1) * sx;
-      const v = (a * (1 - sy) + b * sy) * 0.75 + rnd() * 0.25;
-      const i = (y * n + x) * 4;
-      data[i] = data[i + 1] = data[i + 2] = Math.round(v * 255);
-      data[i + 3] = 255;
-    }
-  BUMP = new THREE.DataTexture(data, n, n);
-  BUMP.wrapS = BUMP.wrapT = THREE.RepeatWrapping;
-  BUMP.repeat.set(3, 3);
-  BUMP.needsUpdate = true;
-  return BUMP;
-};
-const BODY = '#8E7BA6';
-const Eye: React.FC<{x: number; lid: number; look: number; pupil: number; tilt: number}> = ({x, lid, look, pupil, tilt}) => (
-  <group position={[x, 0.2, 0.84]} rotation={[0, x * 0.5, tilt * Math.sign(x)]}>
-    <mesh>
-      <sphereGeometry args={[0.24, 32, 32]} />
-      <meshPhysicalMaterial color="#FBF7F0" roughness={0.25} clearcoat={0.8} />
-    </mesh>
-    <mesh position={[look * 0.08, -0.02, 0.19]}>
-      <sphereGeometry args={[0.11 * pupil, 24, 24]} />
-      <meshStandardMaterial color="#2B1B10" roughness={0.3} />
-    </mesh>
-    <mesh position={[look * 0.08 + 0.04, 0.03, 0.27]}>
-      <sphereGeometry args={[0.03, 12, 12]} />
-      <meshBasicMaterial color="#fff" />
-    </mesh>
-    {lid > 0.02 && (
-      <mesh scale={[1.06, 1.06, 1.06]}>
-        <sphereGeometry args={[0.245, 32, 24, 0, Math.PI * 2, 0, Math.PI * lid]} />
-        <meshPhysicalMaterial color={BODY} roughness={0.6} side={THREE.DoubleSide} />
-      </mesh>
-    )}
-    {/* puffy eye bag */}
-    <mesh position={[0, -0.24, 0.02]} rotation={[0.2, 0, 0]} scale={[1.1, 0.55, 0.7]}>
-      <sphereGeometry args={[0.22, 24, 16]} />
-      <meshPhysicalMaterial color="#6E5A88" roughness={0.7} />
-    </mesh>
-  </group>
-);
-const Limb: React.FC<{from: [number, number, number]; to: [number, number, number]; r?: number}> = ({from, to, r = 0.11}) => {
-  const a = new THREE.Vector3(...from);
-  const b = new THREE.Vector3(...to);
-  const mid = a.clone().add(b).multiplyScalar(0.5);
-  const dir = b.clone().sub(a);
-  const len = dir.length();
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  return (
-    <group>
-      <mesh position={mid} quaternion={q}>
-        <capsuleGeometry args={[r, len, 8, 16]} />
-        <meshPhysicalMaterial color={BODY} roughness={0.6} bumpMap={bump()} bumpScale={0.6} />
-      </mesh>
-      <mesh position={b}>
-        <sphereGeometry args={[r * 1.45, 20, 20]} />
-        <meshPhysicalMaterial color="#9C89B4" roughness={0.55} />
-      </mesh>
-    </group>
-  );
-};
-const VilMesh: React.FC<{t: number; mood: Mood; pose: Pose; bag?: boolean}> = ({t, mood, pose, bag}) => {
-  const tex = useMemo(() => bump(), []);
-  const sq = 1 + Math.sin(t * 5) * 0.03 + (mood === 'laugh' ? Math.abs(Math.sin(t * 14)) * 0.06 : 0);
-  const lid = {smug: 0.56, laugh: 1, panic: 0.08, whisper: 0.42}[mood];
-  const look = mood === 'whisper' ? -0.8 : mood === 'panic' ? Math.sin(t * 9) * 0.6 : 0.15;
-  const pupil = mood === 'panic' ? 0.6 : 1;
-  const shiver = mood === 'panic' ? Math.sin(t * 60) * 0.03 : 0;
-  const clap = Math.abs(Math.sin(t * 9));
-  let L: [number, number, number] = [-0.95, -0.75, 0.2];
-  let R: [number, number, number] = [0.95, -0.75, 0.2];
-  if (pose === 'lounge') {
-    L = [-0.55, 0.95, -0.2];
-    R = [0.55, 0.95, -0.2];
-  } else if (pose === 'clap') {
-    L = [-0.12 - clap * 0.35, -0.2, 1.0];
-    R = [0.12 + clap * 0.35, -0.2, 1.0];
-  } else if (pose === 'thumb') {
-    R = [1.05, 0.55 + Math.sin(t * 4) * 0.05, 0.6];
-  } else if (pose === 'slip') {
-    L = [-1.3, 0.6 + Math.sin(t * 16) * 0.4, 0.3];
-    R = [1.3, 0.6 + Math.cos(t * 16) * 0.4, 0.3];
-  } else if (pose === 'peek') {
-    L = [-0.7, 0.1, 0.9];
-    R = [0.95, -0.55, 0.5];
-  }
-  return (
-    <group position={[shiver, 0, 0]} rotation={[0, pose === 'peek' ? 0.5 : Math.sin(t * 1.3) * 0.15, pose === 'lounge' ? 0.22 : 0]}>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[3, 4, 5]} intensity={1.7} color="#FFE8D0" />
-      <directionalLight position={[-4, 2, -3]} intensity={1.4} color="#9FD3FF" />
-      <pointLight position={[0, -2, 3]} intensity={6} color="#C9A7FF" distance={8} />
-      <group scale={[1.15 * sq, 0.95 / sq, 1]}>
-        <mesh>
-          <sphereGeometry args={[1, 96, 96]} />
-          <meshPhysicalMaterial color={BODY} roughness={0.58} bumpMap={tex} bumpScale={1.2} clearcoat={0.3} clearcoatRoughness={0.5} sheen={0.6} sheenColor="#EBDDFF" />
-        </mesh>
-      </group>
-      <Eye x={-0.36} lid={lid} look={look} pupil={pupil} tilt={mood === 'smug' ? -0.12 : 0} />
-      <Eye x={0.36} lid={mood === 'smug' ? 0.48 : lid} look={look} pupil={pupil} tilt={mood === 'smug' ? -0.12 : 0} />
-      {/* brows */}
-      {[-1, 1].map((s) => {
-        const raise = mood === 'panic' ? 0.14 : mood === 'smug' && s > 0 ? 0.1 : 0;
-        const tilt = mood === 'panic' ? -0.5 * s : mood === 'laugh' ? 0.3 * s : 0.25 * s;
-        return (
-          <mesh key={s} position={[s * 0.36, 0.55 + raise, 0.86]} rotation={[0, 0, Math.PI / 2 + tilt]}>
-            <capsuleGeometry args={[0.05, 0.26, 6, 12]} />
-            <meshStandardMaterial color="#3A2A4A" roughness={0.6} />
-          </mesh>
-        );
-      })}
-      {/* mouth */}
-      {mood === 'smug' && (
-        <mesh position={[0.08, -0.32, 0.92]} rotation={[0, 0, Math.PI + 0.35]}>
-          <torusGeometry args={[0.2, 0.045, 10, 30, Math.PI * 0.75]} />
-          <meshStandardMaterial color="#4A1830" />
-        </mesh>
-      )}
-      {mood === 'laugh' && (
-        <group position={[0, -0.34, 0.9]}>
-          <mesh scale={[1.5, 0.9 + Math.abs(Math.sin(t * 14)) * 0.3, 0.5]}>
-            <sphereGeometry args={[0.2, 24, 24]} />
-            <meshStandardMaterial color="#4A1830" />
-          </mesh>
-          <mesh position={[0, -0.08, 0.06]} scale={[1.1, 0.5, 0.5]}>
-            <sphereGeometry args={[0.13, 16, 16]} />
-            <meshStandardMaterial color="#E27A9A" />
-          </mesh>
-        </group>
-      )}
-      {mood === 'panic' && (
-        <mesh position={[0, -0.36, 0.9]} scale={[0.8, 1.1 + Math.sin(t * 20) * 0.15, 0.5]}>
-          <sphereGeometry args={[0.14, 20, 20]} />
-          <meshStandardMaterial color="#4A1830" />
-        </mesh>
-      )}
-      {mood === 'whisper' && (
-        <mesh position={[-0.12, -0.32, 0.92]}>
-          <torusGeometry args={[0.07, 0.03, 8, 20]} />
-          <meshStandardMaterial color="#4A1830" />
-        </mesh>
-      )}
-      {/* crown */}
-      <group position={[0.12, mood === 'panic' ? 0.98 + Math.sin(t * 30) * 0.04 : 0.93, 0]} rotation={[0, 0, mood === 'panic' ? -0.55 : -0.22]}>
-        <mesh>
-          <cylinderGeometry args={[0.36, 0.32, 0.22, 32, 1, true]} />
-          <meshStandardMaterial color={GOLD} metalness={0.9} roughness={0.25} side={THREE.DoubleSide} />
-        </mesh>
-        {Array.from({length: 6}, (_, i) => (
-          <mesh key={i} position={[Math.cos((i / 6) * Math.PI * 2) * 0.34, 0.2, Math.sin((i / 6) * Math.PI * 2) * 0.34]}>
-            <coneGeometry args={[0.07, 0.2, 12]} />
-            <meshStandardMaterial color={GOLD} metalness={0.9} roughness={0.25} />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.02, 0.34]}>
-          <sphereGeometry args={[0.055, 12, 12]} />
-          <meshStandardMaterial color="#C81E5B" metalness={0.3} roughness={0.2} />
-        </mesh>
-      </group>
-      {/* arms + feet */}
-      <Limb from={[-0.95, -0.05, 0.1]} to={L} />
-      <Limb from={[0.95, -0.05, 0.1]} to={R} />
-      {pose === 'thumb' && (
-        <mesh position={[R[0], R[1] + 0.22, R[2]]}>
-          <capsuleGeometry args={[0.06, 0.14, 6, 12]} />
-          <meshPhysicalMaterial color="#9C89B4" roughness={0.55} />
-        </mesh>
-      )}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.42, -0.95, 0.25]} scale={[1.2, 0.55, 1.6]}>
-          <sphereGeometry args={[0.2, 20, 20]} />
-          <meshPhysicalMaterial color="#6E5A88" roughness={0.6} />
-        </mesh>
-      ))}
-      {mood === 'panic' && (
-        <mesh position={[0.95, 0.7, 0.5]}>
-          <sphereGeometry args={[0.1, 16, 16]} />
-          <meshPhysicalMaterial color="#BFE9FF" transmission={0.6} roughness={0.05} />
-        </mesh>
-      )}
-      {bag && (
-        <group position={[R[0] + 0.1, R[1] - 0.25, R[2]]}>
-          <mesh>
-            <boxGeometry args={[0.42, 0.32, 0.24]} />
-            <meshStandardMaterial color="#8A5A3B" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0.22, 0]}>
-            <torusGeometry args={[0.1, 0.025, 8, 20, Math.PI]} />
-            <meshStandardMaterial color="#4A3020" />
-          </mesh>
-        </group>
-      )}
-    </group>
-  );
-};
-const Villain: React.FC<{x: number; y: number; size: number; t: number; mood: Mood; pose?: Pose; rot?: number; op?: number; bag?: boolean}> = ({x, y, size, t, mood, pose = 'idle', rot = 0, op = 1, bag}) => {
-  const bob = Math.sin(t * 3) * 8;
-  return (
-    <div style={{position: 'absolute', left: x - size / 2, top: y - size / 2 + bob, width: size, height: size, transform: `rotate(${rot}deg)`, opacity: op, filter: 'drop-shadow(0 18px 22px rgba(0,0,0,0.55))'}}>
-      <ThreeCanvas width={size} height={size} camera={{fov: 30, position: [0, 0.15, 5.8]}} gl={{antialias: true, alpha: true, preserveDrawingBuffer: true}}>
-        <VilMesh t={t} mood={mood} pose={pose} bag={bag} />
-      </ThreeCanvas>
-    </div>
-  );
-};
 
 /* ---------------- stage helpers ---------------- */
 const DIMS: Record<string, [number, number]> = {
@@ -389,100 +158,91 @@ const Particles: React.FC<{t: number; col: string; n?: number; up?: boolean}> = 
   </AbsoluteFill>
 );
 
-/* ---------------- scenes ---------------- */
+/* ---------------- scenes (3D world) ---------------- */
 type SP = {t: number; T: number};
-// 1: 1 AM, phone-lit tired under-eye; Bos Sembap lounging on it
+type V3 = [number, number, number];
+const cam = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
+const onBag = (x: number, puff: number, s = 0.9): V3 => [x, surfY(x, -2.6 + 0.03 * x * x, puff) + 0.95 * s, -2.6 + 0.03 * x * x];
+const W: React.FC<WorldProps> = (p) => <World {...p} />;
+// 1: 1 AM, phone-lit under-eye world; Bos Sembap lounging on the puffy bag "sofa"
 const A1: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="mata" z={lerp(1.25, 1.5, eio(t / 7))} fx={0.45} fy={0.6} filter={`brightness(${0.55 + 0.08 * Math.sin(tt * 7)}) saturate(0.6) hue-rotate(185deg)`} />
-    <AbsoluteFill style={{background: 'radial-gradient(circle at 80% 10%, rgba(90,160,255,0.45), rgba(10,20,60,0.4) 60%)', mixBlendMode: 'screen'}} />
-    <Villain x={560} y={1110} size={640} t={tt} mood={tt > 4.0 ? 'laugh' : 'smug'} pose="lounge" op={ease(t / 0.4)} />
+    <W t={tt} light="night" puff={0.95} dry={1} cam={cam([0, 3.2, 10], [0.4, 2.2, 6.6], eio(t / 7))} look={[0, 1.2, -2.6]} vil={{t: tt, p: onBag(0.4, 0.95), s: 0.95, mood: tt > 4.0 ? 'laugh' : 'smug', pose: 'lounge', rot: [0, -0.25, 0]}} />
+    <AbsoluteFill style={{background: `radial-gradient(circle at 75% 5%, rgba(120,180,255,${0.35 + 0.08 * Math.sin(tt * 7)}), rgba(0,0,0,0) 55%)`, mixBlendMode: 'screen'}} />
     <Pill t={tt} at={0.3} text="01:00 AM" x={830} y={330} bg="rgba(10,20,60,0.75)" fg="#BFE3FF" size={36} />
-    <Pill t={tt} at={1.2} text="BOS SEMBAP" x={540} y={700} bg={VIO} fg="#1B1030" size={44} rot={-4} />
+    <Pill t={tt} at={1.2} text="BOS SEMBAP" x={540} y={560} bg={VIO} fg="#1B1030" size={44} rot={-4} />
   </>
 );
-// 2: morning, Farah at the mirror — tired
-const A2: React.FC<SP> = ({T: tt}) => (
+// 2: next morning, the bag is swollen — mirror framing
+const A2: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Clip src="v_tenyeh" at={T.l1 - 0.1} off={3.2} rate={0.32} z={1.1} filter="saturate(0.85)" />
+    <W t={tt} light="dull" puff={lerp(1.0, 1.35, t / 2)} dry={1} cam={cam([-3.5, 2.0, 6.5], [2.5, 1.8, 6.0], eio(t / 5.5))} look={[0, 1.0, -2.6]} />
     <AbsoluteFill style={{border: '34px solid #E8E2D8', borderRadius: 80, boxShadow: 'inset 0 0 80px rgba(0,0,0,0.5)'}} />
-    <AbsoluteFill style={{background: 'linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.18) 40%, rgba(255,255,255,0) 50%)'}} />
+    <AbsoluteFill style={{background: 'linear-gradient(120deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.16) 40%, rgba(255,255,255,0) 50%)'}} />
     <Head t={tt} at={T.l1 + 0.3} text={'TIDUR CUKUP,\nMATA TETAP PENAT?'} y={300} size={66} />
-    <Pill t={tt} at={T.sembab - 0.1} text="SEMBAB" x={540} y={560} bg="#FF9EC4" fg="#111" />
+    <Pill t={tt} at={T.sembab - 0.1} text="SEMBAB" x={540} y={1180} bg="#FF9EC4" fg="#111" />
   </>
 );
-// 3: rubs the eye → zoom into thin skin ±0.5 MM, villain claps
+// 3: giant fingertip rubs hard → skin reddens; then cross-section slab ±0.5 MM, villain claps
 const A3: React.FC<SP> = ({t, T: tt}) => {
-  const macro = tt > T.kulit - 0.15;
+  const slab = tt > T.kulit - 0.15;
+  if (!slab)
+    return (
+      <>
+        <W t={tt} light="morning" puff={1.1} red={clamp(t / 2.5)} finger={Math.sin(tt * 9) * 1.6 - 0.5} cam={[0.5, 3.6, 9]} look={[0, 1.0, -2.2]} vil={{t: tt, p: onBag(4.6, 1.1, 0.75), s: 0.75, mood: 'laugh', pose: 'clap', rot: [0, -0.5, 0]}} />
+        <Pill t={tt} at={T.l2 + 0.4} text="TENYEH KUAT-KUAT" x={540} y={420} bg="#E0323F" />
+      </>
+    );
   return (
     <>
-      {!macro ? (
-        <Clip src="v_tenyeh" at={T.l2 - 0.1} z={1.08} />
-      ) : (
-        <Stage k="mata" z={lerp(1.25, 1.45, eio((tt - T.kulit) / 3))} fx={0.45} fy={0.62}>
-          <path d="M170,1010 Q450,1130 760,980" stroke="#fff" strokeWidth={5} strokeDasharray="14 10" fill="none" opacity={clamp((tt - T.nipis) / 0.3)} />
-        </Stage>
-      )}
-      {macro && <Pill t={tt} at={T.nipis - 0.05} text="± 0.5 MM" x={760} y={1230} bg={YEL} fg="#111" size={46} />}
-      <Villain x={macro ? 300 : 830} y={macro ? 1050 : 1120} size={macro ? 520 : 380} t={tt} mood="laugh" pose="clap" op={ease((t - 0.3) / 0.3)} />
-      {!macro && <Pill t={tt} at={T.l2 + 0.5} text="TENYEH KUAT-KUAT" x={540} y={420} bg="#E0323F" />}
+      <W t={tt} light="morning" slab cam={cam([7, 5, 24], [4, 3, 19], eio((tt - T.kulit) / 4))} look={[-1, -1.6, 0]} vil={{t: tt, p: [2.6, 0.85, 0.6], s: 0.85, mood: 'laugh', pose: 'clap', rot: [0, -0.3, 0]}} />
+      <Pill t={tt} at={T.nipis - 0.05} text="± 0.5 MM" x={250} y={700} bg={YEL} fg="#111" size={46} />
+      <Pill t={tt} at={T.kulit + 0.2} text="KULIT BAWAH MATA" x={540} y={420} bg="rgba(0,0,0,0.6)" />
     </>
   );
 };
-// 4: wet tissue dab; villain peeks by the glass
-const A4: React.FC<SP> = ({t, T: tt}) => {
-  const press = Math.sin(clamp(t / 1.9) * Math.PI);
-  return (
-    <>
-      <Stage k="mata" z={1.4} fx={0.45} fy={0.62} />
-      <div style={{position: 'absolute', left: 250, top: lerp(1500, 1080, press), width: 600, height: 320, borderRadius: '40% 30% 45% 35%', background: 'radial-gradient(ellipse at 40% 35%, rgba(255,255,255,0.97), rgba(235,242,248,0.9) 60%, rgba(210,225,235,0.85))', boxShadow: '0 20px 40px rgba(0,0,0,0.35), inset 0 0 30px rgba(170,200,220,0.6)', transform: `rotate(-6deg)`}} />
-      {Array.from({length: 7}, (_, i) => (
-        <div key={i} style={{position: 'absolute', left: 300 + i * 70, top: lerp(1490, 1070, press) + (i % 3) * 30 + t * 40, width: 16, height: 22, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: 'rgba(190,230,255,0.85)'}} />
-      ))}
-      <Villain x={860} y={860} size={380} t={tt} mood="smug" pose="peek" />
-      <Pill t={tt} at={T.l3 + 0.3} text="TISU BASAH?" x={540} y={420} bg="rgba(0,0,0,0.6)" />
-    </>
-  );
-};
-// 5: 2-minute timelapse — water dries, back to dull; villain "steady"
+// 4: wet tissue presses down; villain peeks beside a glass of water
+const A4: React.FC<SP> = ({t, T: tt}) => (
+  <>
+    <W t={tt} light="morning" puff={1.05} tissue={Math.sin(clamp(t / 2.1) * Math.PI) * 0.95} glass drops={1} cam={[0.6, 4.2, 10]} look={[0.5, 1.0, -2.6]} vil={{t: tt, p: [2.9, surfY(2.9, -4.2, 1.05) + 0.8, -4.2], s: 0.8, mood: 'smug', pose: 'peek', rot: [0, -0.5, 0]}} />
+    <Pill t={tt} at={T.l3 + 0.3} text="TISU BASAH?" x={540} y={420} />
+  </>
+);
+// 5: 2-minute timelapse — droplets evaporate, skin turns dull; villain thumbs up
 const A5: React.FC<SP> = ({t, T: tt}) => {
   const k = clamp((tt - T.dua) / 1.6);
   return (
     <>
-      <Stage k="mata" z={lerp(1.4, 1.5, t / 5)} fx={0.45} fy={0.62} filter={`saturate(${1 - k * 0.55}) brightness(${1 - k * 0.25}) contrast(${1 - k * 0.1})`}>
-        {Array.from({length: 12}, (_, i) => (
-          <ellipse key={i} cx={220 + (i * 53) % 480} cy={1010 + ((i * 37) % 110)} rx={(12 + (i % 3) * 5) * (1 - k)} ry={(9 + (i % 3) * 4) * (1 - k)} fill="rgba(210,240,255,0.75)" stroke="rgba(255,255,255,0.9)" strokeWidth={2} />
-        ))}
-      </Stage>
+      <AbsoluteFill style={{filter: `saturate(${1 - k * 0.5}) brightness(${1 - k * 0.2})`}}>
+        <W t={tt} light={k > 0.6 ? 'dull' : 'morning'} puff={1.05} dry={k} drops={1 - k} cam={cam([-1, 3.4, 8.5], [-0.5, 2.8, 7.2], t / 5)} look={[0, 1.0, -2.6]} vil={{t: tt, p: onBag(-2.6, 1.05, 0.85), s: 0.85, mood: 'smug', pose: 'thumb', rot: [0, 0.35, 0]}} />
+      </AbsoluteFill>
       {tt > T.dua - 0.2 && (
         <div style={{position: 'absolute', left: 760, top: 300, width: 220, height: 220, borderRadius: 110, background: 'rgba(0,0,0,0.6)', border: '6px solid #fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, color: '#fff'}}>
           <svg width={120} height={120} style={{position: 'absolute'}}>
             <line x1={60} y1={60} x2={60 + Math.sin(k * Math.PI * 8) * 46} y2={60 - Math.cos(k * Math.PI * 8) * 46} stroke={YEL} strokeWidth={6} strokeLinecap="round" />
           </svg>
-          <div style={{fontWeight: 800, fontSize: 40, marginTop: 120}}>0{Math.floor(k * 2)}:{String(Math.floor(((k * 120) % 60))).padStart(2, '0')}</div>
+          <div style={{fontWeight: 800, fontSize: 40, marginTop: 120}}>0{Math.floor(k * 2)}:{String(Math.floor((k * 120) % 60)).padStart(2, '0')}</div>
         </div>
       )}
-      <Villain x={330} y={1060} size={480} t={tt} mood="smug" pose="thumb" />
       <Stamp t={tt} at={T.kusam - 0.05} text="KUSAM" x={560} y={620} col="#7A6A8C" />
     </>
   );
 };
-// 6: narrator — thin skin dries fast with long screen time
+// 6: narrator — thin layer (slab) then moisture evaporating off the skin with long screen time
 const A6: React.FC<SP> = ({t, T: tt}) => {
   const second = tt > T.jadi - 0.1;
   return (
     <>
       {!second ? (
-        <Stage k="mata" z={lerp(1.2, 1.38, eio(t / 4))} fx={0.45} fy={0.62}>
-          <path d="M170,1010 Q450,1130 760,980" stroke="#fff" strokeWidth={5} strokeDasharray="14 10" fill="none" />
-        </Stage>
-      ) : (
-        <Clip src="v_mata" at={T.jadi - 0.1} z={1.15} filter="saturate(0.7) brightness(0.85)" />
-      )}
-      {!second && <Pill t={tt} at={T.mm - 0.1} text="± 0.5 MM" x={760} y={1230} bg={YEL} fg="#111" size={46} />}
-      {second && (
         <>
-          <Particles t={tt} col="rgba(170,220,255,0.75)" n={22} />
+          <W t={tt} light="morning" slab cam={cam([4, 4, 22], [-2, 1.5, 13], eio(t / 4))} look={[-4, -1.2, 0]} />
+          <Pill t={tt} at={T.mm - 0.1} text="± 0.5 MM" x={330} y={650} bg={YEL} fg="#111" size={46} />
+        </>
+      ) : (
+        <>
+          <AbsoluteFill style={{filter: 'saturate(0.8)'}}>
+            <W t={tt} light="dull" puff={0.9} dry={0.8} vapor={1} cam={cam([0, 2.6, 8.5], [0, 3.4, 7.5], (tt - T.jadi) / 4)} look={[0, 1.6, -2.6]} />
+          </AbsoluteFill>
           <div style={{position: 'absolute', left: 90, top: 420, width: 190, height: 330, borderRadius: 32, background: 'linear-gradient(160deg,#2B3550,#111726)', border: '6px solid #C8D3E6', boxShadow: '0 0 60px rgba(120,180,255,0.7)', transform: `rotate(-8deg) scale(${clamp(back((tt - T.skrin + 0.2) / 0.3), 0, 1.1)})`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontWeight: 900, fontSize: 52, color: '#BFE3FF'}}>8 JAM</div>
         </>
       )}
@@ -510,29 +270,29 @@ const A7: React.FC<SP> = ({T: tt}) => {
     </>
   );
 };
-// 8: gold gel wave — villain slips and gets pushed out
+// 8: cold gold gel slab slides over the bag — villain panics, slips and gets flung out
 const A8: React.FC<SP> = ({t, T: tt}) => {
-  const wave = clamp((tt - T.l7) / 1.2);
+  const wave = ease((tt - T.l7 + 0.1) / 1.4);
   const out = clamp((tt - T.aku + 0.2) / 0.9);
+  const slip = tt > T.gel ? Math.sin(t * 8) * 0.5 : 0;
+  const base = onBag(0.2, 0.9, 0.9);
   return (
     <>
-      <Stage k="patch" z={lerp(1.1, 1.25, t / 7)} fx={0.5} fy={0.6} />
-      <AbsoluteFill style={{background: `linear-gradient(100deg, rgba(255,215,120,0) ${wave * 120 - 30}%, rgba(255,230,160,0.55) ${wave * 120 - 10}%, rgba(255,215,120,0) ${wave * 120 + 10}%)`, mixBlendMode: 'screen'}} />
-      <Particles t={tt} col="rgba(255,240,200,0.9)" n={24} up={false} />
-      <Villain x={lerp(540, 1500, out)} y={lerp(1000, 300, out) + Math.sin(t * 12) * 10 * (1 - out)} size={520} t={tt} mood="panic" pose="slip" rot={tt > T.gel ? Math.sin(t * 8) * 18 + out * 540 : 0} />
+      <W t={tt} light="bright" puff={0.9} gel={wave} sparkle={wave} cam={cam([0, 3.4, 9], [0, 3.0, 8], t / 7)} look={[0, 1.2, -2.6]} vil={{t: tt, p: [base[0] + out * 9, base[1] + 0.9 * wave + out * 6, base[2] + out * 2], s: 0.9, mood: 'panic', pose: 'slip', rot: [0, 0, slip + out * 9]}} />
+      <AbsoluteFill style={{background: `linear-gradient(100deg, rgba(255,215,120,0) ${wave * 120 - 30}%, rgba(255,230,160,0.45) ${wave * 120 - 10}%, rgba(255,215,120,0) ${wave * 120 + 10}%)`, mixBlendMode: 'screen'}} />
       <Pill t={tt} at={T.l7 + 0.2} text="SEJUK · BERKILAT" x={540} y={420} bg="rgba(0,0,0,0.55)" fg={GOLD} />
       <Pill t={tt} at={T.gel - 0.05} text="IKUT LENGKUNG" x={540} y={1240} bg={GOLD} fg="#111" />
     </>
   );
 };
-// 9: bright morning + product + bag
+// 9: bright morning, smooth dewy skin + product + bag
 const A9: React.FC<SP> = ({t, T: tt}) => {
   const card = tt > T.kesan - 0.2;
   const bag = tt > T.tapi;
   const pulse = 1 + 0.07 * Math.sin(tt * 9);
   return (
     <>
-      <Stage k="bersih" z={lerp(1.0, 1.12, t / 8)} fx={0.5} fy={0.5} filter="brightness(1.08) saturate(1.1)" />
+      <W t={tt} light="bright" puff={0.25} smooth={0.8} sparkle={1} cam={cam([-2, 3.0, 9], [1.5, 2.6, 7.5], eio(t / 8))} look={[0, 1.0, -2.6]} />
       <AbsoluteFill style={{background: 'radial-gradient(circle at 70% 15%, rgba(255,220,150,0.45), rgba(255,220,150,0) 55%)', mixBlendMode: 'screen'}} />
       <Pill t={tt} at={T.l8 + 0.2} text="TAMPAL MASA REHAT · TAK PAYAH BILAS" x={540} y={400} bg="rgba(0,0,0,0.6)" fg={GOLD} size={34} />
       {card && (
@@ -553,12 +313,10 @@ const A9: React.FC<SP> = ({t, T: tt}) => {
     </>
   );
 };
-// post-credit: villain sneaks off by the pillow with a tiny bag
+// post-credit: villain sneaks across the pillow with a tiny bag
 const A10: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="tidur" z={lerp(1.15, 1.3, t / 4)} fx={0.35} fy={0.7} filter="brightness(0.7) saturate(0.7) hue-rotate(190deg)" />
-    <AbsoluteFill style={{background: 'rgba(10,20,60,0.35)'}} />
-    <Villain x={lerp(420, 300, clamp(t / 3))} y={1080} size={560} t={tt} mood="whisper" pose="peek" bag />
+    <W t={tt} light="night" pillow cam={[0, 4, 12]} look={[0, 0.8, 0]} vil={{t: tt, p: [lerp(1.8, -0.6, clamp(t / 3.5)), 0.85, 0.5], s: 0.85, mood: 'whisper', pose: 'peek', bag: true, rot: [0, -0.6, 0]}} />
     <Pill t={tt} at={tt - t + 0.1} text="POST-CREDIT" x={540} y={330} bg="rgba(0,0,0,0.6)" fg={VIO} size={32} />
   </>
 );
