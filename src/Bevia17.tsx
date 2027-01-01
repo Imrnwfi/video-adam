@@ -245,10 +245,20 @@ const Syafiq: React.FC<{x: number; y: number; s?: number; t: number; face?: SyFa
             </>
           ) : (
             <>
-              <path d="M148,200 L205,-40 L212,-250" stroke={INK} strokeWidth={60} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M148,200 L205,-40" stroke={SH} strokeWidth={48} fill="none" strokeLinecap="round" />
-              <path d="M205,-40 L212,-250" stroke={SH} strokeWidth={48} fill="none" strokeLinecap="round" />
-              <ellipse cx={212} cy={-276} rx={36} ry={32} fill={SKIN} stroke={INK} strokeWidth={5} />
+              {(() => {
+                const bent = pose === 'spray';
+                const sw = Math.sin(t * 2.6) * (bent ? 5 : 2);
+                const e = bent ? [262, -10] : [205, -40];
+                const h = bent ? [176, -196] : [212, -250];
+                return (
+                  <g transform={`rotate(${sw},148,200)`}>
+                    <path d={`M148,200 L${e[0]},${e[1]} L${h[0]},${h[1]}`} stroke={INK} strokeWidth={60} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d={`M148,200 L${e[0]},${e[1]}`} stroke={SH} strokeWidth={48} fill="none" strokeLinecap="round" />
+                    <path d={`M${e[0]},${e[1]} L${h[0]},${h[1]}`} stroke={SH} strokeWidth={48} fill="none" strokeLinecap="round" />
+                    <ellipse cx={h[0]} cy={h[1] - 24} rx={36} ry={32} fill={SKIN} stroke={INK} strokeWidth={5} />
+                  </g>
+                );
+              })()}
               {pose === 'spray' && (
                 <g>
                   <path d="M-150,200 Q-60,340 40,290" stroke={INK} strokeWidth={60} fill="none" strokeLinecap="round" />
@@ -511,6 +521,7 @@ const Bottle: React.FC<{k: string; x: number; y: number; h: number; r?: number}>
 
 /* ---------------- HUD ---------------- */
 const Badge: React.FC<{t: number}> = ({t}) => {
+  if (t > K.turun + 0.9) return null;
   const txt = t < K.s4 ? 'LIF PEJABAT · PAGI' : t < K.s5 ? 'TIP SEBELUM KELUAR' : t < K.s6 ? 'MASALAH BIASA' : t < K.s8 ? 'TUKAR KE BE\u2019VIA' : 'TINGKAT 2';
   return <div style={{position: 'absolute', left: 60, top: 150, background: YEL, border: `5px solid ${INK}`, borderRadius: 12, padding: '8px 20px', fontFamily: SANS, fontWeight: 900, fontSize: 34, color: INK, letterSpacing: 1, boxShadow: `6px 6px 0 ${INK}`}}>{txt}</div>;
 };
@@ -522,7 +533,7 @@ const Captions: React.FC<{t: number}> = ({t}) => {
   const ph = CAPS.filter((w) => w.phrase === cur.phrase);
   return (
     <div style={{position: 'absolute', left: 50, right: 50, top: 1530, display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
-      {SPK[cur.spk] && <div style={{background: SPKC[cur.spk], border: `4px solid ${INK}`, borderRadius: 10, padding: '2px 14px', fontFamily: SANS, fontWeight: 900, fontSize: 26, color: INK, marginBottom: 6}}>{SPK[cur.spk]}</div>}
+      {SPK[cur.spk] && t < K.turun + 0.9 && <div style={{background: SPKC[cur.spk], border: `4px solid ${INK}`, borderRadius: 10, padding: '2px 14px', fontFamily: SANS, fontWeight: 900, fontSize: 26, color: INK, marginBottom: 6}}>{SPK[cur.spk]}</div>}
       <div style={{display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 18px'}}>
         {ph.map((w, k) => (
           <span key={k} style={{fontFamily: SANS, fontWeight: 900, fontSize: 66, color: w.key && t >= w.start - 0.04 ? YEL : '#fff', WebkitTextStroke: `12px ${INK}`, paintOrder: 'stroke fill', lineHeight: 1.15, opacity: t >= w.start - 0.05 ? 1 : 0.4}}>
@@ -606,8 +617,10 @@ const S3: React.FC<SP> = ({t, T}) => {
 const S4: React.FC<SP> = ({t, T}) => {
   const rub = Math.sin(T * 12) * 30 * (T > K.lap - 0.2 && T < K.lembap ? 1 : 0);
   const dry = ease((T - K.kering) / 0.8);
+  const zk = eio((T - K.lap + 0.3) / 0.6) * (1 - eio((T - K.lembap + 0.3) / 0.7));
   return (
     <Svg>
+      <Cam z={1 + 1.0 * zk} cx={lerp(540, 650, zk)} cy={lerp(960, 1140, zk)}>
       <Bathroom t={T} />
       <g transform="translate(0,40)">
         <Syafiq x={470} y={880} s={1.1} t={T} face="neutral" pose="proud" />
@@ -627,10 +640,11 @@ const S4: React.FC<SP> = ({t, T}) => {
       <g transform={`translate(880,1120) scale(${lerp(0.9, 0.35, dry)})`} opacity={1 - dry * 0.5}>
         <Bau x={0} y={0} t={T} mood={dry > 0.3 ? 'shock' : 'smirk'} />
       </g>
+      </Cam>
       <Pop t={T} at={K.lap - 0.1} x={540} y={420}>
         <Label text="LAP KERING LEPAS MANDI" bg="#fff" size={44} />
       </Pop>
-      <Pop t={T} at={K.kering} x={150} y={560}>
+      <Pop t={T} at={K.kering} x={960} y={560}>
         <Check />
       </Pop>
       <Pop t={T} at={K.lembap - 0.1} x={540} y={560}>
