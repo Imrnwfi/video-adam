@@ -6,7 +6,7 @@ import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurre
 import captions from './captions-charmix.json';
 import {Handle3} from './s3/ui3';
 
-export const CHARMIX_S = 59.5;
+export const CHARMIX_S = 63.3;
 const SANS = 'Poppins';
 const YEL = '#FFD23F';
 const GOLD = '#E8B84A';
@@ -68,8 +68,9 @@ const T = {
   sejuk: w('sejuk'),
   segar: w('segar'),
   lembap2: w('lembap', 1),
-  ramai: w('ramai'),
-  ada6: w('ada', 3),
+  ramai: w('ada', 3),
+  first: w('first'),
+  ada6: w('ada', 4),
   kering2: w('kering', 1),
   kalau: w('kalau'),
   promo: w('promo'),
@@ -323,19 +324,11 @@ const S3c: React.FC<SP> = ({t, T: tt}) => {
     </>
   );
 };
-// 3d: thin under-eye skin ±0.5 MM, then 1s hand tease "TAMPAL JE!"
+// 3d: thin under-eye skin ±0.5 MM
 const S3d: React.FC<SP> = ({t, T: tt}) => {
-  const tease = tt > T.je - 0.55;
-  if (tease)
-    return (
-      <>
-        <Clip src="v_emas" at={T.je - 0.55} off={1.6} z={1.1} fx={0.6} fy={0.45} />
-        <Head t={tt} at={T.je - 0.5} text="TAMPAL JE!" y={330} col={GOLD} size={80} />
-      </>
-    );
   return (
     <>
-      <Stage k="mata" z={lerp(1.2, 1.45, eio(t / 2.2))} fx={0.45} fy={0.62}>
+      <Stage k="mata" lock z={lerp(1.15, 1.3, eio(t / 2.2))} fx={0.45} fy={0.62}>
         <path d="M170,1010 Q450,1130 760,980" stroke="#fff" strokeWidth={4} strokeDasharray="14 10" fill="none" opacity={clamp((tt - T.nipis) / 0.3)} />
         <Lead t={tt} at={T.mm - 0.15} x1={450} y1={1068} x2={560} y2={1150} text="± 0.5 MM" u={1.1} col={YEL} />
       </Stage>
@@ -446,8 +439,8 @@ const S6: React.FC<SP> = ({t, T: tt}) => {
           </div>
         </div>
       </div>
-      <Review t={tt} at={T.ramai + 0.9} until={T.ada6 + 0.9} name="H**y D**e" item="Hydra Blue" parts={[['first pakai mmng ', false], ['rasa sgt sejuk kat mata', true], ['. 1pcs tu sgt ringan dan mudah di adjust bila dah pkai kt bawah mata... ', false], ['sgt best so boleh continue utk consistent', true]]} />
-      <Review t={tt} at={T.ada6 + 0.9} until={T.kalau + 0.2} name="R**Y" item="2 Kotak · Hydra+Glow" parts={[['I love the CHARMIX products! The packaging looks elegant, and ', false], ['both masks have a pleasant texture', true], ['. They are easy to use... ', false], ['Definitely worth trying!', true]]} />
+      <Review t={tt} at={T.first - 0.15} until={T.ada6 - 0.1} name="H**y D**e" item="Hydra Blue" parts={[['first pakai mmng ', false], ['rasa sgt sejuk kat mata', true], ['. 1pcs tu sgt ringan dan mudah di adjust bila dah pkai kt bawah mata... ', false], ['sgt best so boleh continue utk consistent', true]]} />
+      <Review t={tt} at={T.ada6 - 0.1} until={T.kalau + 0.2} name="R**Y" item="2 Kotak · Hydra+Glow" parts={[['I love the CHARMIX products! The packaging looks elegant, and ', false], ['both masks have a pleasant texture', true], ['. They are easy to use... ', false], ['Definitely worth trying!', true]]} />
       {tt > T.promo - 0.15 && (
         <div style={{position: 'absolute', left: 760, top: 420, transform: `rotate(12deg) scale(${clamp(back((tt - T.promo + 0.15) / 0.3), 0, 1.2) * pulse})`, width: 190, height: 190, borderRadius: 95, background: '#E11D48', border: '6px solid #fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontWeight: 900, fontSize: 60, color: '#fff', boxShadow: '0 10px 30px rgba(0,0,0,0.45)'}}>SALE</div>
       )}
