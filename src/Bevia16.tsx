@@ -434,7 +434,7 @@ const Lineup: React.FC<{t: number}> = ({t}) => {
         );
       })}
       {!closing && <Big t={t} at={wt(8, 'senjata')} until={T.end} y={400} text="PILIH SENJATA BAU" size={76} color="#FFFFFF" />}
-      {!closing && <Pill t={t} at={wt(8, 'semua')} until={T.end} x={540} y={1300} text="SEMUA 100ML" bg="#14161C" fg="#FFFFFF" size={44} />}
+      {!closing && <Pill t={t} at={wt(8, 'semua')} until={T.end} x={540} y={580} text="SEMUA 100ML" bg="#14161C" fg="#FFFFFF" size={44} />}
       {closing && <Big t={t} at={T.end} until={BEVIA16_S + 1} y={400} text={'KAWAL BAU ·\nKULIT SELESA'} size={86} color="#FFFFFF" />}
       {closing && <Pill t={t} at={wt(9, 'perang')} until={BEVIA16_S + 1} x={540} y={1280} text="PERANG TAMAT ✓" bg={MINT} size={46} />}
     </AbsoluteFill>
@@ -481,7 +481,7 @@ export const Bevia16Video: React.FC<{watermark?: string; watermarkOpacity?: numb
       <Hook t={t} />
       {/* labels */}
       <Big t={t} at={T.open} until={T.sweat} y={400} text="MEDAN PERANG MIKRO" size={70} color="#FFE08A" />
-      <Tag t={t} cam={pc} at={wt(2, 'tentera')} until={T.bac} p={V(DROPS[2].x, 0.9, DROPS[2].z)} text="TENTERA PELUH" dx={-120} dy={-380} color="#8FE3FF" />
+      <Tag t={t} cam={pc} at={wt(2, 'tentera')} until={wt(2, 'masalahnya') - 0.05} p={V(DROPS[2].x, 0.9, DROPS[2].z)} text="TENTERA PELUH" dx={-120} dy={-380} color="#8FE3FF" />
       <Pill t={t} at={wt(2, 'masalahnya')} until={T.bac} x={540} y={420} text="PELUH = TIADA BAU" bg="#8FE3FF" fg="#06243A" size={50} />
       <Tag t={t} cam={pc} at={wt(3, 'bakteria')} until={T.serbu} p={V(BACS[1].x0, 0.5, BACS[1].z0)} text="GENG BAKTERIA" dx={-150} dy={-360} color="#C8E88A" />
       <Big t={t} at={T.serbu} until={T.urai} y={420} text="SERBUUU!" size={120} color="#C8E88A" />
@@ -490,9 +490,9 @@ export const Bevia16Video: React.FC<{watermark?: string; watermarkOpacity?: numb
       <Inset t={t} at={T.eww} until={T.alc} text="EUUWW!" expr="disgust" />
       <Big t={t} at={wt(5, 'alkohol') - 0.1} until={T.burn - 0.3} y={420} text="ALKOHOL KERAS" size={100} color="#FF5A45" />
       <Big t={t} at={T.burn - 0.2} until={T.bev} y={420} text={'KULIT PEDIH\n+ KERING'} size={96} color="#FF5A45" />
-      <Pill t={t} at={wt(6, 'swiss')} until={wt(6, 'natural', 1) - 0.05} x={540} y={430} text="SWISS BASED" size={56} />
-      <Pill t={t} at={wt(6, 'natural', 1)} until={wt(6, 'tanpa') - 0.05} x={540} y={430} text="NATURAL EXTRACT" size={56} />
-      <Pill t={t} at={wt(6, 'tanpa')} until={T.shield} x={540} y={430} text="ALCOHOL FREE" size={56} />
+      <Pill t={t} at={wt(6, 'swiss')} until={wt(6, 'natural', 1) - 0.05} x={540} y={1290} text="SWISS BASED" size={56} />
+      <Pill t={t} at={wt(6, 'natural', 1)} until={wt(6, 'tanpa') - 0.05} x={540} y={1290} text="NATURAL EXTRACT" size={56} />
+      <Pill t={t} at={wt(6, 'tanpa')} until={T.shield} x={540} y={1290} text="ALCOHOL FREE" size={56} />
       <Pill t={t} at={wt(7, 'kesegaran')} until={T.lima} x={540} y={430} text="GENTLE ON SKIN · TAHAN LAMA" bg="#FFFFFF" fg="#0A6A40" size={42} />
       <Tag t={t} cam={pc} at={wt(7, 'dia')} until={wt(7, 'kesegaran')} p={V(1.2, 2.6, 2.2)} text="PERISAI LEMBUT" dx={120} dy={-360} color="#CFFFE6" />
       <Lineup t={t} />
