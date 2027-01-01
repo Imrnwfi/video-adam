@@ -90,7 +90,7 @@ const HAB_T = ['20 · 20 · 20', 'KELIP DENGAN SENGAJA', 'JANGAN TENYEH', 'SKRIN
 
 /* ---------------- Farah (own character) ---------------- */
 type Face = 'tired' | 'calm' | 'happy' | 'smirk' | 'sleep' | 'closed';
-type Arm = 'none' | 'temple' | 'tissue' | 'point' | 'box';
+type Arm = 'none' | 'temple' | 'tissue' | 'thumb' | 'box';
 const Hand: React.FC<{x: number; y: number; r?: number; rot?: number}> = ({x, y, r = 34, rot = 0}) => (
   <g transform={`translate(${x},${y}) rotate(${rot})`}>
     <ellipse rx={r} ry={r * 1.12} fill={SKIN} stroke={INK} strokeWidth={5} />
@@ -140,7 +140,11 @@ const Farah: React.FC<{x: number; y: number; s?: number; t: number; face?: Face;
           )}
           {face === 'tired' && <path d="M-22,16 Q0,27 22,16" stroke="#A77588" strokeWidth={3.5} fill="none" opacity={0.75} />}
           {patch > 0 && (
-            <path d="M-34,14 Q0,56 34,12 Q0,30 -34,14 Z" fill={GOLD} stroke="#B8862A" strokeWidth={3} opacity={patch * 0.92} transform={`translate(${sd * 4},6)`} />
+            <g opacity={patch} transform={`translate(${sd * 4},10)`}>
+              <path d="M-36,12 Q0,66 36,10 Q0,26 -36,12 Z" fill="#F2C24F" stroke="#B8862A" strokeWidth={3} opacity={0.9} />
+              <path d="M-20,24 Q0,40 16,26" stroke="#FFF7D6" strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.9} />
+              <circle cx={22} cy={22} r={3} fill="#fff" />
+            </g>
           )}
           <path d={`M-20,${brow[0]} Q2,${brow[1]} 24,${brow[2]}`} stroke={INK} strokeWidth={6} fill="none" strokeLinecap="round" transform={`scale(${sd},1)`} />
         </g>
@@ -179,15 +183,15 @@ const Farah: React.FC<{x: number; y: number; s?: number; t: number; face?: Face;
           <path d="M-52,18 L-6,8 L4,50 L-40,64 Z" fill="#fff" stroke={INK} strokeWidth={4} />
         </>
       )}
-      {arm === 'point' && (
-        <>
-          <Sleeve d="M205,300 Q290,440 250,560" />
-          <g transform="translate(250,600)">
-            <ellipse rx={34} ry={36} fill={SKIN} stroke={INK} strokeWidth={5} />
-            <path d="M-6,30 L-6,86" stroke={INK} strokeWidth={24} strokeLinecap="round" />
-            <path d="M-6,30 L-6,86" stroke={SKIN} strokeWidth={15} strokeLinecap="round" />
+      {arm === 'thumb' && (
+        <g transform="scale(-1,1)">
+          <Sleeve d="M205,320 Q300,260 270,120" />
+          <g transform="translate(268,80)">
+            <rect x={-8} y={-78} width={26} height={60} rx={13} fill={SKIN} stroke={INK} strokeWidth={5} />
+            <rect x={-34} y={-30} width={68} height={70} rx={22} fill={SKIN} stroke={INK} strokeWidth={5} />
+            <path d="M-34,-6 L20,-6 M-34,14 L20,14" stroke={SKIN_D} strokeWidth={4} />
           </g>
-        </>
+        </g>
       )}
       {arm === 'box' && (
         <>
@@ -344,16 +348,18 @@ const Street: React.FC<{t: number}> = ({t}) => (
     ))}
   </>
 );
-const Living: React.FC<{t: number; deco?: boolean}> = ({t, deco = true}) => (
+const Living: React.FC<{t: number}> = ({t}) => (
   <>
     <rect width={1080} height={1920} fill="url(#wall)" />
-    {deco && [220, 540, 860].map((px, i) => (
-      <g key={i} transform={`translate(${px},${560 + Math.sin(t * 2 + i) * 8}) rotate(${Math.sin(t * 1.6 + i) * 6})`}>
-        <path d={`M0,-130 L0,-60`} stroke={INK} strokeWidth={3} />
-        <rect x={-44} y={-60} width={88} height={88} fill="#4E8A43" stroke={INK} strokeWidth={5} transform="rotate(45)" />
-        <path d="M-62,0 L62,0 M0,-62 L0,62" stroke="#E8D27A" strokeWidth={6} transform="rotate(45)" />
-      </g>
-    ))}
+    <g>
+      <rect x={150} y={520} width={220} height={170} rx={10} fill="#F6E9CF" stroke={INK} strokeWidth={6} />
+      <path d="M170,670 L230,590 L280,640 L320,600 L350,670 Z" fill="#8BAF7A" />
+      <circle cx={320} cy={565} r={18} fill="#F4C66B" />
+      <rect x={700} y={560} width={200} height={14} rx={6} fill="#8A5A3B" stroke={INK} strokeWidth={4} />
+      <rect x={720} y={500} width={40} height={60} fill="#C8693F" stroke={INK} strokeWidth={4} />
+      <rect x={775} y={480} width={30} height={80} fill="#4F6B3A" stroke={INK} strokeWidth={4} />
+      <circle cx={850} cy={530} r={28} fill="#E8D8B0" stroke={INK} strokeWidth={4} />
+    </g>
     <Monstera x={960} y={1130} s={1.2} t={t} />
     <rect x={0} y={1250} width={1080} height={670} fill="#B7834F" />
     <path d="M60,1250 L60,1000 Q60,930 140,930 L940,930 Q1020,930 1020,1000 L1020,1250 Z" fill="#4F6B3A" stroke={INK} strokeWidth={7} opacity={0.95} />
@@ -816,8 +822,8 @@ const E1: React.FC<SP> = ({t, T: tt}) => {
           </div>
         }
       >
-        <Living t={tt} deco={false} />
-        <Farah x={400} y={880} s={1.25} t={tt} face="happy" patch={1} arm="point" />
+        <Living t={tt} />
+        <Farah x={420} y={880} s={1.25} t={tt} face="happy" patch={1} arm="thumb" />
       </Shot>
       <Big t={tt} at={T.l6 - 0.05} text={'KAU NAK MULA\nNOMBOR BERAPA?'} y={470} size={78} col={CREAM} />
       {bag && (
