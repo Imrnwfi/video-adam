@@ -76,6 +76,21 @@ const T = {
   tekan: w('tekan'),
 };
 
+const KEYS = CAPS.filter((c) => c.key).map((c) => c.start);
+const Bokeh: React.FC<{t: number; cool?: boolean}> = ({t, cool}) => (
+  <AbsoluteFill style={{pointerEvents: 'none'}}>
+    {Array.from({length: 16}, (_, i) => {
+      const sp = 0.025 + (i % 5) * 0.012;
+      const u = (t * sp + i * 0.137) % 1;
+      const x = ((i * 173) % 1080) + Math.sin(t * 0.6 + i) * 60;
+      const y = 1980 - u * 2100;
+      const r = 10 + (i % 4) * 14;
+      const col = cool ? '160,230,255' : i % 3 ? '255,210,150' : '255,240,220';
+      return <div key={i} style={{position: 'absolute', left: x, top: y, width: r * 2, height: r * 2, borderRadius: r, background: `radial-gradient(circle, rgba(${col},0.55), rgba(${col},0) 70%)`, filter: `blur(${2 + (i % 3) * 2}px)`, opacity: Math.sin(u * Math.PI) * 0.8}} />;
+    })}
+  </AbsoluteFill>
+);
+
 /* ---------------- image stage: cover-fit with focal zoom, overlays in native pixel coords ---------------- */
 const DIMS: Record<string, [number, number]> = {
   mata: [941, 1671],
@@ -97,10 +112,20 @@ const Stage: React.FC<{k: string; z?: number; fx?: number; fy?: number; dx?: num
   const s = Math.max(1080 / iw, 1920 / ih);
   const W = iw * s;
   const H = ih * s;
+  const fr = useCurrentFrame();
+  const tt = fr / 30;
+  const sc = PLAN.find(([a, b]) => tt >= a && tt < b);
+  const shot = sc ? Math.floor((tt - sc[0]) / 1.6) : 0;
+  const m = [1, 1.17, 1.07][shot % 3];
+  const ox = [0, 0.035, -0.03][shot % 3];
+  const kick = KEYS.reduce((acc, p) => (tt >= p && tt < p + 1.2 ? acc + 0.06 * Math.exp(-(tt - p) * 5) : acc), 0);
+  const hx = Math.sin(tt * 1.7) * 7 + Math.sin(tt * 3.3) * 3;
+  const hy = Math.cos(tt * 1.3) * 6 + Math.sin(tt * 2.9) * 3;
+  const rot = Math.sin(tt * 0.9) * 0.5;
   const left = clamp(540 - fx * W, 1080 - W, 0) + dx;
   const top = clamp(960 - fy * H, 1920 - H, 0) + dy;
   return (
-    <div style={{position: 'absolute', left, top, width: W, height: H, transform: `scale(${z})`, transformOrigin: `${fx * 100}% ${fy * 100}%`, opacity: op}}>
+    <div style={{position: 'absolute', left, top, width: W, height: H, transform: `translate(${hx}px,${hy}px) rotate(${rot}deg) scale(${z * m * (1 + kick) * 1.04})`, transformOrigin: `${(fx + ox) * 100}% ${fy * 100}%`, opacity: op}}>
       <Img src={staticFile(`charmix/${k}.jpg`)} style={{width: '100%', height: '100%', filter}} />
       <svg viewBox={`0 0 ${iw} ${ih}`} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible'}}>
         {children}
@@ -178,7 +203,7 @@ const Captions: React.FC<{t: number}> = ({t}) => {
   return (
     <div style={{position: 'absolute', left: 50, right: 50, top: 1390, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 16px'}}>
       {ph.map((c, k) => (
-        <span key={k} style={{fontFamily: SANS, fontWeight: 800, fontSize: 62, color: c.key && t >= c.start - 0.04 ? YEL : '#fff', textShadow: '0 3px 0 #000, 0 0 12px rgba(0,0,0,0.9), 0 0 3px #000', lineHeight: 1.2, opacity: t >= c.start - 0.05 ? 1 : 0.35}}>
+        <span key={k} style={{display: 'inline-block', transform: `scale(${t >= c.start - 0.05 ? 1 + 0.25 * Math.exp(-(t - c.start + 0.05) * 14) : 1})`, fontFamily: SANS, fontWeight: 800, fontSize: 62, color: c.key && t >= c.start - 0.04 ? YEL : '#fff', textShadow: '0 3px 0 #000, 0 0 12px rgba(0,0,0,0.9), 0 0 3px #000', lineHeight: 1.2, opacity: t >= c.start - 0.05 ? 1 : 0.35}}>
           {c.text.replace(/[,]+$/, '')}
         </span>
       ))}
@@ -468,9 +493,15 @@ export const CharmixVideo: React.FC<{watermark?: string; watermarkOpacity?: numb
   const si = PLAN.findIndex(([a, b]) => t >= a && t < b);
   const since = si >= 0 ? t - PLAN[si][0] : 9;
   const flash = si > 0 && since < 0.12 ? 1 - since / 0.12 : 0;
+  const whip = si > 0 && since < 0.22 ? Math.pow(1 - since / 0.22, 2) : 0;
+  const shake = [T.bukan - 0.05, T.tenyeh - 0.1, T.promo - 0.15].reduce((a, p) => (t >= p && t < p + 0.4 ? Math.max(a, 1 - (t - p) / 0.4) : a), 0);
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
-      {PLAN.map(([a, b, Scene], i) => (t >= a && t < b ? <Scene key={i} t={t - a} T={t} /> : null))}
+      <AbsoluteFill style={{transform: `translate(${shake * Math.sin(t * 70) * 18}px,${shake * Math.cos(t * 61) * 14}px) scale(${1 + whip * 0.28})`, filter: whip > 0.02 ? `blur(${whip * 14}px) brightness(${1 + whip * 0.5})` : undefined}}>
+        {PLAN.map(([a, b, Scene], i) => (t >= a && t < b ? <Scene key={i} t={t - a} T={t} /> : null))}
+      </AbsoluteFill>
+      <Bokeh t={t} cool={t >= T.tiap3 - 0.15 && t < T.mata5 - 0.1} />
+      {!(t >= T.tiap3 - 0.15 && t < T.mata5 - 0.1) && <AbsoluteFill style={{background: `radial-gradient(circle at ${50 + Math.sin(t * 0.45) * 60}% ${30 + Math.cos(t * 0.3) * 20}%, rgba(255,150,60,0.28), rgba(255,150,60,0) 45%)`, mixBlendMode: 'screen', pointerEvents: 'none'}} />}
       <Vignette />
       <AbsoluteFill style={{background: '#fff', opacity: flash * 0.35, pointerEvents: 'none'}} />
       <Captions t={t} />
