@@ -157,7 +157,7 @@ def lip_material():
     vorc = node(nt, 'ShaderNodeTexVoronoi', (-900, -50)); vorc.inputs['Scale'].default_value = 3.6
     L(mixv.outputs['Vector'], vorc.inputs['Vector'])
     sep = node(nt, 'ShaderNodeSeparateColor', (-700, -50)); L(vorc.outputs['Color'], sep.inputs['Color'])
-    flake = node(nt, 'ShaderNodeMapRange', (-500, -50)); flake.inputs['From Min'].default_value = 0.62; flake.inputs['From Max'].default_value = 0.8
+    flake = node(nt, 'ShaderNodeMapRange', (-500, -50)); flake.inputs['From Min'].default_value = 0.74; flake.inputs['From Max'].default_value = 0.86
     L(sep.outputs['Red'], flake.inputs['Value'])
     wave = node(nt, 'ShaderNodeTexWave', (-900, -350), wave_type='BANDS', bands_direction='X')
     wave.inputs['Scale'].default_value = 4.2; wave.inputs['Distortion'].default_value = 6.0; wave.inputs['Detail'].default_value = 2.0
@@ -165,11 +165,11 @@ def lip_material():
     fur = node(nt, 'ShaderNodeMapRange', (-700, -350)); fur.inputs['From Max'].default_value = 0.35; fur.inputs['To Min'].default_value = 1.0; fur.inputs['To Max'].default_value = 0.0
     L(wave.outputs['Fac'], fur.inputs['Value'])
     # dry colour
-    base = node(nt, 'ShaderNodeMix', (-300, 350), data_type='RGBA'); base.inputs['A'].default_value = (0.62, 0.20, 0.22, 1); base.inputs['B'].default_value = (0.36, 0.07, 0.10, 1)
+    base = node(nt, 'ShaderNodeMix', (-300, 350), data_type='RGBA'); base.inputs['A'].default_value = (0.58, 0.12, 0.15, 1); base.inputs['B'].default_value = (0.30, 0.04, 0.06, 1)
     L(fur.outputs['Result'], base.inputs['Factor'])
-    fl = node(nt, 'ShaderNodeMix', (-100, 350), data_type='RGBA'); fl.inputs['B'].default_value = (0.86, 0.66, 0.62, 1)
+    fl = node(nt, 'ShaderNodeMix', (-100, 350), data_type='RGBA'); fl.inputs['B'].default_value = (0.78, 0.50, 0.46, 1)
     L(base.outputs['Result'], fl.inputs['A'])
-    flk = node(nt, 'ShaderNodeMath', (-300, 100), operation='MULTIPLY'); flk.inputs[1].default_value = 0.8
+    flk = node(nt, 'ShaderNodeMath', (-300, 100), operation='MULTIPLY'); flk.inputs[1].default_value = 0.65
     L(flake.outputs['Result'], flk.inputs[0]); L(flk.outputs['Value'], fl.inputs['Factor'])
     crk = node(nt, 'ShaderNodeMath', (-300, 550), operation='MULTIPLY_ADD'); crk.inputs[1].default_value = 0.6  # deep cracks get wider/darker
     L(deep.outputs['Value'], crk.inputs[0]); crk.inputs[2].default_value = 0.0
@@ -178,7 +178,7 @@ def lip_material():
     cr = node(nt, 'ShaderNodeMix', (100, 350), data_type='RGBA'); cr.inputs['B'].default_value = (0.22, 0.005, 0.02, 1); cr.clamp_factor = True
     L(fl.outputs['Result'], cr.inputs['A']); L(crk2.outputs['Value'], cr.inputs['Factor'])
     # healthy colour: smooth rosy lip with soft vertical lines
-    hc = node(nt, 'ShaderNodeMix', (100, 600), data_type='RGBA'); hc.inputs['A'].default_value = (0.74, 0.16, 0.24, 1); hc.inputs['B'].default_value = (0.56, 0.08, 0.15, 1)
+    hc = node(nt, 'ShaderNodeMix', (100, 600), data_type='RGBA'); hc.inputs['A'].default_value = (0.70, 0.10, 0.18, 1); hc.inputs['B'].default_value = (0.48, 0.05, 0.11, 1)
     fh = node(nt, 'ShaderNodeMath', (-100, 700), operation='MULTIPLY'); fh.inputs[1].default_value = 0.45; L(fur.outputs['Result'], fh.inputs[0]); L(fh.outputs['Value'], hc.inputs['Factor'])
     col = node(nt, 'ShaderNodeMix', (350, 450), data_type='RGBA'); L(cr.outputs['Result'], col.inputs['A']); L(hc.outputs['Result'], col.inputs['B']); L(heal.outputs['Value'], col.inputs['Factor'])
     L(col.outputs['Result'], bsdf.inputs['Base Color'])
@@ -329,7 +329,7 @@ def bottle_material():
 
 # ---------------- build static scene ----------------
 lipmat = lip_material()
-apron = skin_material('Apron', (0.55, 0.30, 0.24), crease=False, fade=True)
+apron = skin_material('Apron', (0.42, 0.18, 0.14), crease=False, fade=True)
 try:
     apron.surface_render_method = 'BLENDED'
 except Exception:
@@ -346,7 +346,7 @@ try:
 except Exception:
     pass
 
-flake_top = simple('FlakeTop', (0.86, 0.66, 0.62), rough=0.85, sheen=0.8)
+flake_top = simple('FlakeTop', (0.74, 0.48, 0.44), rough=0.85, sheen=0.8)
 flake_bot = simple('FlakeUnder', (0.80, 0.33, 0.37), rough=0.25, coat=1.0, sss=0.3)
 flake = bpy.data.objects.new('flake', bpy.data.meshes.new('flake')); sc.collection.objects.link(flake)
 flake.data.materials.append(flake_top); flake.data.materials.append(flake_bot)
@@ -374,8 +374,8 @@ for i in range(30):
     o = bpy.data.objects.new('drop%d' % i, drop_proto); sc.collection.objects.link(o); drops.append(o)
 
 # fingers: one object per (r, L), posed every frame by its tip/dir/dorsal basis
-fing_mat = skin_material('FingerSkin', (0.80, 0.52, 0.42))
-nail_mat = simple('Nail', (0.92, 0.90, 0.87), rough=0.15, coat=1.0, sss=0.15)
+fing_mat = skin_material('FingerSkin', (0.66, 0.36, 0.26))
+nail_mat = simple('Nail', (0.86, 0.74, 0.70), rough=0.15, coat=1.0, sss=0.15)
 
 
 def finger_mesh(r, L):
@@ -488,7 +488,7 @@ def build_bottle(h):
 world = bpy.data.worlds.new('W'); sc.world = world
 world.use_nodes = True
 world.node_tree.nodes['Background'].inputs['Color'].default_value = (0.32, 0.22, 0.22, 1)
-world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.7
+world.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.35
 
 
 def area(name, loc, size, energy, color=(1, 1, 1)):
@@ -522,6 +522,7 @@ sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
 sc.render.resolution_percentage = SCALE
 sc.view_settings.view_transform = 'AgX'
 sc.view_settings.look = 'AgX - Medium High Contrast'
+sc.view_settings.exposure = -0.6
 sc.render.image_settings.file_format = 'PNG'
 sc.render.image_settings.color_mode = 'RGBA'
 
