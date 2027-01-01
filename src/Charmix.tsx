@@ -2,7 +2,7 @@
 // Visuals: user-supplied AI stills (macro eye, tear-film layers, mucus web, X-ray duct, hand + jar shots), animated here.
 // Claims only from the user's script + listing (4.8 / 35.3K ratings, 232.4K sold) + 2 real buyer reviews the user supplied.
 import React from 'react';
-import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import captions from './captions-charmix.json';
 import {Handle3} from './s3/ui3';
 
@@ -107,7 +107,7 @@ const DIMS: Record<string, [number, number]> = {
   emas: [941, 1672],
   xray: [941, 1672],
 };
-const Stage: React.FC<{k: string; z?: number; fx?: number; fy?: number; dx?: number; dy?: number; op?: number; filter?: string; children?: React.ReactNode}> = ({k, z = 1, fx = 0.5, fy = 0.5, dx = 0, dy = 0, op = 1, filter, children}) => {
+const Stage: React.FC<{k: string; lock?: boolean; z?: number; fx?: number; fy?: number; dx?: number; dy?: number; op?: number; filter?: string; children?: React.ReactNode}> = ({k, lock, z = 1, fx = 0.5, fy = 0.5, dx = 0, dy = 0, op = 1, filter, children}) => {
   const [iw, ih] = DIMS[k];
   const s = Math.max(1080 / iw, 1920 / ih);
   const W = iw * s;
@@ -116,8 +116,8 @@ const Stage: React.FC<{k: string; z?: number; fx?: number; fy?: number; dx?: num
   const tt = fr / 30;
   const sc = PLAN.find(([a, b]) => tt >= a && tt < b);
   const shot = sc ? Math.floor((tt - sc[0]) / 1.6) : 0;
-  const m = [1, 1.17, 1.07][shot % 3];
-  const ox = [0, 0.035, -0.03][shot % 3];
+  const m = lock ? 1 : [1, 1.17, 1.07][shot % 3];
+  const ox = lock ? 0 : [0, 0.035, -0.03][shot % 3];
   const kick = KEYS.reduce((acc, p) => (tt >= p && tt < p + 1.2 ? acc + 0.06 * Math.exp(-(tt - p) * 5) : acc), 0);
   const hx = Math.sin(tt * 1.7) * 7 + Math.sin(tt * 3.3) * 3;
   const hy = Math.cos(tt * 1.3) * 6 + Math.sin(tt * 2.9) * 3;
@@ -131,6 +131,20 @@ const Stage: React.FC<{k: string; z?: number; fx?: number; fy?: number; dx?: num
         {children}
       </svg>
     </div>
+  );
+};
+// user-supplied image-to-video clip (720x1280, 5s): starts at absolute time `at`, `off` seconds into the clip
+const Clip: React.FC<{src: string; at: number; off?: number; rate?: number; z?: number; fx?: number; fy?: number}> = ({src, at, off = 0, rate = 1, z = 1, fx = 0.5, fy = 0.5}) => {
+  const tt = useCurrentFrame() / 30;
+  const kick = KEYS.reduce((acc, p) => (tt >= p && tt < p + 1.2 ? acc + 0.05 * Math.exp(-(tt - p) * 5) : acc), 0);
+  const hx = Math.sin(tt * 1.7) * 5 + Math.sin(tt * 3.3) * 2;
+  const hy = Math.cos(tt * 1.3) * 4 + Math.sin(tt * 2.9) * 2;
+  return (
+    <Sequence from={Math.round(at * 30)} layout="none">
+      <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: 1920, transform: `translate(${hx}px,${hy}px) scale(${z * (1 + kick) * 1.03})`, transformOrigin: `${fx * 100}% ${fy * 100}%`}}>
+        <OffthreadVideo src={staticFile(`charmix/${src}.mp4`)} startFrom={Math.round(off * 30)} playbackRate={rate} muted style={{width: 1080, height: 1920, objectFit: 'cover'}} />
+      </div>
+    </Sequence>
   );
 };
 // thin white leader line + small uppercase tag (drawn inside a Stage's svg, native coords; u = 1/scale so text stays ~screen-size)
@@ -201,9 +215,9 @@ const Captions: React.FC<{t: number}> = ({t}) => {
   if (!cur) return null;
   const ph = CAPS.filter((c) => c.phrase === cur.phrase);
   return (
-    <div style={{position: 'absolute', left: 50, right: 50, top: 1390, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 16px'}}>
+    <div style={{position: 'absolute', left: 50, right: 50, top: 1390, display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0 22px'}}>
       {ph.map((c, k) => (
-        <span key={k} style={{display: 'inline-block', transform: `scale(${t >= c.start - 0.05 ? 1 + 0.25 * Math.exp(-(t - c.start + 0.05) * 14) : 1})`, fontFamily: SANS, fontWeight: 800, fontSize: 62, color: c.key && t >= c.start - 0.04 ? YEL : '#fff', textShadow: '0 3px 0 #000, 0 0 12px rgba(0,0,0,0.9), 0 0 3px #000', lineHeight: 1.2, opacity: t >= c.start - 0.05 ? 1 : 0.35}}>
+        <span key={k} style={{display: 'inline-block', transformOrigin: '50% 80%', transform: `translateY(${t >= c.start - 0.05 ? -14 * Math.exp(-(t - c.start + 0.05) * 14) : 0}px) scale(${t >= c.start - 0.05 ? 1 + 0.1 * Math.exp(-(t - c.start + 0.05) * 14) : 1})`, fontFamily: SANS, fontWeight: 800, fontSize: 62, color: c.key && t >= c.start - 0.04 ? YEL : '#fff', textShadow: '0 3px 0 #000, 0 0 12px rgba(0,0,0,0.9), 0 0 3px #000', lineHeight: 1.2, opacity: t >= c.start - 0.05 ? 1 : 0.35}}>
           {c.text.replace(/[,]+$/, '')}
         </span>
       ))}
@@ -235,10 +249,8 @@ const S1: React.FC<SP> = ({t, T: tt}) => {
   const z = lerp(1.0, 1.35, eio(t / 6));
   return (
     <>
-      <Stage k="mata" z={z} fx={0.3} fy={0.56} />
-      <Stage k="tahi" z={z} fx={0.3} fy={0.56} op={xf}>
-        <Lead t={tt} at={T.tahi + 0.5} x1={125} y1={960} x2={270} y2={1040} text="TAHI MATA" u={1.1} />
-      </Stage>
+      {xf < 1 ? <Clip src="v_mata" at={0} z={lerp(1.0, 1.1, t / 2)} /> : <Clip src="v_tahi" at={T.tahi + 0.25} z={1.05} fx={0.3} fy={0.5} />}
+      <Pill t={tt} at={T.tahi + 0.5} text="TAHI MATA" x={300} y={1230} bg="rgba(0,0,0,0.55)" fg={YEL} />
       <Head t={tt} at={T.kering - 0.35} until={T.bukan + 0.05} text="AIR MATA KERING?" y={300} />
       <Stamp t={tt} at={T.bukan - 0.05} text="BUKAN!" y={290} />
     </>
@@ -247,7 +259,7 @@ const S1: React.FC<SP> = ({t, T: tt}) => {
 // 2a: timelapse clock, dust settles on the eye all day
 const S2a: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="mata" z={lerp(1.12, 1.22, t / 2.3)} fx={0.5} fy={0.5} />
+    <Clip src="v_mata" at={T.sepanjang - 0.08} off={1.2} z={1.1} />
     <Dust t={tt} at={T.sepanjang + 0.2} />
     <AbsoluteFill style={{background: `rgba(255,190,90,${0.08 + 0.08 * Math.sin(t * 3)})`, mixBlendMode: 'soft-light'}} />
     <Clock t={tt} />
@@ -256,9 +268,9 @@ const S2a: React.FC<SP> = ({t, T: tt}) => (
 // 2b: exploded tear-film layers with labels
 const S2b: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="lapisan" z={lerp(1.0, 1.08, t / 2.2)} fx={0.5} fy={0.55}>
+    <Stage k="lapisan" lock z={lerp(1.0, 1.08, t / 2.2)} fx={0.5} fy={0.55}>
       <Lead t={tt} at={T.minyak - 0.1} x1={330} y1={585} x2={200} y2={470} text="MINYAK" u={1.3} col={GOLD} />
-      <Lead t={tt} at={T.air - 0.1} x1={760} y1={720} x2={900} y2={620} text="AIR" u={1.3} col="#BFE9FF" anchor="end" />
+      <Lead t={tt} at={T.air - 0.1} x1={760} y1={720} x2={700} y2={640} text="AIR" u={1.3} col="#BFE9FF" anchor="end" />
       <Lead t={tt} at={T.lendir - 0.1} x1={300} y1={880} x2={200} y2={1000} text="LENDIR" u={1.3} col="#C9F0A8" />
     </Stage>
     <Head t={tt} at={T.tiga - 0.1} text="3 LAPISAN" y={230} col={YEL} size={58} />
@@ -267,30 +279,18 @@ const S2b: React.FC<SP> = ({t, T: tt}) => (
 // 2c: mucus web traps dust + dead skin
 const S2c: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="lendir" z={lerp(1.05, 1.5, eio(t / 3.4))} fx={0.42} fy={0.45}>
-      <Lead t={tt} at={T.habuk - 0.1} x1={775} y1={325} x2={900} y2={200} text="HABUK" u={1.2} anchor="middle" />
-      <Lead t={tt} at={T.sel - 0.1} x1={330} y1={545} x2={420} y2={760} text="SEL KULIT MATI" u={1.2} anchor="middle" />
-    </Stage>
+    <Clip src="v_lendir" at={T.lendir2 - 0.1} />
+    <Pill t={tt} at={T.habuk - 0.1} text="HABUK" x={760} y={560} bg="rgba(0,0,0,0.5)" fg="#fff" />
+    <Pill t={tt} at={T.sel - 0.1} text="SEL KULIT MATI" x={400} y={940} bg="rgba(0,0,0,0.5)" fg="#fff" />
     <Head t={tt} at={w('tangkap') - 0.1} text="LENDIR TANGKAP" y={250} col="#C9F0A8" size={60} />
   </>
 );
 // 2d: every blink sweeps it to the inner corner
 const S2d: React.FC<SP> = ({t, T: tt}) => {
-  const blink = Math.max(0, 1 - Math.abs(((tt - T.lepas) % 0.9) - 0.1) / 0.1) * (tt > T.lepas ? 1 : 0);
-  const xf = clamp((tt - T.disapu - 0.3) / 0.3);
   return (
     <>
-      <Stage k="mata" z={1.35} fx={0.3} fy={0.56} />
-      <Stage k="tahi" z={1.35} fx={0.3} fy={0.56} op={xf}>
-        <Lead t={tt} at={T.disapu + 0.3} x1={125} y1={960} x2={270} y2={1040} text="BUCU DALAM" u={1.1} col={YEL} />
-      </Stage>
-      {Array.from({length: 10}, (_, i) => {
-        const k = ease((tt - T.lepas - i * 0.06) / 1.6);
-        const x0 = 520 + ((i * 71) % 380);
-        const y0 = 760 + ((i * 37) % 90);
-        return <div key={i} style={{position: 'absolute', left: lerp(x0, 120, k), top: lerp(y0, 830, k), width: 11, height: 9, borderRadius: 4, background: i % 2 ? '#D9C9A8' : '#8A6B45', opacity: 1 - xf}} />;
-      })}
-      <AbsoluteFill style={{background: '#1a0f08', opacity: blink * 0.85}} />
+      <Clip src="v_tahi" at={T.lepas - 0.1} off={1.0} />
+      <Pill t={tt} at={T.disapu + 0.3} text="BUCU DALAM" x={300} y={1230} bg="rgba(0,0,0,0.55)" fg={YEL} />
       <Head t={tt} at={T.disapu - 0.1} text="DISAPU KE BUCU" y={300} col={YEL} size={60} />
     </>
   );
@@ -316,10 +316,9 @@ const S3b: React.FC<SP> = ({t, T: tt}) => (
 );
 // 3c: morning rub — JANGAN TENYEH!
 const S3c: React.FC<SP> = ({t, T: tt}) => {
-  const rub = Math.sin(tt * 18) * 10;
   return (
     <>
-      <Stage k="tenyeh" z={1.08} fx={0.6} fy={0.5} dx={rub} dy={rub * 0.4} />
+      <Clip src="v_tenyeh" at={T.pagi - 0.1} z={1.05} />
       <Stamp t={tt} at={T.tenyeh - 0.1} text="JANGAN TENYEH!" y={300} size={76} />
     </>
   );
@@ -330,7 +329,7 @@ const S3d: React.FC<SP> = ({t, T: tt}) => {
   if (tease)
     return (
       <>
-        <Stage k="emas" z={lerp(1.1, 1.18, (tt - T.je) / 1)} fx={0.6} fy={0.45} />
+        <Clip src="v_emas" at={T.je - 0.55} off={1.6} z={1.1} fx={0.6} fy={0.45} />
         <Head t={tt} at={T.je - 0.5} text="TAMPAL JE!" y={330} col={GOLD} size={80} />
       </>
     );
@@ -385,7 +384,7 @@ const S4c: React.FC<SP> = ({t, T: tt}) => {
 // 5a: real-hand shot lifting a gold gel patch
 const S5a: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="emas" z={lerp(1.0, 1.12, eio(t / 3.7))} fx={0.6} fy={0.45} />
+    <Clip src="v_emas" at={T.lap - 0.1} z={lerp(1.0, 1.08, t / 3.7)} fx={0.6} fy={0.45} />
     <Pill t={tt} at={T.lap - 0.1} text="1. LAP TAHI MATA" x={540} y={250} bg="rgba(0,0,0,0.6)" fg="#fff" />
     <Pill t={tt} at={T.tampal - 0.1} text="2. TAMPAL" x={540} y={340} bg="rgba(0,0,0,0.6)" fg={GOLD} />
     <Head t={tt} at={T.charmix - 0.1} text="CHARMIX ROYAL GOLD EYE MASK" y={430} col={GOLD} size={46} />
@@ -394,9 +393,7 @@ const S5a: React.FC<SP> = ({t, T: tt}) => (
 // 5b: gold patch on the under-eye, curve + sensation pills
 const S5b: React.FC<SP> = ({t, T: tt}) => (
   <>
-    <Stage k="patch" z={lerp(1.15, 1.0, eio(t / 5))} fx={0.5} fy={0.6}>
-      <path d="M150,810 Q540,1300 990,740" stroke="#fff" strokeWidth={3} strokeDasharray="10 10" fill="none" opacity={clamp((tt - w('melengkung')) / 0.3) * (1 - clamp((tt - T.sejuk) / 0.4))} />
-    </Stage>
+    <Clip src="v_patch" at={T.gel - 0.15} rate={0.97} />
     <Pill t={tt} at={T.gel - 0.1} text="GEL LEMBAP · IKUT LENGKUNG" x={540} y={270} bg="rgba(0,0,0,0.6)" fg={GOLD} />
     <Pill t={tt} at={T.sejuk - 0.1} text="SEJUK" x={250} y={1240} bg="rgba(0,0,0,0.6)" fg="#BFE9FF" />
     <Pill t={tt} at={T.segar - 0.1} text="SEGAR" x={540} y={1240} bg="rgba(0,0,0,0.6)" fg="#C9F0A8" />
