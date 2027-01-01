@@ -71,6 +71,7 @@ const serumFinger = (u: number, inK: number): FingerSpec => {
 const SPLIT1 = 4.25;
 const SPLIT2 = 9.55;
 const S1CAM = (t: number): LipCam => ({pos: [0.35, -0.15, lerp(7.3, 6.9, t / 1.7)], at: [0.1, -0.4, 0], fov: 40});
+export const meryState = (T: number) => state(T);
 const state = (T: number): LipState & {scene: number; t: number} => {
   let s = sceneOf(T);
   if (s === 7) s = 0; // loop frame = opening
