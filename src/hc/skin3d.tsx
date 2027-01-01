@@ -78,7 +78,7 @@ void main(){
   gl_FragColor=vec4(col,1.0);
 }`,
   });
-const groundH = (x: number, z: number) => (fbm(x * 0.12, z * 0.12, 3.3, 4) - 0.5) * 0.9 + (fbm(x * 0.9, z * 0.9, 7.1, 3) - 0.5) * 0.12;
+export const groundH = (x: number, z: number) => (fbm(x * 0.12, z * 0.12, 3.3, 4) - 0.5) * 0.9 + (fbm(x * 0.9, z * 0.9, 7.1, 3) - 0.5) * 0.12;
 
 // keratin hair: dark, cuticle-scaled, slightly glossy
 const hairMat = () => {
