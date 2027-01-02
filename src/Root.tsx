@@ -31,6 +31,11 @@ import {BEVIA17_S, Bevia17Video} from './Bevia17';
 import {CHARMIX_S, CharmixVideo} from './Charmix';
 import {MATA7_S, Mata7Video} from './Mata7';
 import {BOSSEMBAP_S, BosSembapVideo} from './BosSembap';
+import {ICEBP_S, IceBlueprintVideo} from './ice/IceBlueprint';
+import {ICEMS_S, IceMicroVideo} from './ice/IceMicro';
+import {ICECT_S, IceCutawayVideo} from './ice/IceCutaway';
+import {ICEGL_S, IceListicleVideo} from './ice/IceListicle';
+import {ICEPP_S, IcePuppetVideo} from './ice/IcePuppet';
 import {XRAY15_S, Xray15Video} from './Xray15';
 import {PUTING16_S, Puting16Video} from './Puting16';
 import {HANACOOL_S, HanaCoolVideo} from './HanaCool';
@@ -220,6 +225,11 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Charmix" component={CharmixVideo} durationInFrames={Math.round(CHARMIX_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Mata7" component={Mata7Video} durationInFrames={Math.round(MATA7_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="BosSembap" component={BosSembapVideo} durationInFrames={Math.round(BOSSEMBAP_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="IceBlueprint" component={IceBlueprintVideo} durationInFrames={Math.round(ICEBP_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="IceMicro" component={IceMicroVideo} durationInFrames={Math.round(ICEMS_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="IceCutaway" component={IceCutawayVideo} durationInFrames={Math.round(ICECT_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="IceListicle" component={IceListicleVideo} durationInFrames={Math.round(ICEGL_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
+    <Composition id="IcePuppet" component={IcePuppetVideo} durationInFrames={Math.round(ICEPP_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="Mery" component={MeryVideo} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />
     <Composition id="MeryBG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'bg' as const}} />
     <Composition id="MeryFG" component={MeryLayer} durationInFrames={Math.round(MERY_S * 30)} {...common} defaultProps={{layer: 'fg' as const, watermark: '@oyster_crabb', watermarkOpacity: 0.92}} />

@@ -472,6 +472,7 @@ const PTS = (n: number, seed: number) => {
   return Array.from({length: n}, () => [r(), r(), r(), r()]);
 };
 const DROPS = PTS(16, 41);
+const PORES: [number, number][] = [[-3.2, -1.6], [0.4, -2.4], [3.4, -1.2], [-1.2, 0.6], [2.0, 1.2], [-4.4, 1.4], [5.2, -2.8]];
 const FLAKES = PTS(34, 51);
 const SPARK = PTS(40, 61);
 const VAPOR = PTS(46, 71);
@@ -507,6 +508,12 @@ export type WorldProps = {
   pillow?: boolean;
   sparkle?: number;
   vil?: VilSpec | null;
+  noEye?: boolean;
+  fingerY?: number;
+  plug?: number | null;
+  oil?: number;
+  wave?: number | null;
+  bgCol?: string;
 };
 const LIGHTS: Record<Light, {bg: string; amb: [string, number]; key: [number[], string, number]; rim: [number[], string, number]}> = {
   night: {bg: '#070B1A', amb: ['#6C7FB8', 0.25], key: [[1, 7, 8], '#8EC0FF', 2.6], rim: [[-6, 3, -4], '#B48CFF', 1.6]},
@@ -524,8 +531,8 @@ export const World: React.FC<WorldProps> = (p) => {
   return (
     <ThreeCanvas width={1080} height={1920} camera={{fov: p.fov ?? 40, position: p.cam}} gl={{antialias: true, preserveDrawingBuffer: true}} style={{position: 'absolute', inset: 0}}>
       <Rig pos={p.cam} look={p.look} fov={p.fov ?? 40} />
-      <color attach="background" args={[L.bg]} />
-      <fog attach="fog" args={[L.bg, 12, 36]} />
+      <color attach="background" args={[p.bgCol ?? L.bg]} />
+      <fog attach="fog" args={[p.bgCol ?? L.bg, 12, 36]} />
       <ambientLight color={L.amb[0]} intensity={L.amb[1]} />
       <directionalLight position={L.key[0] as [number, number, number]} color={L.key[1]} intensity={L.key[2]} />
       <directionalLight position={L.rim[0] as [number, number, number]} color={L.rim[1]} intensity={L.rim[2]} />
@@ -535,6 +542,7 @@ export const World: React.FC<WorldProps> = (p) => {
           <mesh geometry={geo}>
             <meshPhysicalMaterial map={skinMap()} color={skinCol} bumpMap={skinBump()} bumpScale={smooth > 0.5 ? 1.2 : 2.5} roughness={0.5 - smooth * 0.2} clearcoat={0.15 + smooth * 0.5} clearcoatRoughness={0.35} sheen={0.6} sheenColor="#FFD9C4" sheenRoughness={0.5} />
           </mesh>
+          {!p.noEye && (<>
           {/* lower lid margin + lash forest + giant eyeball behind */}
           <mesh position={[0, 0.55, -6.2]} rotation={[0, 0, Math.PI / 2]}>
             <capsuleGeometry args={[0.7, 26, 12, 32]} />
@@ -549,6 +557,7 @@ export const World: React.FC<WorldProps> = (p) => {
             <sphereGeometry args={[6, 64, 64]} />
             <meshPhysicalMaterial map={eyeMap()} roughness={0.08} clearcoat={1} clearcoatRoughness={0.02} />
           </mesh>
+          </>)}
         </>
       )}
       {dry > 0 &&
@@ -563,8 +572,49 @@ export const World: React.FC<WorldProps> = (p) => {
             </mesh>
           );
         })}
+      {p.plug != null &&
+        PORES.map(([x, z], i) => {
+          const y = sy(x, z);
+          const k = clamp(p.plug! * 1.4 - (i % 3) * 0.2);
+          return (
+            <group key={'pore' + i} position={[x, y, z]}>
+              <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <circleGeometry args={[0.55, 32]} />
+                <meshStandardMaterial color="#3A1E14" roughness={0.9} />
+              </mesh>
+              {k > 0.02 &&
+                [0, 1, 2, 3, 4].map((j) => (
+                  <mesh key={j} position={[Math.cos(j * 1.3 + i) * 0.28 * (j ? 1 : 0), 0.18 + j * 0.05 + (1 - k) * 1.2, Math.sin(j * 1.3 + i) * 0.28 * (j ? 1 : 0)]} rotation={[j * 0.5, j * 0.9 + i, j * 0.3]} scale={k}>
+                    <dodecahedronGeometry args={[0.32 - j * 0.03, 0]} />
+                    <meshStandardMaterial color={j % 2 ? '#8E8A86' : '#A9A39C'} roughness={1} flatShading />
+                  </mesh>
+                ))}
+              {(p.oil ?? 0) > 0 &&
+                [0, 1, 2].map((j) => (
+                  <mesh key={'o' + j} position={[Math.cos(j * 2.1 + i) * 0.45, 0.35 + j * 0.08, Math.sin(j * 2.1 + i) * 0.45]} scale={p.oil! * k}>
+                    <sphereGeometry args={[0.16, 20, 20]} />
+                    <meshPhysicalMaterial color="#F3C84B" transmission={0.5} roughness={0.05} clearcoat={1} thickness={0.3} />
+                  </mesh>
+                ))}
+            </group>
+          );
+        })}
+      {p.wave != null && (
+        <group position={[lerp(-22, 4, p.wave), 0, 0]}>
+          <mesh position={[0, 0.5, -2.5]} scale={[6, 1.1, 7]}>
+            <sphereGeometry args={[1, 48, 32]} />
+            <meshPhysicalMaterial color="#A8DCFF" transmission={0.85} roughness={0.03} thickness={1.2} ior={1.33} clearcoat={1} transparent opacity={0.85} />
+          </mesh>
+          {SPARK.map(([a, b, c], i) => (
+            <mesh key={i} position={[(a - 0.5) * 12 + 2, 0.6 + c * 1.4, -2.5 + (b - 0.5) * 8]}>
+              <sphereGeometry args={[0.05 + c * 0.05, 8, 8]} />
+              <meshBasicMaterial color="#E8F6FF" />
+            </mesh>
+          ))}
+        </group>
+      )}
       {p.finger != null && (
-        <mesh position={[p.finger, 1.9, -2.0]} rotation={[0.9, 0.2, -0.55]}>
+        <mesh position={[p.finger, p.fingerY ?? 1.9, -2.0]} rotation={[0.9, 0.2, -0.55]}>
           <capsuleGeometry args={[1.15, 3.2, 16, 48]} />
           <meshPhysicalMaterial map={skinMap()} color="#F2C6A8" bumpMap={printBump()} bumpScale={3} roughness={0.5} sheen={0.5} sheenColor="#FFD9C4" />
         </mesh>
