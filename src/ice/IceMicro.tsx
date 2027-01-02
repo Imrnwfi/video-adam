@@ -103,7 +103,7 @@ const S6: React.FC<{t: number}> = ({t}) => (
   <>
     <W t={t} light="bright" bgCol="#2B3C55" puff={0.05} smooth={0.9} sparkle={1} cam={cam([0, 7, 11], [0, 5, 9], (t - T.l5) / 7)} look={[0, 0, -2.2]} />
     <AbsoluteFill style={{background: 'radial-gradient(circle at 50% 45%, rgba(190,225,255,0.55), rgba(10,25,60,0.55) 70%)'}} />
-    <Bottle t={t} at={T.l5 - 0.1} cx={540} cy={780} h={820} />
+    <Bottle t={t} at={T.l5 - 0.1} cx={540} cy={860} h={780} />
     <Head t={t} at={T.l5 + 0.1} text="JANGAN PICIT" y={190} size={70} col="#fff" />
     <Head t={t} at={w('tanggal') - 0.1} text="BAGI DIA TANGGAL SENDIRI" y={280} size={48} col={YEL} />
   </>

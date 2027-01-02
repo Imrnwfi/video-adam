@@ -129,23 +129,23 @@ const S3: React.FC<{t: number}> = ({t}) => {
     <>
       <Head t={t} at={T.l2 + 0.1} text="KERATAN RENTAS PORI" y={170} size={62} col="#fff" />
       <Section t={t} />
-      <Leader t={t} at={T.l2 + 1.2} x1={540} y1={760} x2={760} y2={460} text="SEL KULIT MATI + MINYAK" />
-      <Leader t={t} at={T.simen - 0.1} x1={520} y1={900} x2={300} y2={1240} text="MACAM SIMEN HALUS" bg={YEL} fg="#111" />
+      <Leader t={t} at={T.l2 + 1.2} x1={500} y1={700} x2={300} y2={470} text="SEL KULIT MATI + MINYAK" size={30} />
+      <Leader t={t} at={T.simen - 0.1} x1={590} y1={880} x2={790} y2={560} text="MACAM SIMEN HALUS" bg={YEL} fg="#111" size={30} />
       {drops &&
         Array.from({length: 6}, (_, i) => {
           const u = ((t - T.air) * 1.1 + i * 0.17) % 1;
           const y = lerp(350, 630, u < 0.6 ? u / 0.6 : 1) - (u > 0.6 ? Math.sin(((u - 0.6) / 0.4) * Math.PI) * 120 : 0);
           return <div key={i} style={{position: 'absolute', left: 200 + i * 130, top: y, width: 28, height: 38, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: '#8FD0FF', border: '3px solid #fff'}} />;
         })}
-      <Stamp t={t} at={T.l2 + 0.9} text="MENYUMBAT PORI" x={540} y={1150} size={56} rot={-4} />
+      <Stamp t={t} at={T.l2 + 0.9} text="MENYUMBAT PORI" x={540} y={1250} size={56} rot={-4} />
     </>
   );
 };
 const S4: React.FC<{t: number}> = ({t}) => (
   <>
     <Bottle t={t} at={T.l3 - 0.05} cx={540} cy={800} h={880} from="bottom" />
-    <Leader t={t} at={T.l3 + 2.6} x1={520} y1={760} x2={150} y2={520} text="7% GLYCOLIC ACID" bg={YEL} fg="#111" />
-    <Leader t={t} at={T.molekul - 0.1} x1={560} y1={940} x2={940} y2={1120} text="LEMBUTKAN SEL KULIT MATI" size={30} />
+    <Leader t={t} at={T.l3 + 2.6} x1={500} y1={760} x2={250} y2={420} text="7% GLYCOLIC ACID" bg={YEL} fg="#111" />
+    <Leader t={t} at={T.molekul - 0.1} x1={580} y1={940} x2={790} y2={1190} text="LEMBUTKAN SEL KULIT MATI" size={28} />
     {t > T.molekul &&
       Array.from({length: 16}, (_, i) => {
         const u = ((t - T.molekul) * 0.6 + i * 0.0625) % 1;

@@ -100,15 +100,21 @@ const S3: React.FC<{t: number}> = ({t}) => (
   <>
     <Hud t={t} n={2} title="LEMBAP & SEGAR" />
     <Card t={t} at={T.l2 - 0.05} num="02" title={'LEMBAP &\nSEGAR'}>
-      <div style={{position: 'absolute', left: 80, top: 120, transform: `scale(${pop(t, T.ginseng - 0.15)}) rotate(${Math.sin(t * 2) * 5}deg)`}}>
-        <Leaf kind="gin" size={300} />
+      <div style={{position: 'absolute', left: 0, right: 0, top: 10, display: 'flex', justifyContent: 'center', transform: `scale(${pop(t, T.l2 + 0.6)})`}}>
+        <svg width={220} height={240} viewBox="-110 -130 220 240">
+          <path d={`M0,-120 C40,-50 80,-10 80,35 C80,80 44,105 0,105 C-44,105 -80,80 -80,35 C-80,-10 -40,-50 0,-120 Z`} fill="#8FD0FF" stroke="#2F6BE0" strokeWidth={8} />
+          <ellipse cx={-30} cy={20} rx={14} ry={28} fill="#fff" opacity={0.8} transform={`rotate(20 -30 20)`} />
+        </svg>
+      </div>
+      <div style={{position: 'absolute', left: 80, top: 250, transform: `scale(${pop(t, T.ginseng - 0.15)}) rotate(${Math.sin(t * 2) * 5}deg)`}}>
+        <Leaf kind="gin" size={240} />
         <div style={{textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 38, color: NAVY}}>GINSENG</div>
       </div>
-      <div style={{position: 'absolute', right: 80, top: 120, transform: `scale(${pop(t, T.rose - 0.15)}) rotate(${Math.sin(t * 2 + 1) * 5}deg)`}}>
-        <Leaf kind="rose" size={300} />
+      <div style={{position: 'absolute', right: 80, top: 250, transform: `scale(${pop(t, T.rose - 0.15)}) rotate(${Math.sin(t * 2 + 1) * 5}deg)`}}>
+        <Leaf kind="rose" size={240} />
         <div style={{textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 38, color: NAVY}}>ROSE</div>
       </div>
-      <div style={{position: 'absolute', left: 0, right: 0, bottom: 70, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 36, color: GOLD, opacity: clamp((t - w('tegang') + 0.1) / 0.3)}}>TAK RASA TEGANG PELIK</div>
+      <div style={{position: 'absolute', left: 0, right: 0, bottom: 40, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 36, color: GOLD, opacity: clamp((t - w('tegang') + 0.1) / 0.3)}}>TAK RASA TEGANG PELIK</div>
     </Card>
   </>
 );

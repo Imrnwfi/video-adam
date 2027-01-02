@@ -127,7 +127,7 @@ export const Leader: React.FC<{t: number; at: number; x1: number; y1: number; x2
         <circle cx={x1} cy={y1} r={10} fill={col} />
         <line x1={x1} y1={y1} x2={mx} y2={my} stroke={col} strokeWidth={4} />
       </svg>
-      {k > 0.9 && <div style={{position: 'absolute', left: x2, top: y2, transform: `translate(${x2 > x1 ? '0' : '-100%'},-50%) scale(${pop(t, at + 0.3)})`, transformOrigin: x2 > x1 ? 'left center' : 'right center', background: bg, color: fg, fontFamily: SANS, fontWeight: 800, fontSize: size, padding: '8px 20px', borderRadius: 12, whiteSpace: 'nowrap', boxShadow: '0 6px 18px rgba(0,0,0,0.35)'}}>{text}</div>}
+      {k > 0.9 && <div style={{position: 'absolute', left: x2, top: y2, transform: `translate(-50%,-50%) scale(${pop(t, at + 0.3)})`, transformOrigin: 'center center', background: bg, color: fg, fontFamily: SANS, fontWeight: 800, fontSize: size, padding: '8px 20px', borderRadius: 12, whiteSpace: 'nowrap', boxShadow: '0 6px 18px rgba(0,0,0,0.35)'}}>{text}</div>}
     </>
   );
 };

@@ -160,7 +160,7 @@ const S2: React.FC<{t: number}> = ({t}) => (
     <Person x={540} y={800} s={1.25} hijab="#E86A9A" top="#F7C948" expr="shy" armUp={-0.3} sweat />
     <div style={{position: 'absolute', left: 600, top: 960, width: 260, height: 200, borderRadius: 50, background: '#7ED0C4', border: `8px solid ${OUT}`, transform: `rotate(-8deg) translateY(${Math.sin(t * 3) * 6}px)`}} />
     {['SIKU', 'BUKU LALI', 'BAWAH LENGAN'].map((s, i) => (
-      <div key={s} style={{position: 'absolute', left: 540, top: 330 + i * 80, transform: `translate(-50%,-50%) scale(${pop(t, T.l1 + 0.8 + i * 0.7)})`, fontFamily: SANS, fontWeight: 900, fontSize: 40, color: '#fff', background: '#59483A', padding: '6px 24px', borderRadius: 12, border: `5px solid ${OUT}`}}>{s}: GELAP & KASAR</div>
+      <div key={s} style={{position: 'absolute', left: 540, top: 240 + i * 90, transform: `translate(-50%,-50%) scale(${pop(t, T.l1 + 0.8 + i * 0.7)})`, whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 900, fontSize: 36, color: '#fff', background: '#59483A', padding: '6px 24px', borderRadius: 12, border: `5px solid ${OUT}`}}>{s}: GELAP & KASAR</div>
     ))}
   </>
 );
@@ -201,7 +201,7 @@ const S4: React.FC<{t: number}> = ({t}) => (
       <line x1={750} y1={570} x2={330} y2={950} stroke="#E0323F" strokeWidth={26} strokeLinecap="round" />
     </svg>
     <Head t={t} at={T.l3 + 0.5} text="JANGAN SENTAL KASAR" y={200} size={70} col="#fff" />
-    <div style={{position: 'absolute', left: 0, right: 0, top: 1080, textAlign: 'center', fontFamily: SANS, fontWeight: 800, fontSize: 44, color: OUT, opacity: clamp((t - T.l3 - 1.4) / 0.3)}}>LIPATAN BADAN = EXFOLIATE LEMBUT</div>
+    <div style={{position: 'absolute', left: 540, top: 1250, transform: 'translate(-50%,-50%)', whiteSpace: 'nowrap', fontFamily: SANS, fontWeight: 800, fontSize: 38, color: '#fff', background: '#2F6BE0', padding: '8px 24px', borderRadius: 14, border: `5px solid ${OUT}`, opacity: clamp((t - T.l3 - 1.4) / 0.3)}}>LIPATAN BADAN = EXFOLIATE LEMBUT</div>
   </>
 );
 const AREAS: [string, number][] = [

@@ -169,8 +169,8 @@ const S4: React.FC<{t: number}> = ({t}) => (
     <NeonBg t={t} />
     <Bottle t={t} at={T.l3 - 0.1} cx={540} cy={800} h={840} glow="rgba(57,230,255,0.45)" />
     {[
-      ['7% GLYCOLIC ACID', T.l3 + 1.2, 160, 560],
-      ['GINSENG + ROSE', T.ginseng - 0.1, 920, 980],
+      ['7% GLYCOLIC ACID', T.l3 + 1.2, 280, 500],
+      ['GINSENG + ROSE', T.ginseng - 0.1, 830, 1000],
     ].map(([s, at, x, y]) =>
       t >= (at as number) ? (
         <div key={s as string} style={{position: 'absolute', left: x as number, top: y as number, transform: `translate(-50%,-50%) scale(${pop(t, at as number)})`, fontFamily: SANS, fontWeight: 800, fontSize: 38, color: '#fff', padding: '10px 22px', border: '3px solid #3B82F6', background: 'rgba(59,130,246,0.22)', whiteSpace: 'nowrap'}}>
