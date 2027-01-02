@@ -3,9 +3,9 @@ import React from 'react';
 import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import caps from '../captions-icelisticle.json';
 import {Handle3} from '../s3/ui3';
-import {BagArrow, Bottle, Captions, type Cap, clamp, ease, Footer, lerp, pop, SANS, Sparks, timing} from './kit';
+import {BagArrow, Bottle, Captions, type Cap, clamp, ease, Footer, lerp, pop, SANS, Sparks, timing, HyperCam, SpeedLines, type Shot} from './kit';
 
-export const ICEGL_S = 41.3;
+export const ICEGL_S = 34.3;
 const C = caps as Cap[];
 const {w, ls, wl} = timing(C);
 const T = {l1: ls(1), l2: ls(2), l3: ls(3), l4: ls(4), pori: w('pori'), ginseng: w('ginseng'), rose: w('rose'), muka: wl('muka', 3), siku: w('siku'), buku: w('buku'), lengan: w('lengan'), sunscreen: w('sunscreen'), tekan: w('tekan')};
@@ -170,16 +170,21 @@ const PLAN: [number, number, React.FC<{t: number}>][] = [
   [T.l3 - 0.05, T.l4 - 0.1, S4],
   [T.l4 - 0.1, 99, S5],
 ];
+const SHOTS: Shot[][] = [[[540,260,1],[540,260,1.2],[540,260,1.15]],[[540,260,1],[540,260,1.22],[300,260,1.2]],[[540,260,1],[330,260,1.22],[750,260,1.22]],[[540,260,1],[330,260,1.2],[750,260,1.2]],[[540,260,1],[540,260,1.22],[540,260,1.1]]];
 export const IceListicleVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const t = useCurrentFrame() / useVideoConfig().fps;
   const i = PLAN.findIndex(([a, b]) => t >= a && t < b);
-  const [, , Sc] = PLAN[Math.max(0, i)];
+  const [a, , Sc] = PLAN[Math.max(0, i)];
+  const si = Math.max(0, i);
   const push = lerp(1, 1.04, (t % 6) / 6);
   return (
     <AbsoluteFill style={{overflow: 'hidden'}}>
       <AbsoluteFill style={{transform: `scale(${push})`}}>
         <Bg t={t} />
-        <Sc t={t} />
+        <HyperCam t={t} a={a} caps={C} shots={SHOTS[si]}>
+          <Sc t={t} />
+        </HyperCam>
+        <SpeedLines t={t} a={a} />
       </AbsoluteFill>
       <Captions t={t} caps={C} y={1440} variant="clean" keyCol="#FFD23F" />
       <Footer />

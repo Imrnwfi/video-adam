@@ -159,3 +159,43 @@ export const BagArrow: React.FC<{t: number; at: number; y?: number}> = ({t, at, 
     </svg>
   );
 };
+
+// ---------- hyper camera rig: snap-zoom shot cycling, keyword punch-ins, handheld shake, whip-in ----------
+export type Shot = [number, number, number]; // focal x, focal y, zoom
+export const HyperCam: React.FC<{t: number; a: number; caps: Cap[]; shots?: Shot[]; every?: number; children: React.ReactNode}> = ({t, a, caps, shots = [[540, 820, 1], [540, 760, 1.22], [540, 900, 1.12]], every = 1.6, children}) => {
+  const st = Math.max(0, t - a);
+  const idx = Math.floor(st / every);
+  const cur = shots[idx % shots.length];
+  const prev = shots[(idx + shots.length - 1) % shots.length];
+  const k = idx === 0 ? 1 : ease((st - idx * every) / 0.18);
+  const fx = lerp(prev[0], cur[0], k);
+  const fy = lerp(prev[1], cur[1], k);
+  let s = (1 + (lerp(prev[2], cur[2], k) - 1) * 0.55) * (1 + 0.03 * ((st % every) / every));
+  // keyword punch-in
+  const hit = [...caps].reverse().find((c) => c.key && c.start <= t);
+  if (hit) s *= 1 + 0.08 * Math.exp(-(t - hit.start) * 9);
+  // whip-in on scene entry
+  const wk = clamp(st / 0.22);
+  const whip = a > 0.05 ? (1 - ease(wk)) : 0;
+  const sx = Math.sin(t * 13.1) * 3 + Math.sin(t * 7.3) * 3;
+  const sy = Math.cos(t * 11.7) * 3 + Math.sin(t * 5.1) * 2;
+  const rot = Math.sin(t * 1.7) * 0.6 + whip * 4;
+  return (
+    <AbsoluteFill style={{transform: `translate(${sx + whip * 320}px, ${sy}px) rotate(${rot}deg)`, filter: whip > 0.05 ? `blur(${whip * 14}px)` : undefined}}>
+      <AbsoluteFill style={{transformOrigin: `${540 + (fx - 540) * 0.35}px ${fy}px`, transform: `scale(${s})`}}>{children}</AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+export const SpeedLines: React.FC<{t: number; a: number}> = ({t, a}) => {
+  const st = t - a;
+  if (a < 0.05 || st > 0.3 || st < 0) return null;
+  const o = 1 - st / 0.3;
+  return (
+    <svg width={1080} height={1920} style={{position: 'absolute', inset: 0, opacity: o}}>
+      {Array.from({length: 22}, (_, i) => {
+        const y = (i * 89) % 1920;
+        return <line key={i} x1={-200 + st * 4000} y1={y} x2={300 + st * 4000 + (i % 3) * 200} y2={y} stroke="#fff" strokeWidth={4 + (i % 3) * 3} strokeOpacity={0.7} />;
+      })}
+    </svg>
+  );
+};

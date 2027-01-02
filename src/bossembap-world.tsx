@@ -472,6 +472,19 @@ const PTS = (n: number, seed: number) => {
   return Array.from({length: n}, () => [r(), r(), r(), r()]);
 };
 const DROPS = PTS(16, 41);
+let _fg: THREE.LatheGeometry | null = null;
+const fingerGeo = () => {
+  if (_fg) return _fg;
+  const pts: THREE.Vector2[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const y = (i / 40) * 9;
+    let r = y < 1.15 ? Math.sqrt(Math.max(0, 1.15 * 1.15 - (1.15 - y) * (1.15 - y))) : 1.15 + Math.min(1, (y - 1.15) / 3) * 0.05;
+    r += Math.exp(-((y - 4.3) ** 2) / 0.5) * 0.12; // knuckle bulge
+    pts.push(new THREE.Vector2(Math.max(0.001, r), y));
+  }
+  _fg = new THREE.LatheGeometry(pts, 48);
+  return _fg;
+};
 const PORES: [number, number][] = [[-3.2, -1.6], [0.4, -2.4], [3.4, -1.2], [-1.2, 0.6], [2.0, 1.2], [-4.4, 1.4], [5.2, -2.8]];
 const FLAKES = PTS(34, 51);
 const SPARK = PTS(40, 61);
@@ -614,10 +627,30 @@ export const World: React.FC<WorldProps> = (p) => {
         </group>
       )}
       {p.finger != null && (
-        <mesh position={[p.finger, p.fingerY ?? 1.9, -2.0]} rotation={[0.9, 0.2, -0.55]}>
-          <capsuleGeometry args={[1.15, 3.2, 16, 48]} />
-          <meshPhysicalMaterial map={skinMap()} color="#F2C6A8" bumpMap={printBump()} bumpScale={3} roughness={0.5} sheen={0.5} sheenColor="#FFD9C4" />
-        </mesh>
+        <group position={[p.finger, p.fingerY ?? 1.9, -2.3]} rotation={[-0.55, 0.1, -0.38]} scale={[0.62, 0.62, 0.52]}>
+          <mesh geometry={fingerGeo()}>
+            <meshPhysicalMaterial map={skinMap()} color="#F7D2BA" emissive="#5A2A1A" emissiveIntensity={0.15} bumpMap={printBump()} bumpScale={2.2} roughness={0.55} sheen={0.6} sheenColor="#FFD9C4" />
+          </mesh>
+          {/* nail plate + pale free edge + cuticle */}
+          <mesh position={[0, 1.5, 1.0]} rotation={[-0.06, 0, 0]} scale={[0.82, 1.15, 0.22]}>
+            <sphereGeometry args={[1, 32, 24]} />
+            <meshPhysicalMaterial color="#F9D8D2" roughness={0.1} clearcoat={1} clearcoatRoughness={0.05} />
+          </mesh>
+          <mesh position={[0, 0.42, 0.95]} scale={[0.86, 0.22, 0.16]}>
+            <sphereGeometry args={[1, 24, 12]} />
+            <meshPhysicalMaterial color="#FFF6EE" roughness={0.3} clearcoat={0.6} />
+          </mesh>
+          <mesh position={[0, 2.72, 0.93]} rotation={[Math.PI / 2 - 0.1, 0, 0]} scale={[1, 1, 0.5]}>
+            <torusGeometry args={[0.78, 0.07, 8, 32, Math.PI]} />
+            <meshStandardMaterial color="#D99C84" roughness={0.8} />
+          </mesh>
+          {[4.0, 4.3, 4.55].map((y, i) => (
+            <mesh key={i} position={[0, y, 0.55]} rotation={[Math.PI / 2 - 0.2, 0, 0]} scale={[1, 1, 0.5]}>
+              <torusGeometry args={[1.12, 0.035, 6, 32, Math.PI]} />
+              <meshStandardMaterial color="#C98E76" roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
       )}
       {p.tissue != null && (
         <mesh geometry={tissueGeo()} position={[-0.5, lerp(5, sy(-0.5, -2.2) + 0.9, p.tissue), -2.2]} rotation={[0.08, 0.2, 0.05]}>

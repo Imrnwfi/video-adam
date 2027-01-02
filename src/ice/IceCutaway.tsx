@@ -4,9 +4,9 @@ import React from 'react';
 import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import caps from '../captions-icecutaway.json';
 import {Handle3} from '../s3/ui3';
-import {Bottle, Captions, type Cap, clamp, ease, Footer, Head, lerp, pop, SANS, Stamp, timing, YEL} from './kit';
+import {Bottle, Captions, type Cap, clamp, ease, Footer, Head, lerp, pop, SANS, Stamp, timing, YEL, HyperCam, SpeedLines, type Shot} from './kit';
 
-export const ICECT_S = 48.2;
+export const ICECT_S = 38.4;
 const C = caps as Cap[];
 const {w, ls, wl} = timing(C);
 const T = {l1: ls(1), l2: ls(2), l3: ls(3), l4: ls(4), l5: ls(5), l6: ls(6), muka: wl('muka', 4), lengan: wl('lengan', 4), siku: wl('siku', 4), buku: wl('buku', 4), malam: w('malam')};
@@ -285,13 +285,18 @@ const PLAN: [number, number, React.FC<{t: number}>][] = [
   [T.l5 - 0.05, T.l6 - 0.05, S6],
   [T.l6 - 0.05, 99, S7],
 ];
+const SHOTS: Shot[][] = [[[540,820,1],[380,800,1.3],[720,800,1.3]],[[540,800,1],[540,840,1.3],[540,320,1.15]],[[540,760,1],[540,700,1.35],[700,640,1.2]],[[540,760,1],[540,760,1.3],[540,1100,1.1]],[[540,820,1],[330,760,1.25],[800,720,1.2]],[[540,820,1],[540,800,1.3],[300,340,1.15]],[[540,760,1],[600,720,1.3],[540,820,1.15]]];
 export const IceCutawayVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const t = useCurrentFrame() / useVideoConfig().fps;
   const i = PLAN.findIndex(([a, b]) => t >= a && t < b);
   const [a, , Sc] = PLAN[Math.max(0, i)];
+  const si = Math.max(0, i);
   return (
     <AbsoluteFill style={{background: '#FFF1C9', overflow: 'hidden'}}>
-      <Sc t={t} />
+      <HyperCam t={t} a={a} caps={C} shots={SHOTS[si]}>
+          <Sc t={t} />
+        </HyperCam>
+        <SpeedLines t={t} a={a} />
       {i > 0 && <AbsoluteFill style={{background: '#fff', opacity: clamp(1 - (t - a) / 0.15) * 0.5}} />}
       <Captions t={t} caps={C} y={1430} spk={SPK} />
       <Footer />

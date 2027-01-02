@@ -4,9 +4,9 @@ import React from 'react';
 import {AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import caps from '../captions-icepuppet.json';
 import {Handle3} from '../s3/ui3';
-import {Bottle, Captions, type Cap, clamp, ease, Footer, lerp, pop, SANS, Stamp, timing, YEL} from './kit';
+import {Bottle, Captions, type Cap, clamp, ease, Footer, lerp, pop, SANS, Stamp, timing, YEL, HyperCam, SpeedLines, type Shot} from './kit';
 
-export const ICEPP_S = 45.3;
+export const ICEPP_S = 40.7;
 const C = caps as Cap[];
 const {w, ls, wl} = timing(C);
 const T = {l1: ls(1), l2: ls(2), l3: ls(3), l4: ls(4), l5: ls(5), leraikan: w('leraikan'), ginseng: w('ginseng'), siku: w('siku'), buku: w('buku'), lengan: w('lengan'), sunscreen: w('sunscreen'), exfoliant: w('exfoliant'), muka: wl('muka', 2)};
@@ -127,7 +127,7 @@ const S2: React.FC<{t: number}> = ({t}) => {
         </svg>
       </AbsoluteFill>
       <div style={{position: 'absolute', left: 60, top: 300, fontFamily: SANS, fontWeight: 800, fontSize: 34, color: OUT, background: '#fff', padding: '6px 18px', borderRadius: 10, border: `5px solid ${OUT}`, transform: `scale(${pop(t, T.l1 + 0.2)})`}}>BAYANGAN AIMAN</div>
-      <Stamp t={t} at={T.l1 + 1.6} text="BUKAN MACAM NI" x={540} y={560} size={80} />
+      <Stamp t={t} at={T.l1 + 1.3} text="BUKAN MACAM NI" x={540} y={560} size={80} />
     </>
   );
 };
@@ -219,15 +219,20 @@ const PLAN: [number, number, React.FC<{t: number}>][] = [
   [T.l4 - 0.05, T.l5 - 0.1, S5],
   [T.l5 - 0.1, 99, S6],
 ];
+const SHOTS: Shot[][] = [[[540,820,1],[420,780,1.28],[720,860,1.25]],[[540,820,1],[380,800,1.28],[700,560,1.2]],[[540,900,1],[540,1000,1.3],[540,700,1.2]],[[540,800,1],[300,520,1.2],[800,980,1.2]],[[540,820,1],[300,900,1.25],[780,700,1.2]],[[540,820,1],[540,700,1.2],[540,300,1.15]]];
 export const IcePuppetVideo: React.FC<{watermark?: string; watermarkOpacity?: number}> = ({watermark, watermarkOpacity}) => {
   const t = useCurrentFrame() / useVideoConfig().fps;
   const i = PLAN.findIndex(([a, b]) => t >= a && t < b);
   const [a, , Sc] = PLAN[Math.max(0, i)];
+  const si = Math.max(0, i);
   const k = ease((t - a) / 0.3);
   return (
     <AbsoluteFill style={{background: '#111', overflow: 'hidden'}}>
       <AbsoluteFill style={{transform: i > 0 ? `translateX(${(1 - k) * 120}px)` : undefined, opacity: i > 0 ? k : 1}}>
-        <Sc t={t} />
+        <HyperCam t={t} a={a} caps={C} shots={SHOTS[si]}>
+          <Sc t={t} />
+        </HyperCam>
+        <SpeedLines t={t} a={a} />
       </AbsoluteFill>
       <Captions t={t} caps={C} y={1420} variant="figma" />
       <Footer />
