@@ -27,7 +27,7 @@ const S2: React.FC<{t: number}> = ({t}) => (
   <>
     <W t={t} light="dull" bgCol="#2A1A12" plug={1} dry={1} oil={clamp((t - T.minyak + 0.2) / 0.6)} cam={cam([-3, 4.2, 6.5], [2.5, 3.6, 6], (t - T.l1) / 7)} look={[0.4, 0, -2.2]} />
     <Pill t={t} at={T.minyak - 0.1} text="+ MINYAK" x={300} y={420} bg={YEL} fg="#111" />
-    <Stamp t={t} at={T.whiteheads - 0.1} text="BLACKHEADS & WHITEHEADS" x={540} y={1140} size={46} rot={-3} col="#1D1D1D" />
+    <Stamp t={t} at={T.whiteheads - 0.1} text="BLACKHEADS & WHITEHEADS" x={540} y={1140} size={36} rot={-3} col="#1D1D1D" />
   </>
 );
 const S3: React.FC<{t: number}> = ({t}) => {
