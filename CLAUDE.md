@@ -21,7 +21,24 @@
 - Produk 2–5 varian: setiap nama varian ada jarak sekurang-kurangnya 20px di bawah botol.
 
 ## 3. Pacing & fokus
-- Durasi sasaran 42–90 saat.
+- Durasi sasaran 50–90 saat (maksimum 90). Jangan potong cerita sampai terlalu pendek: setiap fasa (hook, punca/fakta, demo/solusi, bukti sosial, CTA) mesti cukup padat tanpa meleret.
 - Fokus 2–3 kelebihan / bahan bintang sahaja.
 - Jangan sebut harga RM tepat kecuali diminta.
 - Bila tulis skrip: beri Skrip VO dengan emotion tag + Arahan Scene-by-Scene dalam blok copy-paste bersih (tiada jadual Markdown).
+
+## 4. Voice & rentak (hyper, gaya @cherry.timun)
+- Suara hyper, bertenaga, laju, ekspresif: macam kawan teruja kongsi fakta mengejut, BUKAN pembaca berita / iklan skema.
+- Zero dead air: jarak antara ayat rapat (≈0.1 s, bukan 0.25 s).
+- Kata kunci ditekan dengan lonjakan intonasi ("BUKAN!", "SATU JE!", "LAGI TERUK!"): tulis dalam skrip dengan huruf besar + tanda seru.
+- Setiap bahagian skrip ada emotion tag berbeza: [excited], [curious], [punchy], [shocked], [confident], [playful].
+
+## 5. Pergerakan kamera (padu, tak statik)
+- Satu sudut kamera tak boleh diam lebih 3–4 saat.
+- Setiap babak wajib ada gerakan dinamik:
+  - crash-zoom / snap zoom pada hook dan momen "aha!" / kata kunci;
+  - whip pan atau transisi laju bila tukar masalah → solusi atau dunia sebenar → zoom mikro;
+  - slow push-in masa terang fakta;
+  - angle shift (depan → tepi → close-up makro → tarik keluar);
+  - micro-shake halus bila cop besar keluar (MITOS / SALAH / AMARAN).
+- Rig sedia ada: `HyperCam` + `SpeedLines` dalam `src/ice/kit.tsx` (snap-zoom tiap 1.6 s, punch-in kata kunci, handheld shake, whip-in).
+- Semua gerakan tetap patuh zon selamat & anti-overlap: tajuk, label botol, nama varian, subtitle mesti kekal dalam zon. Semak still selepas tambah kamera.
